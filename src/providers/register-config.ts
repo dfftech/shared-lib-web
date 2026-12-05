@@ -28,5 +28,6 @@ export function registerUiConfig(config: UiConfig): void {
   forgetAppliedMenu();
   forgetAppliedBranches();
   AppStorage.cleanLocalStorage();
+  AppStorage.seedTokenFromEnv();
   restoreSession();
 }

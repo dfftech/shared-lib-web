@@ -429,6 +429,17 @@ Keys: `TOKEN`, `AUTH_USER`, `SESSION_INFO`, `SCREEN_ACCESS`, `SCREEN_ACTION`, `N
 `LAYOUT_CHOICE`, `MENU_MODE`, `SIDEBAR_COLLAPSED`, `REMEMBER_ME`, `OTP_ID`, `BRANCH_ID`, `BRANCH_NAME`,
 `REGEN_EXPIRES_AT`, `ACTIVE_SESSION_ID`, `SESSION_EVENT`, `PREFERENCE_EVENT`, `StorageKeys`, `LOCAL_STORAGE_KEYS`.
 
+### Token from `window.env`
+When the config is registered at load time, `AppStorage.seedTokenFromEnv()` runs. If sessionStorage has no
+`<APPNAMEKEY>-TOKEN` and `window.env.REACT_APP_<APPNAMEKEY>_AUTH_JWT_TOKEN` has a value, it saves:
+- `TOKEN`: the env value.
+- `SESSION_INFO`: the decoded JWT payload (`JwtDecode` from `dff-util`, no signature check).
+- `AUTH_USER`: `id` (from `id`, `userId` or `sub`), `email`, `name`, `mobile`, `pic`, `persona`, `roles` from the payload.
+
+An existing `TOKEN` is never replaced. Errors (for example an invalid token) are logged and the app keeps loading.
+```js
+window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
+```
 ## Provider and hooks
 
 | Export | Use |

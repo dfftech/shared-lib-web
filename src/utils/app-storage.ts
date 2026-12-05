@@ -14,9 +14,9 @@
 //   localStorage   LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME (+ config.localStorageKeys)
 //   sessionStorage everything else (TOKEN, AUTH_USER, SESSION_INFO, NAV, TRANS, DIR, BRANCH_ID ...)
 
-import { ConstValue } from "dff-util";
+import { ConstValue, JwtDecode } from "dff-util";
 import { readAppConfig } from "./app-config.ts";
-import { DEFAULT_APP_STORAGE_PREFIX, ENV_NAME_START, LOCAL_STORAGE_KEYS, PREFERENCE_EVENT } from "./storage-keys.ts";
+import { DEFAULT_APP_STORAGE_PREFIX, ENV_NAME_START, LOCAL_STORAGE_KEYS, AUTH_USER, PREFERENCE_EVENT, SESSION_INFO, TOKEN } from "./storage-keys.ts";
 
 /** Any value that can be saved. */
 export type StoredValue = string | number | boolean | null | object;
@@ -248,6 +248,34 @@ export function readEnvData(appNameKey: string | undefined, key: string): string
   return envValue || null;
 }
 
+function seedTokenFromEnv(): void {
+  try {
+    const savedToken = getText(TOKEN);
+    if (savedToken) {
+      return;
+    }
+    const envToken = envData("AUTH_JWT_TOKEN");
+    if (!envToken) {
+      return;
+    }
+    setData(TOKEN, envToken);
+    const payload = JwtDecode(envToken) as Record<string, unknown>;
+    setData(SESSION_INFO, payload);
+    const user = {
+      id: payload.id ?? payload.userId ?? payload.sub,
+      email: payload.email,
+      name: payload.name,
+      mobile: payload.mobile,
+      pic: payload.pic,
+      persona: payload.persona,
+      roles: payload.roles,
+    };
+    setData(AUTH_USER, user);
+  } catch (error) {
+    console.error("shared-lib-web: could not read AUTH_JWT_TOKEN from window.env.", error);
+  }
+}
+
 export const AppStorage = {
   getData: getData,
   getText: getText,
@@ -256,4 +284,5 @@ export const AppStorage = {
   clearData: clearData,
   cleanLocalStorage: cleanLocalStorage,
   envData: envData,
+  seedTokenFromEnv: seedTokenFromEnv,
 };
