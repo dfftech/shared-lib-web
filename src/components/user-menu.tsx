@@ -5,7 +5,7 @@
 //   on the collapsed rail only the avatar, the menu opens next to the rail.
 //
 //   <UserMenu name="Asha Rao" email="asha@example.com" items={userMenuItems} onLogout={handleLogout} />
-//   <UserMenu showSettings ... />   adds a Settings entry (opens the SettingsMenu dialog)
+//   <UserMenu showSettings={false} ... />   hides the Settings entry (shown by default; opens the settings dialog)
 //   <AppLayout sidebarUser={<UserMenu isInSidebar ... />}>   // at the bottom of the side menu
 
 import type { MouseEventHandler, ReactElement, SyntheticEvent } from "react";
@@ -36,6 +36,8 @@ export interface UserMenuProps {
   onLogout?: MouseEventHandler<HTMLButtonElement>;
   /** Sidebar look: full-width row with name and email, menu opens above (next to the rail when collapsed). Default false. */
   isInSidebar?: boolean;
+  /** Shows a "Settings" entry above "Log out" that opens the settings dialog (mounted by SharedWebUiProvider). Default true. */
+  showSettings?: boolean;
 }
 
 interface UserAvatarProps {
@@ -166,7 +168,7 @@ function buildUserMenuItems(items: UserMenuItem[], t: (key: string) => string): 
 }
 
 export function UserMenu(props: UserMenuProps) {
-  const { name, email, avatarUrl, items = [], onLogout, isInSidebar = false, showSettings = false } = props;
+  const { name, email, avatarUrl, items = [], onLogout, isInSidebar = false, showSettings = true } = props;
   const { t } = useUi();
   const isRailEverywhere = isRailEverywhereSignal.value;
   const isCollapsed = isSidebarCollapsedSignal.value || isRailEverywhere;
