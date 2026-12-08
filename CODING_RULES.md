@@ -4,6 +4,7 @@ These rules keep the code easy to read for **people and AI tools**.
 `npm run check:style` checks rules 1–3 and 10 (file names) and fails the build when one is broken.
 
 ## 1. No nested functions
+Exception: a function passed directly to a React hook (`useEffect`, `useLayoutEffect`, `useMemo`, `useCallback`, any `use…` call) may be written inline.
 
 Write every function at the top level of the file. No arrow function inside a component, hook or other function.
 

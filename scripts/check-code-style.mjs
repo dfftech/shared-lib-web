@@ -6,6 +6,8 @@
 // Rule 1 - NO_NESTED_FUNCTION
 //   A function must not be written inside another function.
 //   Write every helper function at the top level of the file.
+//   Exception: a function passed straight to a React hook (useEffect(() => {...}, deps), useLayoutEffect, useMemo,
+//   useCallback, any use<Name> call) is allowed.
 //
 // Rule 2 - NO_CALL_INSIDE_CALL
 //   A function call must not be passed straight into another call.
@@ -153,11 +155,36 @@ function checkChainedCall(sourceFile, node) {
   }
 }
 
+function isHookName(name) {
+  return /^use[A-Z0-9]/.test(name);
+}
+// true for useEffect(...), React.useEffect(...), useMyHook(...)
+function isHookCall(node) {
+  if (!ts.isCallExpression(node)) {
+    return false;
+  }
+  const callee = node.expression;
+  if (ts.isIdentifier(callee)) {
+    return isHookName(callee.text);
+  }
+  if (ts.isPropertyAccessExpression(callee)) {
+    return isHookName(callee.name.text);
+  }
+  return false;
+}
+// true when the function is an argument written directly inside a hook call
+function isHookCallback(node) {
+  const parentNode = node.parent;
+  if (!parentNode || !isHookCall(parentNode)) {
+    return false;
+  }
+  return parentNode.arguments.includes(node);
+}
 function visitNode(sourceFile, node, functionDepth) {
   let nextDepth = functionDepth;
   const nodeIsFunction = isFunctionNode(node);
   if (nodeIsFunction) {
-    if (functionDepth > 0) {
+    if (functionDepth > 0 && !isHookCallback(node)) {
       addProblem(sourceFile, node, "NO_NESTED_FUNCTION", "move this function to the top level of the file");
     }
     nextDepth = functionDepth + 1;

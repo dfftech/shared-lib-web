@@ -14,6 +14,7 @@ import {
   setMenuVisible,
   toggleMenuVisible,
   UserMenu,
+  closeSettings,
   isAsideLayoutSignal,
   isRailEverywhereSignal,
   isSmallScreenSignal,
@@ -255,7 +256,8 @@ function setLargeScreen(): void {
 
 async function testAsideLayout(): Promise<void> {
   act(switchToMegaMenu);
-  const sidebarUser = <UserMenu isInSidebar name="Asha Rao" />;
+  // showSettings={false}: only checks that AsideLayout itself adds no Settings row without showSettings.
+  const sidebarUser = <UserMenu isInSidebar showSettings={false} name="Asha Rao" />;
   const page = <p>aside page</p>;
   const view = render(
     <SharedWebUiProvider config={testConfig}>
@@ -284,12 +286,29 @@ async function testAsideLayout(): Promise<void> {
   act(switchToSidebarMode);
 }
 
+async function testUserMenuOpensSettings(): Promise<void> {
+  const userMenu = <UserMenu name="Asha Rao" />;
+  render(
+    <SharedWebUiProvider config={testConfig}>
+      <p>user menu page</p>
+      {userMenu}
+    </SharedWebUiProvider>,
+  );
+  await screen.findByText("user menu page");
+  const settingsButton = screen.getByRole("button", { name: "Settings" });
+  fireEvent.click(settingsButton);
+  const dialog = await screen.findByRole("dialog", { name: "Settings" });
+  expect(dialog).toBeTruthy();
+  act(closeSettings);
+}
+
 describe("Optional layout", function describeOptionalLayout() {
   afterEach(cleanup);
   it("main entry has components but no app shell", testMainEntryHasNoShell);
   it("AppLayout shows the user at the bottom of the sidebar", testSidebarUser);
   it("UserMenu shows the first character when no avatar is set", testMissingAvatarShowsFirstCharacter);
   it("UserMenu shows the first character when an avatar fails to load", testBrokenAvatarShowsFirstCharacter);
+  it("UserMenu shows Settings by default and opens the settings dialog", testUserMenuOpensSettings);
   it("AsideLayout has no header, no mega menu and a rail on small screens", testAsideLayout);
   it("AppLayout can hide the sidebar", testHideSidebar);
   it("AppLayout can take an own header, sidebar and footer", testReplaceParts);
