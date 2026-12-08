@@ -1,5 +1,5 @@
 // settings-menu.tsx
-// One settings button that opens a dialog with the language list (from config.languages),
+// One settings button that opens a dialog (SettingsDialog, mounted once by SharedWebUiProvider, so openSettings() works anywhere) with the language list (from config.languages),
 // the theme list (from config.themes), the layout (App / Aside, when config.layout.showLayoutChoice) and the navigation
 // style. The branches (when the app passes them)
 // come first, titled with config.branchLabel.
@@ -7,7 +7,8 @@
 // isInSidebar: a full-width "Settings" row for the sidebar (icon only on the collapsed rail, with a rail tooltip).
 // In an AsideLayout the navigation style choice is hidden (no mega menu there).
 
-import type { MouseEvent, ReactElement } from "react";
+import { signal } from "@preact/signals-react";
+import { useLayoutEffect, type MouseEvent, type ReactElement } from "react";
 import { useUi } from "../context/use-ui.ts";
 import { changeLanguage } from "../i18n/locale-service.ts";
 import type { LanguageOption, NavigationMode, Theme } from "../interfaces/ui-config.ts";
@@ -140,41 +141,26 @@ function buildThemeChoices(themes: Theme[], activeTheme: Theme): ReactElement[] 
   return choices;
 }
 
+/** What the page's SettingsMenu asked for (props); read by the one SettingsDialog the provider mounts. */
+interface SettingsOptions {
+  showNavigationMode?: boolean;
+  showLayoutChoice?: boolean;
+}
+const settingsOptionsSignal = signal<SettingsOptions>({});
+function applySettingsOptions(options: SettingsOptions): void {
+  settingsOptionsSignal.value = options;
+}
 export function SettingsMenu(props: SettingsMenuProps) {
-  const { isInSidebar = false } = props;
-  const { t, config, languages, lightThemes, darkThemes, locale, theme } = useUi();
-  const branches = branchesSignal.value;
-  const hasBranches = branches.length > 0;
-  const branchLabelKey = config.branchLabel ?? DEFAULT_BRANCH_LABEL;
-  const branchTitle = t(branchLabelKey);
-  const branchChoices = buildBranchChoices(branches, branchIdSignal.value);
-  const isAsideLayout = isAsideLayoutSignal.value;
-  // No menu (nav null / [] and no config.navigation): there is nothing to show as sidebar or mega menu.
-  const hasMenu = navigationSignal.value.length > 0;
-  const isNavigationModeAllowed = hasMenu && !isAsideLayout;
-  const showNavigationMode = isNavigationModeAllowed && (props.showNavigationMode ?? true);
-  const hasLanguages = languages.length > 1;
+  const { isInSidebar = false, showNavigationMode, showLayoutChoice } = props;
+  const { t } = useUi();
   const isCollapsed = isSidebarCollapsedSignal.value || isRailEverywhereSignal.value;
   const showLabel = isInSidebar && !isCollapsed;
-  const isOpen = isSettingsOpenSignal.value;
-  const navigationMode = navigationModeSignal.value;
   const settingsText = t("ui.settings");
-  const languageChoices = buildLanguageChoices(languages, locale);
-  const lightThemeChoices = buildThemeChoices(lightThemes, theme);
-  const darkThemeChoices = buildThemeChoices(darkThemes, theme);
-  const lightTitle = t("ui.lightThemes");
-  const darkTitle = t("ui.darkThemes");
-  const sidebarText = t("ui.sidebar");
-  const megaMenuText = t("ui.megaMenu");
-  const showLayoutChoice = props.showLayoutChoice ?? config.layout?.showLayoutChoice ?? true;
-  const layoutChoice = layoutChoiceSignal.value;
-  const appLayoutText = t("ui.appLayout");
-  const asideLayoutText = t("ui.asideLayout");
-  const appLayoutChoice = buildChoice("app", appLayoutText, layoutChoice === "app", handleSettingsLayoutSelect);
-  const asideLayoutChoice = buildChoice("aside", asideLayoutText, layoutChoice === "aside", handleSettingsLayoutSelect);
-  const sidebarChoice = buildChoice("sidebar", sidebarText, navigationMode === "sidebar", handleSettingsNavigationSelect);
-  const megaMenuChoice = buildChoice("megamenu", megaMenuText, navigationMode === "megamenu", handleSettingsNavigationSelect);
-
+  useLayoutEffect(() => {
+    if (showNavigationMode !== undefined || showLayoutChoice !== undefined) {
+      applySettingsOptions({ showNavigationMode, showLayoutChoice });
+    }
+  }, [showNavigationMode, showLayoutChoice]);
   return (
     <>
       {isInSidebar ? (
@@ -194,7 +180,44 @@ export function SettingsMenu(props: SettingsMenuProps) {
           <TypeIcon name="Settings" size={18} />
         </button>
       )}
-      <TypeModal isOpen={isOpen} title={settingsText} onClose={closeSettings}>
+    </>
+  );
+}
+
+export function SettingsDialog() {
+  const { t, config, languages, lightThemes, darkThemes, locale, theme } = useUi();
+  const options = settingsOptionsSignal.value;
+  const branches = branchesSignal.value;
+  const hasBranches = branches.length > 0;
+  const branchLabelKey = config.branchLabel ?? DEFAULT_BRANCH_LABEL;
+  const branchTitle = t(branchLabelKey);
+  const branchChoices = buildBranchChoices(branches, branchIdSignal.value);
+  const isAsideLayout = isAsideLayoutSignal.value;
+  // No menu (nav null / [] and no config.navigation): there is nothing to show as sidebar or mega menu.
+  const hasMenu = navigationSignal.value.length > 0;
+  const isNavigationModeAllowed = hasMenu && !isAsideLayout;
+  const hasLanguages = languages.length > 1;
+  const isOpen = isSettingsOpenSignal.value;
+  const navigationMode = navigationModeSignal.value;
+  const settingsText = t("ui.settings");
+  const languageChoices = buildLanguageChoices(languages, locale);
+  const lightThemeChoices = buildThemeChoices(lightThemes, theme);
+  const darkThemeChoices = buildThemeChoices(darkThemes, theme);
+  const lightTitle = t("ui.lightThemes");
+  const darkTitle = t("ui.darkThemes");
+  const sidebarText = t("ui.sidebar");
+  const megaMenuText = t("ui.megaMenu");
+  const layoutChoice = layoutChoiceSignal.value;
+  const appLayoutText = t("ui.appLayout");
+  const asideLayoutText = t("ui.asideLayout");
+  const appLayoutChoice = buildChoice("app", appLayoutText, layoutChoice === "app", handleSettingsLayoutSelect);
+  const asideLayoutChoice = buildChoice("aside", asideLayoutText, layoutChoice === "aside", handleSettingsLayoutSelect);
+  const sidebarChoice = buildChoice("sidebar", sidebarText, navigationMode === "sidebar", handleSettingsNavigationSelect);
+  const megaMenuChoice = buildChoice("megamenu", megaMenuText, navigationMode === "megamenu", handleSettingsNavigationSelect);
+  const showNavigationMode = isNavigationModeAllowed && (options.showNavigationMode ?? true);
+  const showLayoutChoice = options.showLayoutChoice ?? config.layout?.showLayoutChoice ?? true;
+  return (
+    <TypeModal isOpen={isOpen} title={settingsText} onClose={closeSettings}>
         <div className="flex flex-col gap-5">
           {hasBranches ? (
             <section>
@@ -244,7 +267,6 @@ export function SettingsMenu(props: SettingsMenuProps) {
             </section>
           ) : null}
         </div>
-      </TypeModal>
-    </>
+    </TypeModal>
   );
 }

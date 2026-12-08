@@ -13,6 +13,7 @@
 // It provides: config context, theme, translations, query parameter sync and toasts.
 // There is no router: the current page is ?page=... (or the path for pageMode "path" / type "shell").
 
+import { SettingsDialog } from "../components/settings-menu.tsx";
 import { useLayoutEffect, type ReactNode } from "react";
 import { startScrollListener } from "../components/scroll-to-top.tsx";
 import { ToastContainer } from "../components/toast-container.tsx";
@@ -74,6 +75,7 @@ export function SharedWebUiProvider(props: SharedWebUiProviderProps) {
           <ToastContainer />
           <TopProgress />
           <MediaViewer />
+          <SettingsDialog />
         </TranslationProvider>
       </ThemeProvider>
     </UiContext.Provider>
