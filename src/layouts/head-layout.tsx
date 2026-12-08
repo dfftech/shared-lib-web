@@ -1,6 +1,7 @@
 // head-layout.tsx
 // Sticky page header: one-line title on the start side, action buttons (Submit, Cancel, ...) on the end side.
-// It stays fixed at the top of the page while the page scrolls, just under the app header.
+// It stays fixed at the top of the scroll area while the page scrolls. With AppLayout (and so in a shell / mfe) the app
+// header sits above the scroll container <main>, so the bar sticks at top-0; an offset there would leave a 4rem gap.
 // Its bar is h-16 (4rem), the same height as the logo box of the Sidebar and the app Header, so the borders line up.
 //
 //   <HeadLayout
@@ -24,7 +25,7 @@ export interface HeadLayoutProps {
   actions?: ReactNode;
   /** Optional extra row under the title and actions (filters, tabs, ...). */
   children?: ReactNode;
-  /** Adds a 4rem top offset when another header sits above the scroll container. Default true. */
+  /** Adds a 4rem top offset only when the app header is INSIDE the same scroll container (header sticky above the page). Default false. */
   isBelowHeader?: boolean;
   /** Stretches over the page padding of <main> (p-4 lg:p-6) so the bar touches both edges. Default true. */
   isFullWidth?: boolean;
@@ -36,7 +37,7 @@ const CARD_CLASS = "rounded-box px-4 shadow-sm";
 
 export function HeadLayout(props: HeadLayoutProps) {
   const { title, actions, children, isFullWidth = true, className } = props;
-  const isBelowHeader = props.isBelowHeader ?? true;
+  const isBelowHeader = props.isBelowHeader ?? false;
   const topClass = isBelowHeader ? 'top-16' : 'top-0';
   const shapeClass = isFullWidth ? FULL_WIDTH_CLASS : CARD_CLASS;
   // min-h-16 on the box (border included) = the 4rem logo box, so both bottom borders sit on one line.

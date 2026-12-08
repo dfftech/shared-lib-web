@@ -1,6 +1,7 @@
 // query-param.ts
 // Reads and changes query parameters of the address bar WITHOUT a redirect or page reload (no router).
 //
+//   navigate(...) and route(...) are aliases of openPage.
 //   openPage("/profiles");                 // ?page=profiles   (pages are menu hrefs; the address bar has no leading slash)
 //   setQueryParam("id", "42");             // ?page=profiles&id=42   (adds or replaces, keeps the other params)
 //   readQueryParam("id");                  // "42"  (components re-render when it changes)
@@ -253,6 +254,10 @@ export function openPage(page: string, extraValues: QueryParamValues = {}, optio
   scrollPageTo(PAGE_TOP);
 }
 
+/** Alias of openPage. */
+export const navigate = openPage;
+/** Alias of openPage. */
+export const route = openPage;
 /** Back / forward: read the parameters again and close open menus. */
 function handlePopState(): void {
   syncQueryParams();

@@ -110,11 +110,12 @@ const SHELL_PAGES: Record<string, ComponentType> = {
 Use the library — in the shell and in every MFE (each MFE config sets `layout.pageMode: "path"`, like the shell):
 
 ```ts
-import { openPage, PageLink, readQueryParam, setQueryParam } from "shared-lib-web";
+import { openPage, navigate, route, PageLink, readQueryParam, setQueryParam } from "shared-lib-web";
 
 openPage("/profiles");                                   // push: /profiles (single-spa mounts the profile MFE)
 openPage("/auth", { page: "login" }, { isReplace: true }); // replace (Back skips it): /auth?page=login
 openPage("/app-settings", { tab: "notes" });             // with query values: /app-settings?tab=notes
+navigate("/profiles");  route("/profiles");              // aliases of openPage (same arguments)
 setQueryParam("tab", "notes");                           // only a query value on the current page
 const tab = readQueryParam("tab");                       // read it (undefined when missing)
 

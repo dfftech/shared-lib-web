@@ -34,28 +34,28 @@ function HeadLayoutPage() {
 describe("HeadLayout", () => {
   afterEach(cleanup);
 
-  it("shows the title and actions in a sticky bar under the app header", async () => {
+  it("shows the title and actions in a sticky bar at the top of the scroll area", async () => {
     render(<HeadLayoutPage />);
     const heading = await screen.findByRole("heading", { name: "Edit user" });
     const bar = heading.closest("[data-head-layout]");
     expect(bar).not.toBeNull();
     const barClass = bar?.className ?? "";
     expect(barClass).toContain("sticky");
-    expect(barClass).toContain("top-16");
+    expect(barClass).toContain("top-0");
     expect(barClass.includes("border-b")).toBe(true);
     expect(barClass).toContain("min-h-16");
     expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
   });
 
-  it("sticks at top-0 when there is no app header", async () => {
+  it("sticks at top-16 when isBelowHeader is set", async () => {
     render(
       <SharedWebUiProvider config={testConfig}>
-        <HeadLayout title="Plain" isBelowHeader={false} isFullWidth={false} />
+        <HeadLayout title="Plain" isBelowHeader isFullWidth={false} />
       </SharedWebUiProvider>,
     );
     const heading = await screen.findByRole("heading", { name: "Plain" });
     const barClass = heading.closest("[data-head-layout]")?.className ?? "";
-    expect(barClass).toContain("top-0");
+    expect(barClass).toContain("top-16");
     expect(barClass).toContain("rounded-box");
   });
 

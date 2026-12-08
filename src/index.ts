@@ -128,6 +128,8 @@ export {
   readPageFromLocation,
   buildQueryString,
   openPage,
+  navigate,
+  route,
   readCurrentPage,
   readPageParam,
   readQueryParam,
