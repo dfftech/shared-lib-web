@@ -5,11 +5,13 @@
 //   on the collapsed rail only the avatar, the menu opens next to the rail.
 //
 //   <UserMenu name="Asha Rao" email="asha@example.com" items={userMenuItems} onLogout={handleLogout} />
+//   <UserMenu showSettings ... />   adds a Settings entry (opens the SettingsMenu dialog)
 //   <AppLayout sidebarUser={<UserMenu isInSidebar ... />}>   // at the bottom of the side menu
 
 import type { MouseEventHandler, ReactElement, SyntheticEvent } from "react";
 import { useReducer } from "react";
 import { useUi } from "../context/use-ui.ts";
+import { openSettings } from "./settings-menu.tsx";
 import { PageLink } from "../query/page-link.tsx";
 import { isRailEverywhereSignal, isSidebarCollapsedSignal } from "../state/signals.ts";
 import { TypeIcon, type IconName } from "../types/type.icon.ts";
@@ -164,7 +166,7 @@ function buildUserMenuItems(items: UserMenuItem[], t: (key: string) => string): 
 }
 
 export function UserMenu(props: UserMenuProps) {
-  const { name, email, avatarUrl, items = [], onLogout, isInSidebar = false } = props;
+  const { name, email, avatarUrl, items = [], onLogout, isInSidebar = false, showSettings = false } = props;
   const { t } = useUi();
   const isRailEverywhere = isRailEverywhereSignal.value;
   const isCollapsed = isSidebarCollapsedSignal.value || isRailEverywhere;
@@ -175,6 +177,7 @@ export function UserMenu(props: UserMenuProps) {
   const itemElements = buildUserMenuItems(items, t);
   const logoutText = t("ui.logout");
   const accountText = t("ui.account");
+  const settingsText = t("ui.settings");
 
   return (
     <div className={classes.dropdown} data-rail-tip={railTip}>
@@ -194,6 +197,14 @@ export function UserMenu(props: UserMenuProps) {
           {email ? <span className="truncate text-xs font-normal opacity-60">{email}</span> : null}
         </li>
         {itemElements}
+        {showSettings ? (
+          <li>
+            <button type="button" onClick={openSettings}>
+              <TypeIcon name="Settings" size={16} />
+              {settingsText}
+            </button>
+          </li>
+        ) : null}
         {onLogout ? (
           <li>
             <button type="button" className="text-error" onClick={onLogout}>
