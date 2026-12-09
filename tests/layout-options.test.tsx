@@ -302,6 +302,56 @@ async function testUserMenuOpensSettings(): Promise<void> {
   act(closeSettings);
 }
 
+/** The slot of the header that holds the text: 0 = left (brand), 1 = center, 2 = right (switchers). */
+function readHeaderSlot(text: string): number {
+  const banner = screen.getByRole("banner");
+  const menuElement = within(banner).getByText(text);
+  const slots = Array.from(banner.children);
+  for (const [index, slot] of slots.entries()) {
+    if (slot.contains(menuElement)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+async function testHeaderMenuDefaultCenter(): Promise<void> {
+  const page = <p>header menu page</p>;
+  const headerMenu = <nav aria-label="Own menu">own menu</nav>;
+  await renderInProvider(<AppLayout headerMenu={headerMenu}>{page}</AppLayout>, "header menu page");
+  expect(readHeaderSlot("own menu")).toBe(1);
+}
+
+async function testHeaderMenuLeft(): Promise<void> {
+  const page = <p>left menu page</p>;
+  const headerMenu = <nav aria-label="Own menu">own menu</nav>;
+  await renderInProvider(<AppLayout headerMenu={headerMenu} headerMenuPosition="left">{page}</AppLayout>, "left menu page");
+  expect(readHeaderSlot("own menu")).toBe(0);
+}
+
+async function testHeaderMenuRight(): Promise<void> {
+  const page = <p>right menu page</p>;
+  const headerMenu = <nav aria-label="Own menu">own menu</nav>;
+  await renderInProvider(<AppLayout headerMenu={headerMenu} headerMenuPosition="right">{page}</AppLayout>, "right menu page");
+  expect(readHeaderSlot("own menu")).toBe(2);
+}
+
+async function testHeaderMenuReplacesMegaMenu(): Promise<void> {
+  const page = <p>own menu over mega</p>;
+  const headerMenu = <nav aria-label="Own menu">own menu</nav>;
+  await renderInProvider(<AppLayout headerMenu={headerMenu}>{page}</AppLayout>, "own menu over mega");
+  act(switchToMegaMenu);
+  expect(screen.getByText("own menu")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Group" })).toBeNull();
+  act(switchToSidebarMode);
+}
+
+async function testHeaderMenuOnOwnHeader(): Promise<void> {
+  const mainLayout = <Header showSwitchers={false} isStandalone menu="header part menu" menuPosition="right" />;
+  await renderInProvider(mainLayout, "header part menu");
+  expect(readHeaderSlot("header part menu")).toBe(2);
+}
+
 describe("Optional layout", function describeOptionalLayout() {
   afterEach(cleanup);
   it("main entry has components but no app shell", testMainEntryHasNoShell);
@@ -315,6 +365,11 @@ describe("Optional layout", function describeOptionalLayout() {
   it("a project builds MainLayout from Header and SidebarNav", testMainLayoutFromParts);
   it("switches the menu on and off at runtime", testMenuOnOffAtRuntime);
   it("hides the mega menu bar when the menu is off", testMegaMenuOnOff);
+  it("AppLayout shows an own header menu in the center by default", testHeaderMenuDefaultCenter);
+  it("AppLayout shows an own header menu on the left", testHeaderMenuLeft);
+  it("AppLayout shows an own header menu on the right", testHeaderMenuRight);
+  it("an own header menu is shown instead of the mega menu bar", testHeaderMenuReplacesMegaMenu);
+  it("Header takes a menu and a position on its own", testHeaderMenuOnOwnHeader);
   it("SidebarNav follows the menu switch", testSidebarNavFollowsMenuSwitch);
   it("starts without menu when config.layout.showMenu is false", testMenuOffFromConfig);
   it("SidebarNav hides on desktop in mega menu mode (isDesktopSidebarSignal)", testSidebarNavInMegaMenuMode);
