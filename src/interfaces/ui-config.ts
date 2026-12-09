@@ -292,6 +292,11 @@ export interface UiConfig {
   loadCompanyDetails?: ApiSource;
   /** Label shown in the header, sidebar and login: t(appName), so plain text or a translation key. Default: appNameKey. */
   appName?: string;
+  /**
+   * Hide the app name next to the logo in the header, sidebar and login (logo only). Default false (the name shows).
+   * An <AppBrand isNameHidden> prop wins over this value.
+   */
+  isAppNameHidden?: boolean;
   /** Optional logo image URL (light themes). */
   logoUrl?: string;
   /** Optional logo image URL used on dark themes. Default: logoUrl. */
