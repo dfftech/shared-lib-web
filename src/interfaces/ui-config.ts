@@ -242,6 +242,17 @@ export interface HttpConfig {
   logoutUrl?: string;
   /** AppStorage key of the access token. Default "TOKEN". */
   tokenKey?: string;
+  /**
+   * Cookie with the access token, read by readJwtToken (sent as Authorization: Bearer) only when AUTH_USER or
+   * SESSION_INFO is saved; it wins over the AppStorage token.
+   * Default: "<APPNAMEKEY>-<tokenKey>", then "<tokenKey>". An HttpOnly cookie can not be read (it is still sent).
+   */
+  tokenCookie?: string;
+  /**
+   * Cookie mode of every request (fetch credentials; also set as dff-util Http.CREDENTIALS): "include" (default,
+   * cookies also go to another origin), "same-origin" or "omit". CloudUpload never sends cookies.
+   */
+  credentials?: RequestCredentials;
   /** Extra headers sent with every request. */
   headers?: Record<string, string>;
   /** URL (or path, added to the base URL) of the options loader used by AppHttp.Load(id) — the id is added: `${loadUrl}/${id}`. Default: "/load". */

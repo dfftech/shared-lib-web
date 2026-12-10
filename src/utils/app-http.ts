@@ -7,6 +7,8 @@
 //
 //   Every request sends: Content-Type, Authorization: Bearer <TOKEN>, x-session-id (per tab, AppStorage ACTIVE_SESSION_ID),
 //   x-branch-id (AppStorage BRANCH_ID, set with setBranch(id); "" when no branch), http.headers, setHeader() values.
+//   Cookies (an auth token in a cookie) go with every request: config.http.credentials, default "include"
+//   (set as dff-util Http.CREDENTIALS); only CloudUpload (signed bucket URL) sends none.
 //
 //   Base URL: window.env.REACT_APP_<APPNAMEKEY>_API_BASE_URL (AppStorage.envData("API_BASE_URL")) wins over
 //   config.http.baseUrl, so one build can run against several backends.
@@ -75,7 +77,8 @@ import { readAppConfig } from "./app-config.ts";
 import { AppStorage } from "./app-storage.ts";
 import { setLeaveGuard } from "./leave-guard.ts";
 import { readSessionId } from "./session-id.ts";
-import { BRANCH_ID, TOKEN } from "./storage-keys.ts";
+import { BRANCH_ID } from "./storage-keys.ts";
+import { readJwtToken } from "./token-reader.ts";
 
 export type HttpParams = Record<string, string | number | boolean | null | undefined>;
 export type HttpHeaders = Record<string, string>;
@@ -105,7 +108,6 @@ function isProgressEnabled(): boolean {
   return config?.http?.showProgress ?? true;
 }
 
-/** JWT from AppStorage (config.http.tokenKey, default TOKEN, sessionStorage). "" when missing. */
 /**
  * Requests shared by every copy of the library on the page (a shell and its microfrontends each bundle their own
  * copy): the key is global (Symbol.for), so the cache lives on window once for all copies.
@@ -150,16 +152,6 @@ export function clearSharedGetCache(): void {
   cache.clear();
 }
 
-export function readJwtToken(): string {
-  const config = readAppConfig();
-  const tokenKey = config?.http?.tokenKey ?? TOKEN;
-  const storedToken = AppStorage.getText(tokenKey);
-  const plainToken = storedToken.replace(/^Bearer\s+/i, "");
-  const token = plainToken.trim();
-  const isMissing = token.length === 0 || token === "null" || token === "undefined";
-  return isMissing ? "" : token;
-}
-
 /** "/api" -> "https://this-site/api". Absolute URLs stay as they are. A trailing "/" is removed. */
 export function toAbsoluteUrl(url: string): string {
   const hasWindow = typeof window !== "undefined";
@@ -178,15 +170,6 @@ export function joinUrl(baseUrl: string, path: string): string {
   const trimmedBase = baseUrl.replace(/\/+$/, "");
   const trimmedPath = path.replace(/^\/+/, "");
   return trimmedPath.length > 0 ? `${trimmedBase}/${trimmedPath}` : trimmedBase;
-}
-
-/** Turns a Response body into JSON or text. */
-async function readResponseBody(response: Response): Promise<unknown> {
-  const contentType = response.headers.get("content-type") ?? "";
-  if (contentType.includes("application/json")) {
-    return response.json();
-  }
-  return response.text();
 }
 
 /** config.http.regenerateUrl, or "" when not set. */
@@ -254,6 +237,17 @@ export async function ensureFreshToken(): Promise<void> {
   await regenerateOnce(regenerateUrl);
 }
 
+/** Cookie mode of every request (except CloudUpload): config.http.credentials, default "include". */
+export function readHttpCredentials(): RequestCredentials {
+  const config = readAppConfig();
+  return config?.http?.credentials ?? "include";
+}
+/** Sets dff-util Http.CREDENTIALS from the config, so Http.Get / Post / Put / Delete / FileDownload use it. */
+function applyHttpCredentials(): RequestCredentials {
+  const credentials = readHttpCredentials();
+  Http.CREDENTIALS = credentials;
+  return credentials;
+}
 export class AppHttp {
   /**
    * API base URL: window.env REACT_APP_<APPNAMEKEY>_API_BASE_URL first, then config.http.baseUrl.
@@ -302,6 +296,8 @@ export class AppHttp {
 
   /** Headers without Content-Type (for FormData uploads, the browser sets the boundary). */
   static RawHeaders(): HttpHeaders {
+    // Every request builds its headers here first, so this is where the cookie mode is applied too.
+    applyHttpCredentials();
     const savedConfig = readSavedConfig();
     const configHeaders = savedConfig.http?.headers ?? {};
     const headers: HttpHeaders = { ...configHeaders, ...runtimeHeaders };
@@ -375,20 +371,14 @@ export class AppHttp {
     return AppHttp.withProgress(request) as Promise<TResult>;
   }
 
-  /** PATCH a JSON body. */
+  /** PATCH a JSON body (dff-util Http.Patch: same headers, cookie mode and error shape as Put). */
   static async Patch<TResult = unknown>(url: string, body: unknown): Promise<TResult> {
     await ensureFreshToken();
     const headers = AppHttp.Headers();
-    const bodyText = JSON.stringify(body ?? {});
-    const requestInit = { method: "PATCH", headers: headers, body: bodyText };
     const fullUrl = AppHttp.FullUrl(url);
-    const request = fetch(fullUrl, requestInit);
-    const response = await AppHttp.withProgress(request);
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(errorText || `PATCH ${response.status}`);
-    }
-    return readResponseBody(response) as unknown as TResult;
+    const patchBody = body ?? {};
+    const request = Http.Patch(fullUrl, patchBody, headers);
+    return AppHttp.withProgress(request) as Promise<TResult>;
   }
 
   /** Option lists from the backend loader: GET `${config.http.loadUrl}/${id}`. */

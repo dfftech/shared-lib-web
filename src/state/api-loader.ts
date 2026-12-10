@@ -16,7 +16,8 @@
 import { effect } from "@preact/signals-react";
 import type { BranchSource, LangSource, MenuSource } from "../interfaces/app-types.ts";
 import type { ApiSource, UiConfig, ValueSignal } from "../interfaces/ui-config.ts";
-import { AppHttp, readJwtToken } from "../utils/app-http.ts";
+import { AppHttp } from "../utils/app-http.ts";
+import { readJwtToken } from "../utils/token-reader.ts";
 import { isSignalSource } from "../utils/signal-source.ts";
 import { isAuthenticatedSignal } from "./auth-service.ts";
 import { registerBranches, setBranches } from "./branch-service.ts";

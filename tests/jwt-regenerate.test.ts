@@ -1,7 +1,7 @@
 // jwt-regenerate.test.ts — AppHttp regenerates an invalid token once (readSharedGetCache), or logs out on an error.
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
-import { AppHttp, AppStorage, endSession, ensureFreshToken, readJwtToken, setAppConfig, TOKEN } from "../src/index.ts";
+import { AppHttp, AppStorage, AUTH_USER, endSession, ensureFreshToken, readJwtToken, setAppConfig, TOKEN } from "../src/index.ts";
 
 const originalFetch = globalThis.fetch;
 const requestedUrls: string[] = [];
@@ -30,6 +30,8 @@ async function regenerateFetch(input: string | URL | Request): Promise<Response>
 function useRegenerateConfig(): void {
   setAppConfig({ appNameKey: "JWTTEST", http: { baseUrl: "https://api.test/api", regenerateUrl: "/org-util/jwt-regenerate" } });
   globalThis.fetch = regenerateFetch as typeof fetch;
+  // readJwtToken uses the stored token only when AUTH_USER (or SESSION_INFO) is saved too.
+  AppStorage.setData(AUTH_USER, { id: "u1" });
 }
 
 function countRegenerates(): number {
@@ -71,6 +73,7 @@ describe("JWT regenerate", () => {
   it("an invalid token with an empty regenerateUrl throws at the call", async () => {
     setAppConfig({ appNameKey: "JWTTEST", http: { baseUrl: "https://api.test/api" } });
     globalThis.fetch = regenerateFetch as typeof fetch;
+    AppStorage.setData(AUTH_USER, { id: "u1" });
     AppStorage.setData(TOKEN, NEW_TOKEN);
     await AppHttp.Get("/a");
     AppStorage.setData(TOKEN, buildJwt(-10));

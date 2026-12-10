@@ -4,6 +4,8 @@ import { expect } from "./expect.ts";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Http } from "dff-util";
 import {
+  AUTH_USER,
+  setAppConfig,
   AppHttp,
   AppStorage,
   BRANCH_ID,
@@ -23,12 +25,12 @@ import {
 import { AppLayout } from "../src/layout.ts";
 import { TEST_JWT_1, TEST_JWT_2, TEST_JWT_3, testConfig } from "./test-config.ts";
 
-const receivedRequests: Array<{ url: string; headers: Record<string, string> }> = [];
+const receivedRequests: Array<{ url: string; headers: Record<string, string>; credentials?: RequestCredentials }> = [];
 
 /** Fake backend: remembers each request and answers with one option row. */
 async function fakeBackendFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const headers = (init?.headers ?? {}) as Record<string, string>;
-  receivedRequests.push({ url: String(input), headers: headers });
+  receivedRequests.push({ url: String(input), headers: headers, credentials: init?.credentials });
   const body = JSON.stringify({ data: [{ key: "a", label: "A" }] });
   const responseOptions = { status: 200, headers: { "content-type": "application/json" } };
   return new Response(body, responseOptions);
@@ -116,9 +118,14 @@ async function testEnvBaseUrlAndBranchHeader(): Promise<void> {
 async function testTokenFromStorage(): Promise<void> {
   await renderWithHttp();
   AppStorage.setData(TOKEN, `Bearer ${TEST_JWT_2}`);
+  // Without AUTH_USER / SESSION_INFO the stored token is not used.
+  const headersWithoutUser = AppHttp.Headers();
+  expect(headersWithoutUser.Authorization).toBeUndefined();
+  AppStorage.setData(AUTH_USER, { id: "u2" });
   const headers = AppHttp.Headers();
   expect(headers.Authorization).toBe(`Bearer ${TEST_JWT_2}`);
   AppStorage.removeData(TOKEN);
+  AppStorage.removeData(AUTH_USER);
   const headersWithoutToken = AppHttp.Headers();
   expect(headersWithoutToken.Authorization).toBeUndefined();
 }
@@ -206,6 +213,31 @@ async function testFullUrlForAllMethods(): Promise<void> {
   expect(urls[3]).toContain("https://api.test/api/items/9");
   expect(urls[4]).toBe("https://api.test/api/items/9");
   expect(urls[5]).toContain("http://other.test/plain");
+  // Cookie auth: every request (Get, Post, Put, Delete, Patch) sends the cookies.
+  for (const sentRequest of receivedRequests) {
+    expect(sentRequest.credentials).toBe("include");
+  }
+}
+async function testCredentialsFromConfig(): Promise<void> {
+  const sameOriginConfig: UiConfig = { ...httpConfig, http: { ...httpConfig.http, credentials: "same-origin" } };
+  render(
+    <SharedWebUiProvider config={sameOriginConfig}>
+      <span>credentials-ready</span>
+    </SharedWebUiProvider>,
+  );
+  await screen.findByText("credentials-ready");
+  receivedRequests.length = 0;
+  globalThis.fetch = fakeBackendFetch as typeof fetch;
+  await AppHttp.Get("/items");
+  await AppHttp.Post("/items", { name: "x" });
+  await AppHttp.Patch("/items/9", { name: "z" });
+  for (const sentRequest of receivedRequests) {
+    expect(sentRequest.credentials).toBe("same-origin");
+  }
+  expect(Http.CREDENTIALS).toBe("same-origin");
+  setAppConfig(httpConfig);
+  AppHttp.RawHeaders();
+  expect(Http.CREDENTIALS).toBe("include");
 }
 
 /** Fake media server: remembers the request and answers with bytes. */
@@ -242,5 +274,6 @@ describe("AppHttp", function describeHttp() {
   it("keeps LANG and THEME on log out and removes the token", testStorageKeysAndLogout);
   it("makes a relative base URL absolute and shows appNameKey when appName is missing", testRelativeBaseUrlAndAppName);
   it("adds http.baseUrl to paths in every method; http(s) URLs stay as they are", testFullUrlForAllMethods);
+  it("uses config.http.credentials for every request (default include)", testCredentialsFromConfig);
   it("Media returns the body as a Blob with the usual headers", testMediaBlob);
 });

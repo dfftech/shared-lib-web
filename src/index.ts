@@ -228,12 +228,13 @@ export {
 } from "./state/auth-service.ts";
 
 // ---- HTTP ----
+export { readCookie, readJwtToken } from "./utils/token-reader.ts";
 export {
   API_BASE_URL_ENV,
   AppHttp,
   isHttpUrl,
   joinUrl,
-  readJwtToken,
+  readHttpCredentials,
   toAbsoluteUrl,
   uploadToSignedUrl,
   clearSharedGetCache,
