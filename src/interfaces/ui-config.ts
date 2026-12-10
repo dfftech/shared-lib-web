@@ -240,6 +240,12 @@ export interface HttpConfig {
   baseUrl?: string;
   /** Where the browser goes after endSession() (log out), for example "/login" or "https://sso.example.com/logout". */
   logoutUrl?: string;
+  /**
+   * URL (or path, added to the base URL) that endSession() POSTs to before the session is cleared, so the server can
+   * expire an HttpOnly token cookie (JavaScript can not remove it). Sent with the token and cookies, keepalive, errors
+   * ignored. For example `${MsUrl.sor}/auth-signout`. Not set: no request.
+   */
+  signoutUrl?: string;
   /** AppStorage key of the access token. Default "TOKEN". */
   tokenKey?: string;
   /**

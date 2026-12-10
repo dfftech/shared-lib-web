@@ -71,7 +71,7 @@ export type RequestQueryType = {
   name?: string;
 };
 import type { UiConfig } from "../interfaces/ui-config.ts";
-import { endSession, refreshSessionToken } from "../state/auth-service.ts";
+import { endSession, refreshSessionToken, setSignoutHandler } from "../state/auth-service.ts";
 import { ShowProgress } from "../state/progress-service.ts";
 import { readAppConfig } from "./app-config.ts";
 import { AppStorage } from "./app-storage.ts";
@@ -235,6 +235,39 @@ export async function ensureFreshToken(): Promise<void> {
     throw new Error(REGENERATE_URL_MISSING);
   }
   await regenerateOnce(regenerateUrl);
+}
+
+/** config.http.signoutUrl, or "" when not set. */
+export function readSignoutUrl(): string {
+  const config = readAppConfig();
+  return config?.http?.signoutUrl ?? "";
+}
+
+/** The sign-out request failed: the local session is cleared anyway. */
+function ignoreSignoutError(): void {
+  return;
+}
+
+/**
+ * POST config.http.signoutUrl with the token and cookies, so the server expires the HttpOnly token cookie.
+ * keepalive: the request finishes even when endSession then leaves the page. Never throws (log out goes on).
+ * Registered as the endSession sign-out handler below.
+ */
+export function sendSignoutRequest(): void {
+  const signoutUrl = readSignoutUrl();
+  const hasFetch = typeof fetch === "function";
+  if (signoutUrl.length === 0 || !hasFetch) {
+    return;
+  }
+  try {
+    const fullUrl = AppHttp.FullUrl(signoutUrl);
+    const headers = AppHttp.Headers();
+    const credentials = readHttpCredentials();
+    const request = fetch(fullUrl, { method: "POST", headers, credentials, keepalive: true, body: "{}" });
+    request.catch(ignoreSignoutError);
+  } catch {
+    ignoreSignoutError();
+  }
 }
 
 /** Cookie mode of every request (except CloudUpload): config.http.credentials, default "include". */
@@ -471,3 +504,6 @@ export async function uploadToSignedUrl(file: File, uploadUrl: string, downloadU
   }
   return { filename: file.name, mimetype: file.type, url: downloadUrl };
 }
+
+// endSession POSTs config.http.signoutUrl first (the HttpOnly token cookie can only be expired by the server).
+setSignoutHandler(sendSignoutRequest);

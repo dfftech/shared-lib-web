@@ -241,6 +241,8 @@ export {
   jwtRegenerateCall,
   readRegenerateUrl,
   ensureFreshToken,
+  readSignoutUrl,
+  sendSignoutRequest,
   type HttpHeaders,
   type HttpParams,
 } from "./utils/app-http.ts";

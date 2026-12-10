@@ -122,6 +122,14 @@ export function restoreSession(): void {
   sessionTokenSignal.value = token;
 }
 
+/** Runs first in endSession, while the token is still saved (AppHttp sets it: POST config.http.signoutUrl). */
+let signoutHandler: (() => void) | null = null;
+
+/** Sets the function endSession calls before it clears the session (AppHttp registers its sign-out request). */
+export function setSignoutHandler(handler: () => void): void {
+  signoutHandler = handler;
+}
+
 /** Sends the browser to config.http.logoutUrl (replace: Back does not return to the signed-in page). */
 export function redirectToLogoutUrl(): void {
   const config = uiConfigSignal.peek();
@@ -134,10 +142,14 @@ export function redirectToLogoutUrl(): void {
 }
 
 /**
- * Logs out: clears token, user and app storage (except keepKeys), starts a new session id
- * and goes to config.http.logoutUrl when it is set (isRedirect = false stays on the page).
+ * Logs out: tells the server (config.http.signoutUrl, so it expires the HttpOnly token cookie), clears token, user and
+ * app storage (except keepKeys), starts a new session id and goes to config.http.logoutUrl when it is set
+ * (isRedirect = false stays on the page).
  */
 export function endSession(keepKeys: string[] = [], isRedirect: boolean = true): void {
+  if (signoutHandler) {
+    signoutHandler();
+  }
   AppStorage.clearData(keepKeys);
   const isBranchKept = keepKeys.includes(BRANCH_ID);
   if (!isBranchKept) {
