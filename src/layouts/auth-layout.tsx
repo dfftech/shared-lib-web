@@ -10,7 +10,7 @@ import { AppBrand } from "../components/app-brand.tsx";
 import { LanguageSwitcher } from "../components/language-switcher.tsx";
 import { ThemeSwitcher } from "../components/theme-switcher.tsx";
 import { useUi } from "../context/use-ui.ts";
-import { SkeletonAuthForm } from "../skeleton/skeleton-auth-form.tsx";
+import { SkeletonForm } from "../skeleton/skeleton-form.tsx";
 
 export interface AuthLayoutProps {
   /** The auth page, for example <LoginPage />. */
@@ -20,7 +20,7 @@ export interface AuthLayoutProps {
 export function AuthLayout(props: AuthLayoutProps) {
   const { children } = props;
   useUi();
-  const pageFallback = <SkeletonAuthForm />;
+  const pageFallback = <SkeletonForm fields={2} showTextArea={false} showSubmit />;
 
   return (
     <div className="flex min-h-screen flex-col bg-base-200">

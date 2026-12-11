@@ -248,6 +248,7 @@ const localeFiles = import.meta.glob("./locales/*/*.json");
 
 export const config: UiConfig = {
   appNameKey: "ORG",                                   // storage ORG-TOKEN, env REACT_APP_ORG_API_BASE_URL
+  isAppNameHidden: false,                             // true = logo only (no app name next to it)
   loadLocale: loadLocaleGroups.bind(null, localeFiles),
   loadSupportLanguages: `${MsUrl.sor}/load/LANG`,
   loadCompanyDetails: `${MsUrl.sor}/company-details`,  // { appName, logoUrl, ..., theme: "org" }
@@ -262,6 +263,11 @@ export const config: UiConfig = {
   },
 };
 ```
+
+### App name next to the logo
+The brand (`AppBrand`) in the header, the sidebar and `AuthLayout` shows the logo and the app name. Set
+`isAppNameHidden: true` in the config for the logo only (default `false`). The logo link keeps the app name as its
+`aria-label`. `AppBrand` has no `isNameHidden` prop any more: the config value is the only switch.
 
 ### Theme (light / dark)
 The user picks **Light** or **Dark** (settings dialog, `ThemeSwitcher` toggle, `changeTheme("dark")`); it is saved as
@@ -527,13 +533,18 @@ window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
 | Feedback | `ShowToast`, `removeToast`, `clearToasts`, `ShowProgress`, `openSettings`, `closeSettings`, `openMediaPreview`, `closeMediaPreview`, `scrollToTop` |
 | Utils | `readErrorMessage`, `readContent`, `readResponseRows`, `toOptionTypes`, `readCountryOptions`, `readLanguageOptions`, `readTelCode`, `readTelCodeOptions`, `formatBytes`, `parseSizeToBytes`, `sumFileSizes`, `isFileTypeAllowed`, `normalizeFileTypes`, `readFileExtension`, `readFileIconName`, `readUploadFiles`, `resolveLucideIcon`, `isLucideIcon`, `toLucideName`, `FALLBACK_ICON`, `readSessionId`, `resetSessionId`, `setLeaveGuard`, `encryptPayload`, `decryptResponse`, `isEncryptedEnvelope`, `SharedRegExp`, `readDataValue`, `readRowKey`, `readSearchText`, `readOptionLabel`, `formatDateInputValue`, `buildMediaStyle`, `readInitials`, `goBackInHistory`, `handleDocumentEscape`, `reloadPage`, `joinClassNames` |
 
+### Layout choice
+`changeLayoutChoice("app" | "aside")` saves `LAYOUT_CHOICE` and switches every library copy on the page. In the
+settings dialog a click on the layout that is already chosen does nothing (nothing is saved again), so an app that
+keeps its own value under `LAYOUT_CHOICE` is not overwritten.
+
 ## Components
 
 | Group | Exports |
 | --- | --- |
 | Form controls (react-hook-form) | `TypeInput`, `TypeTextArea`, `TypeSelect`, `TypeSwitch`, `TypeCheckbox`, `TypeDate`, `TypeTime`, `TypeOtp`, `TypeList`, `TypeLang`, `TypeSearch`, `TypeFilter`, `TypeUpload`, `TypeUploadBox` |
 | Actions / overlays | `TypeButton`, `TypeDropdown`, `TypeModal`, `TypeDrawer`, `TypeConfirm`, `OtpModal`, `TypeTable`, `TypeDataView`, `TypeIcon`, `TypeImage`, `TypeVideo`, `MediaViewer` |
-| App parts | `AppBrand`, `UserMenu`, `LanguageSwitcher`, `ThemeSwitcher`, `BranchSwitcher`, `SettingsMenu`, `ToastContainer`, `TopProgress`, `ScrollToTop`, `PageLoader` |
+| App parts | `AppBrand`, `UserMenu`, `UserDetailsModal`, `LanguageSwitcher`, `ThemeSwitcher`, `BranchSwitcher`, `SettingsMenu`, `ToastContainer`, `TopProgress`, `ScrollToTop`, `PageLoader` |
 | Pages / states | `RequireAccess`, `PermissionDenied`, `PageNotFound`, `ComingSoon`, `EmptyState` |
 | Page blocks | `HeadLayout`, `ArticleLayout`, `ContentLayout`, `GridLayout`, `FloatLayout` |
 | Skeletons | `SkeletonPage`, `SkeletonArticle`, `SkeletonTable`, `SkeletonForm`, `SkeletonCards`, `SkeletonDashboard`, `SkeletonChat`, `SkeletonMenu`, `SkeletonFloat`, `SkeletonAuthForm` |
@@ -546,6 +557,51 @@ window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
 <TypeIcon name="users" />
 ```
 
+
+### Modal — `TypeModal`
+
+```tsx
+<TypeModal isOpen={isOpen} title={t("users.edit")} onClose={close} size="md" footer={saveButton}>...</TypeModal>
+<TypeModal isOpen={isOpen} ariaLabel={t("users.details")} onClose={close} isCloseHidden>...own header...</TypeModal>
+```
+
+| Prop | Use |
+| --- | --- |
+| `title` | heading (already translated); also the dialog's accessible name |
+| `ariaLabel` | accessible name when there is no `title` (an own header); default `title` |
+| `size` | `"sm"`, `"md"` (default), `"lg"`, `"xl"`, `"2xl"`, `"4xl"`, `"full"` |
+| `footer` | buttons at the bottom |
+| `isCloseHidden` | hides the ✕; Escape and a backdrop click still close |
+
+### Skeletons — `SkeletonAuthForm`
+`SkeletonAuthForm` is a whole sign-in screen: the hero on the left (logo, title, chips) and the form card on the right
+(`fields`, default 2: email + password, remember me, submit). Use it as the `Suspense` fallback of a login page or an
+auth MFE that draws that screen. `AuthLayout`'s own fallback is the smaller `SkeletonForm` (2 fields and a submit).
+
+```tsx
+<Suspense fallback={<SkeletonAuthForm />}><LoginPage /></Suspense>
+<SkeletonAuthForm fields={3} />   // for example sign up: name, email, password
+```
+
+### User details — `UserDetailsModal`
+
+The signed-in user: avatar, name, email, a details card (name, mobile number, role chips, email), the language,
+Light / Dark and sign out. Layout and navigation are off by default.
+
+```tsx
+<UserDetailsModal
+  isOpen={isOpen}
+  onClose={closeUserDetails}
+  name="Admin User"
+  email="super@admin.com"
+  mobile="0000000000"
+  roles={["Super Admin", "Admin"]}   // texts or translation keys
+  onSignOut={signOut}
+  showLayoutChoice                   // App / Aside layout, default false
+  showNavigationMode                 // Sidebar / Mega menu, default false (only while App layout is chosen)
+  showEmptyFields                    // every field, "---" for a missing one; default false (only filled fields)
+/>
+```
 
 ### OTP modal — `OtpModal`
 
