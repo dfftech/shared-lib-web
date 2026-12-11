@@ -248,7 +248,6 @@ const localeFiles = import.meta.glob("./locales/*/*.json");
 
 export const config: UiConfig = {
   appNameKey: "ORG",                                   // storage ORG-TOKEN, env REACT_APP_ORG_API_BASE_URL
-  isAppNameHidden: false,                             // true = logo only (no app name next to it)
   loadLocale: loadLocaleGroups.bind(null, localeFiles),
   loadSupportLanguages: `${MsUrl.sor}/load/LANG`,
   loadCompanyDetails: `${MsUrl.sor}/company-details`,

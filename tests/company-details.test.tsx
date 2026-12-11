@@ -89,19 +89,4 @@ describe("company details", () => {
     });
     expect(view.container.textContent).toContain("YourAppName");
   });
-  it("config.isAppNameHidden: the logo without the name text; the prop wins over the config", () => {
-    const config: UiConfig = { appNameKey: "CO", appName: "Config App", logoUrl: "/light.svg", isAppNameHidden: true };
-    const view = render(<SharedWebUiProvider config={config}><AppBrand /></SharedWebUiProvider>);
-    expect(view.container.querySelector("img")?.getAttribute("src")).toBe("/light.svg");
-    expect(view.container.textContent?.includes("Config App")).toBe(false);
-    expect(view.container.querySelector("a")?.getAttribute("aria-label")).toBe("Config App");
-    cleanup();
-    const shownByProp = render(<SharedWebUiProvider config={config}><AppBrand isNameHidden={false} /></SharedWebUiProvider>);
-    expect(shownByProp.container.textContent).toContain("Config App");
-  });
-  it("isAppNameHidden missing: the name shows (default false)", () => {
-    const config: UiConfig = { appNameKey: "CO", appName: "Config App", logoUrl: "/light.svg" };
-    const view = render(<SharedWebUiProvider config={config}><AppBrand /></SharedWebUiProvider>);
-    expect(view.container.textContent).toContain("Config App");
-  });
 });
