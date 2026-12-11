@@ -1,22 +1,23 @@
 // auth-service.ts
-// Signed-in user and access token, shared by AppHttp and the app.
+// Signed-in user, shared by AppHttp and the app. The token is NOT kept by the library: it lives in the cookie the
+// server sets, and the browser sends it with every request (credentials "include"; readJwtToken reads a readable one).
 //
-//   startSession(token, user);              // after login (token saved in AppStorage, sessionStorage)
-//   startSession(token, user, true);        // also saves REMEMBER_ME = true (localStorage); the token stays in sessionStorage
+//   startSession(user);                     // after login: saves AUTH_USER (sessionStorage); the token stays in the cookie
+//   startSession(user, true);               // also saves REMEMBER_ME = true (localStorage)
 //   isAuthenticatedSignal.value             // true / false
+//   restoreSession();                       // after a refresh: signed in again when AUTH_USER / SESSION_INFO is saved
 //   endSession();                           // log out (LANG, THEME ... are kept)
 //   endSession([BRANCH_ID]);                // log out, also keeps the listed AppStorage keys
-//   refreshSessionToken(newToken);          // new token after a JWT regenerate (user stays; AppHttp calls it itself)
 //
 // Microfrontends: each one bundles its own copy of the library. startSession / endSession fire SESSION_EVENT, and
 // every other copy (startSessionSync, started by the provider) applies it: an auth MFE signs in -> the shell is signed in.
 
 import { computed, signal } from "@preact/signals-react";
-import { ConstValue } from "dff-util";
 import type { AuthUser } from "../interfaces/app-types.ts";
 import { AppStorage } from "../utils/app-storage.ts";
 import { resetSessionId } from "../utils/session-id.ts";
 import { AUTH_USER, BRANCH_ID, REMEMBER_ME, SESSION_EVENT, TOKEN } from "../utils/storage-keys.ts";
+import { hasStoredSession, readJwtToken } from "../utils/token-reader.ts";
 import { clearBranch, forgetAppliedBranches, restoreBranch } from "./branch-service.ts";
 import { uiConfigSignal } from "./signals.ts";
 
@@ -26,15 +27,14 @@ export const AUTH_USER_KEY = AUTH_USER;
 /** The signed-in user, or null. */
 export const authUserSignal = signal<AuthUser | null>(null);
 
-/** The access token, or "". */
-export const sessionTokenSignal = signal<string>(ConstValue.EMPTY);
+/** true between startSession / restoreSession and endSession (the token itself is in the cookie). */
+const isSignedInSignal = signal<boolean>(false);
 
 function readIsAuthenticated(): boolean {
-  const token = sessionTokenSignal.value;
-  return token.length > 0;
+  return isSignedInSignal.value;
 }
 
-/** true when a token is present. */
+/** true when a user is signed in. */
 export const isAuthenticatedSignal = computed(readIsAuthenticated);
 
 /** Id of this copy of the library: its own session events are not applied again. */
@@ -44,82 +44,60 @@ const LIBRARY_COPY_ID = String(randomNumber);
 /** What SESSION_EVENT carries. */
 interface SessionEventDetail {
   isSignedIn?: boolean;
-  isTokenRefresh?: boolean;
   copyId?: string;
 }
 
 let isSessionSyncStarted = false;
 
 /** Tells every other library copy on the page that the session started or ended. */
-function notifySessionChanged(isSignedIn: boolean, isTokenRefresh: boolean = false): void {
+function notifySessionChanged(isSignedIn: boolean): void {
   if (typeof window === "undefined") {
     return;
   }
-  const detail: SessionEventDetail = { isSignedIn: isSignedIn, isTokenRefresh: isTokenRefresh, copyId: LIBRARY_COPY_ID };
+  const detail: SessionEventDetail = { isSignedIn: isSignedIn, copyId: LIBRARY_COPY_ID };
   const eventInit = { detail: detail };
   const sessionEvent = new CustomEvent(SESSION_EVENT, eventInit);
   window.dispatchEvent(sessionEvent);
 }
 
-/** AppStorage key of the token (config.http.tokenKey, default "TOKEN"). */
+/** Name of the token key (config.http.tokenKey, default "TOKEN"): the token cookie is "<APPNAMEKEY>-<key>" or "<key>". */
 export function readTokenKey(): string {
   const config = uiConfigSignal.value;
   return config?.http?.tokenKey ?? DEFAULT_TOKEN_KEY;
 }
 
-/** Token without a "Bearer " prefix; "" when missing. */
+/** The token from the cookie without a "Bearer " prefix (readJwtToken); "" when missing or HttpOnly. */
 export function readAccessToken(): string {
-  const token = sessionTokenSignal.value;
-  const plainToken = token.replace(/^Bearer\s+/i, ConstValue.EMPTY);
-  return plainToken.trim();
+  return readJwtToken();
 }
 
 /**
- * Saves token and user after login (sessionStorage). isRemembered only saves the REMEMBER_ME preference
- * (localStorage), for example to pre-tick the box on the login form next time.
+ * Signs in after login: saves the user (AUTH_USER, sessionStorage). No token: the server keeps it in the cookie.
+ * isRemembered only saves the REMEMBER_ME preference (localStorage), for example to pre-tick the box on the login
+ * form next time.
  */
-export function startSession(token: string, user: AuthUser | null, isRemembered: boolean = false): void {
-  // const tokenKey = readTokenKey();
-  // AppStorage.setData(tokenKey, token);
+export function startSession(user: AuthUser | null, isRemembered: boolean = false): void {
   AppStorage.setData(AUTH_USER_KEY, user);
   AppStorage.setData(REMEMBER_ME, isRemembered);
   // The user first: whatever runs on sign in (branches, menu) already reads the user.
   authUserSignal.value = user;
-  sessionTokenSignal.value = token;
+  isSignedInSignal.value = true;
   notifySessionChanged(true);
 }
 
 /**
- * Replaces the token after a JWT regenerate: user, branch and REMEMBER_ME stay, no menu / branch reload.
- * Every other library copy on the page takes the new token too.
+ * Reads a saved session (sessionStorage): signed in when AUTH_USER or SESSION_INFO is saved (the token is in the
+ * cookie). Called by SharedWebUiProvider and when another library copy signs in.
  */
-export function refreshSessionToken(token: string): void {
-  const tokenKey = readTokenKey();
-  AppStorage.setData(tokenKey, token);
-  sessionTokenSignal.value = token;
-  notifySessionChanged(true, true);
-}
-
-/** Another library copy refreshed the token: read it from AppStorage. */
-function applyRefreshedToken(): void {
-  const tokenKey = readTokenKey();
-  const token = AppStorage.getData(tokenKey);
-  if (typeof token === "string" && token.length > 0) {
-    sessionTokenSignal.value = token;
-  }
-}
-
-/** Reads a saved session (sessionStorage). Called by SharedWebUiProvider. */
 export function restoreSession(): void {
   restoreBranch();
-  const tokenKey = readTokenKey();
-  const token = AppStorage.getData(tokenKey);
-  if (typeof token !== "string" || token.length === 0) {
+  const hasSession = hasStoredSession();
+  if (!hasSession) {
     return;
   }
   const storedUser = AppStorage.getData(AUTH_USER_KEY);
   authUserSignal.value = storedUser && typeof storedUser === "object" ? (storedUser as AuthUser) : null;
-  sessionTokenSignal.value = token;
+  isSignedInSignal.value = true;
 }
 
 /** Runs first in endSession, while the token is still saved (AppHttp sets it: POST config.http.signoutUrl). */
@@ -157,7 +135,7 @@ export function endSession(keepKeys: string[] = [], isRedirect: boolean = true):
   }
   // The next sign-in selects a branch again, even when the app passes the same branch list.
   forgetAppliedBranches();
-  sessionTokenSignal.value = ConstValue.EMPTY;
+  isSignedInSignal.value = false;
   authUserSignal.value = null;
   resetSessionId();
   notifySessionChanged(false);
@@ -173,16 +151,12 @@ export function handleSessionEvent(event: Event): void {
   if (!detail || isOwnEvent) {
     return;
   }
-  if (detail.isTokenRefresh) {
-    applyRefreshedToken();
-    return;
-  }
   if (detail.isSignedIn) {
     restoreSession();
     return;
   }
   forgetAppliedBranches();
-  sessionTokenSignal.value = ConstValue.EMPTY;
+  isSignedInSignal.value = false;
   authUserSignal.value = null;
 }
 

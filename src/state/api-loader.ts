@@ -17,9 +17,8 @@ import { effect } from "@preact/signals-react";
 import type { BranchSource, LangSource, MenuSource } from "../interfaces/app-types.ts";
 import type { ApiSource, UiConfig, ValueSignal } from "../interfaces/ui-config.ts";
 import { AppHttp } from "../utils/app-http.ts";
-import { readJwtToken } from "../utils/token-reader.ts";
 import { isSignalSource } from "../utils/signal-source.ts";
-import { isAuthenticatedSignal } from "./auth-service.ts";
+import { authUserSignal, isAuthenticatedSignal } from "./auth-service.ts";
 import { registerBranches, setBranches } from "./branch-service.ts";
 import { setCompanyDetails } from "./company-service.ts";
 import { registerLanguages, setLanguages } from "./language-service.ts";
@@ -140,7 +139,10 @@ function followSession(): void {
   if (!config) {
     return;
   }
-  const token = isSignedIn ? readJwtToken() : "";
+  // Signed in: the user (the token is in the cookie, so it can not tell sign in from sign out). peek(): only a sign in
+  // or sign out loads (or removes) branches and menu again.
+  const user = authUserSignal.peek();
+  const token = isSignedIn ? `signed-in:${user?.id ?? ""}` : "";
   if (token === loadedSessionToken) {
     return;
   }

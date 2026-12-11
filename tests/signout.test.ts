@@ -1,7 +1,7 @@
 // signout.test.ts — endSession POSTs config.http.signoutUrl (with the token and cookies) before it clears the session.
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
-import { AppStorage, AUTH_USER, endSession, setAppConfig, TOKEN } from "../src/index.ts";
+import { AppStorage, AUTH_USER, endSession, setAppConfig } from "../src/index.ts";
 
 type SentRequest = { url: string; init: RequestInit };
 
@@ -18,11 +18,18 @@ async function recordFetch(input: string | URL | Request, init: RequestInit = {}
   return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
 }
 
+/** The token cookie the server set at sign in. */
+function setTokenCookie(token: string): void {
+  document.cookie = `SIGNOUTTEST-TOKEN=${token}; path=/`;
+}
+function removeTokenCookie(): void {
+  document.cookie = "SIGNOUTTEST-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+}
 function signIn(signoutUrl: string | undefined): void {
   setAppConfig({ appNameKey: "SIGNOUTTEST", http: { baseUrl: "https://api.test/api", signoutUrl } });
   globalThis.fetch = recordFetch as typeof fetch;
   AppStorage.setData(AUTH_USER, { id: "u1" });
-  AppStorage.setData(TOKEN, "old.jwt.token");
+  setTokenCookie("old.jwt.token");
 }
 
 function readAuthorization(request: SentRequest): string {
@@ -39,9 +46,9 @@ function testSignoutSent(): void {
   expect(request.init.method).toBe("POST");
   expect(request.init.credentials).toBe("include");
   expect(request.init.keepalive).toBe(true);
-  // Sent before the token is cleared.
+  // Sent before the session is cleared (the token cookie is still read then).
   expect(readAuthorization(request)).toBe("Bearer old.jwt.token");
-  expect(AppStorage.getData(TOKEN)).toBe(null);
+  expect(AppStorage.getData(AUTH_USER)).toBe(null);
 }
 
 function testNoSignoutUrl(): void {
@@ -56,7 +63,7 @@ async function testFailureStillLogsOut(): Promise<void> {
   endSession([], false);
   await Promise.resolve();
   expect(sentRequests.length).toBe(1);
-  expect(AppStorage.getData(TOKEN)).toBe(null);
+  expect(AppStorage.getData(AUTH_USER)).toBe(null);
 }
 
 describe("sign-out request", () => {
@@ -64,6 +71,7 @@ describe("sign-out request", () => {
     globalThis.fetch = originalFetch;
     sentRequests.length = 0;
     isFetchFailing = false;
+    removeTokenCookie();
   });
 
   it("POSTs signoutUrl with token and cookies before clearing the session", testSignoutSent);

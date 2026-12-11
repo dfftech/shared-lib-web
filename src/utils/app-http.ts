@@ -71,7 +71,7 @@ export type RequestQueryType = {
   name?: string;
 };
 import type { UiConfig } from "../interfaces/ui-config.ts";
-import { endSession, refreshSessionToken, setSignoutHandler } from "../state/auth-service.ts";
+import { endSession, setSignoutHandler } from "../state/auth-service.ts";
 import { ShowProgress } from "../state/progress-service.ts";
 import { readAppConfig } from "./app-config.ts";
 import { AppStorage } from "./app-storage.ts";
@@ -201,11 +201,9 @@ export async function requestRegeneratedToken(sendToken?: string): Promise<strin
   }
   return token;
 }
-/** GET http.regenerateUrl with the current token and save the new one (refreshSessionToken). */
+/** GET http.regenerateUrl with the current token. The server sets the new token in the cookie; nothing is stored here. */
 export async function jwtRegenerateCall(): Promise<string> {
-  const token = await requestRegeneratedToken();
-  refreshSessionToken(token);
-  return token;
+  return requestRegeneratedToken();
 }
 
 /** The regenerate failed: log out (endSession goes to http.logoutUrl). */

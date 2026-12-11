@@ -237,9 +237,7 @@ export {
   isAuthenticatedSignal,
   readAccessToken,
   readTokenKey,
-  refreshSessionToken,
   restoreSession,
-  sessionTokenSignal,
   startSession,
 } from "./state/auth-service.ts";
 

@@ -40,20 +40,18 @@ describe("Token from a cookie", () => {
     setCookie("COOKIETEST-TOKEN", "cookie-token");
     expect(readJwtToken()).toBe("cookie-token");
   });
-  it("reads no token (cookie or stored) without AUTH_USER or SESSION_INFO", () => {
+  it("reads the cookie only with AUTH_USER or SESSION_INFO; never a sessionStorage TOKEN", () => {
     setAppConfig({ appNameKey: "COOKIETEST" });
     AppStorage.setData(TOKEN, "session-token");
     setCookie("COOKIETEST-TOKEN", "cookie-token");
     expect(readJwtToken()).toBe("");
-    removeCookie("COOKIETEST-TOKEN");
-    expect(readJwtToken()).toBe("");
     AppStorage.setData(AUTH_USER, null);
     expect(readJwtToken()).toBe("");
     AppStorage.setData(SESSION_INFO, { sub: "u1" });
-    expect(readJwtToken()).toBe("session-token");
-    AppStorage.removeData(SESSION_INFO);
-    AppStorage.setData(AUTH_USER, { id: "u1" });
-    expect(readJwtToken()).toBe("session-token");
+    expect(readJwtToken()).toBe("cookie-token");
+    removeCookie("COOKIETEST-TOKEN");
+    // Cookie only: the TOKEN in sessionStorage is not used.
+    expect(readJwtToken()).toBe("");
   });
   it("uses config.http.tokenCookie and sends it as Authorization", () => {
     setAppConfig({ appNameKey: "COOKIETEST", http: { tokenCookie: "auth_token" } });

@@ -131,7 +131,7 @@ The shell has no login page. The `env.mfe.js` entry with `isAuth: true` is activ
 for example `/auth`, is the address shown then: `/auth?page=login`),
 so `http://localhost:9000/forms` signed out shows the login, and after sign in the same address shows the forms MFE.
 
-1. The auth MFE (`modules/auth/login`) posts `sor/auth-signin` (`hooks/service-http.ts`) and signs in with the library: `startSession(token, user)` (`hooks/service.ts`).
+1. The auth MFE (`modules/auth/login`) posts `sor/auth-signin` (`hooks/service-http.ts`) and signs in with the library: `startSession(user)` (`hooks/service.ts`).
 2. The library fires `SESSION_EVENT`; the shell's own library copy reads the token and user from sessionStorage
    (same page, same `ORG-` keys) — `isAuthenticatedSignal` turns true in the shell.
 3. The shell renders its layout, loads the menu, and single-spa unmounts the auth MFE and mounts the page MFE.

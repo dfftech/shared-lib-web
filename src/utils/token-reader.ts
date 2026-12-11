@@ -5,7 +5,7 @@
 //   readCookie("auth_token");  // a cookie value, "" when missing
 //
 // readJwtToken: nothing is read unless AUTH_USER or SESSION_INFO is saved (startSession, exchangeEnvToken).
-// Then the cookie (config.http.tokenCookie, or "<APPNAMEKEY>-TOKEN" / "TOKEN") wins over the sessionStorage TOKEN.
+// Then the cookie only (config.http.tokenCookie, or "<APPNAMEKEY>-TOKEN" / "TOKEN"); the token is never in sessionStorage.
 import type { UiConfig } from "../interfaces/ui-config.ts";
 import { readAppConfig } from "./app-config.ts";
 import { AppStorage, readPrefixedKey } from "./app-storage.ts";
@@ -80,7 +80,7 @@ export function hasStoredSession(): boolean {
  * Otherwise:
  * 1. A cookie: config.http.tokenCookie, or "<APPNAMEKEY>-TOKEN" / "TOKEN". An HttpOnly cookie can not be read
  *    here; the browser still sends it with every request (credentials "include").
- * 2. Else AppStorage (config.http.tokenKey, default TOKEN, sessionStorage).
+ * No cookie (or an HttpOnly one): "" (the browser still sends the cookie itself).
  */
 export function readJwtToken(): string {
   const hasSession = hasStoredSession();
@@ -97,6 +97,6 @@ export function readJwtToken(): string {
       return cookieToken;
     }
   }
-  const storedToken = AppStorage.getText(tokenKey);
-  return toPlainToken(storedToken);
+  // Cookie only: the token is never read from (or kept in) sessionStorage.
+  return "";
 }

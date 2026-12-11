@@ -445,7 +445,7 @@ Available shared HTTP types include `FileType`, `JsonValueType`, `KeyValueType`,
 
 With `http.regenerateUrl` set, before every request: `JwtValid(token)` (dff-util) is false → one GET to
 `regenerateUrl` (kept in the shared page cache, so all waiting requests and MFEs share it) → the new token
-(`token` or `data.token`) is saved in sessionStorage. An error → `endSession()` (log out, goes to `http.logoutUrl`).
+(`token` or `data.token`) is set in the cookie by the server; nothing is stored here. An error → `endSession()` (log out, goes to `http.logoutUrl`).
 An invalid token with an empty `regenerateUrl` throws an error at the time of the call.
 
 ```ts
@@ -460,15 +460,16 @@ Types: `HttpParams`, `HttpHeaders`, `HttpConfig`.
 
 ## Session
 
+The token is **cookie only**: the server sets it in a cookie and the browser sends it with every request. The library
+never stores it (no sessionStorage `TOKEN`, no token signal). Signed in = a saved `AUTH_USER` / `SESSION_INFO`.
 ```ts
-startSession(token, user, isRemembered);   // after login
-endSession(keepKeys?, isRedirect?);        // logout
-refreshSessionToken(token);                // new token, user stays
-isAuthenticatedSignal.value; authUserSignal.value; readAccessToken();
+startSession(user, isRemembered);          // after login: saves AUTH_USER; the token stays in the cookie
+restoreSession();                          // after a refresh: signed in again when AUTH_USER / SESSION_INFO is saved
+endSession(keepKeys?, isRedirect?);        // logout (signoutUrl lets the server expire the cookie)
+isAuthenticatedSignal.value; authUserSignal.value; readAccessToken();   // readAccessToken = readJwtToken (cookie)
 ```
 
-Also: `restoreSession`, `startSessionSync`, `handleSessionEvent`, `redirectToLogoutUrl`, `readTokenKey`,
-`sessionTokenSignal`, `AUTH_USER_KEY`.
+Also: `startSessionSync`, `handleSessionEvent`, `redirectToLogoutUrl`, `readTokenKey`, `AUTH_USER_KEY`.
 
 ## Storage — `AppStorage`
 
@@ -487,7 +488,7 @@ Keys: `TOKEN`, `AUTH_USER`, `SESSION_INFO`, `SCREEN_ACCESS`, `SCREEN_ACTION`, `N
 `window.env.REACT_APP_<APPNAMEKEY>_AUTH_JWT_TOKEN` is **not** saved in sessionStorage. When the config is registered at
 load time, `exchangeEnvToken()` sends it once to `config.http.regenerateUrl` (`Authorization: Bearer <env token>`) and
 starts the session with the regenerated token from the reply (`{ token }` or `{ data: { token } }`):
-- `startSession(newToken, user)`: signed in (`isAuthenticatedSignal`); the token itself stays in the cookie, it is not
+- `startSession(user)`: signed in (`isAuthenticatedSignal`); the token itself stays in the cookie, it is not
   written to sessionStorage.
 - `SESSION_INFO`: the decoded new token (`JwtDecode` from `dff-util`, no signature check).
 - `AUTH_USER`: `id` (from `id`, `userId` or `sub`), `email`, `name`, `mobile`, `pic`, `persona`, `roles`.

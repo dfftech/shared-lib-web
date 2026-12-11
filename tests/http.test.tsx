@@ -45,6 +45,21 @@ const httpConfig: UiConfig = {
   },
 };
 
+const COOKIE_EXPIRED = "Thu, 01 Jan 1970 00:00:00 GMT";
+/** The token as the server sends it after sign in: a cookie (startSession no longer saves it in sessionStorage). */
+function setTokenCookie(token: string): void {
+  const encodedToken = encodeURIComponent(token);
+  document.cookie = `TEST-TOKEN=${encodedToken}; path=/`;
+}
+function removeTokenCookie(): void {
+  document.cookie = `TEST-TOKEN=; expires=${COOKIE_EXPIRED}; path=/`;
+}
+/** After each test: no component, no cookie, no session left for the next test. */
+function cleanUpHttpTest(): void {
+  cleanup();
+  removeTokenCookie();
+  endSession([], false);
+}
 async function renderWithHttp(): Promise<void> {
   render(
     <SharedWebUiProvider config={httpConfig}>
@@ -57,7 +72,8 @@ async function renderWithHttp(): Promise<void> {
 async function testServiceUrlsAndHeaders(): Promise<void> {
   await renderWithHttp();
   expect(AppHttp.BaseUrl()).toBe("https://api.test/api");
-  startSession(`Bearer ${TEST_JWT_1}`, { id: "u1", name: "Asha" });
+  startSession({ id: "u1", name: "Asha" });
+  setTokenCookie(`Bearer ${TEST_JWT_1}`);
   expect(isAuthenticatedSignal.value).toBe(true);
   setBranch("B7");
   globalThis.fetch = fakeBackendFetch as typeof fetch;
@@ -115,19 +131,22 @@ async function testEnvBaseUrlAndBranchHeader(): Promise<void> {
   expect(AppStorage.getData(BRANCH_ID)).toBeNull();
 }
 
-async function testTokenFromStorage(): Promise<void> {
+async function testTokenFromCookie(): Promise<void> {
   await renderWithHttp();
-  AppStorage.setData(TOKEN, `Bearer ${TEST_JWT_2}`);
-  // Without AUTH_USER / SESSION_INFO the stored token is not used.
+  setTokenCookie(`Bearer ${TEST_JWT_2}`);
+  // Without AUTH_USER / SESSION_INFO the cookie token is not sent as Authorization.
   const headersWithoutUser = AppHttp.Headers();
   expect(headersWithoutUser.Authorization).toBeUndefined();
   AppStorage.setData(AUTH_USER, { id: "u2" });
   const headers = AppHttp.Headers();
   expect(headers.Authorization).toBe(`Bearer ${TEST_JWT_2}`);
+  // A TOKEN in sessionStorage is never used (cookie only).
+  removeTokenCookie();
+  AppStorage.setData(TOKEN, `Bearer ${TEST_JWT_2}`);
+  const headersWithoutCookie = AppHttp.Headers();
+  expect(headersWithoutCookie.Authorization).toBeUndefined();
   AppStorage.removeData(TOKEN);
   AppStorage.removeData(AUTH_USER);
-  const headersWithoutToken = AppHttp.Headers();
-  expect(headersWithoutToken.Authorization).toBeUndefined();
 }
 
 async function testStorageKeysAndLogout(): Promise<void> {
@@ -136,9 +155,12 @@ async function testStorageKeysAndLogout(): Promise<void> {
   AppStorage.setData(LANG, "ar-SA");
   expect(window.localStorage.getItem("TEST-THEME")).toBe("dark");
   expect(window.localStorage.getItem("TEST-LANG")).toBe("ar-SA");
-  startSession(TEST_JWT_1, null);
-  expect(window.sessionStorage.getItem("TEST-TOKEN")).toBe(TEST_JWT_1);
+  startSession(null);
+  // The token is not kept by the library (the cookie carries it).
+  expect(window.sessionStorage.getItem("TEST-TOKEN")).toBeNull();
+  expect(isAuthenticatedSignal.value).toBe(true);
   endSession();
+  expect(isAuthenticatedSignal.value).toBe(false);
   expect(AppStorage.getData(TOKEN)).toBeNull();
   expect(AppStorage.getText(THEME)).toBe("dark");
   expect(AppStorage.getText(LANG)).toBe("ar-SA");
@@ -179,10 +201,10 @@ async function testLogoutRedirect(): Promise<void> {
     </SharedWebUiProvider>,
   );
   await screen.findByText("logout-ready");
-  startSession(TEST_JWT_1, null);
+  startSession(null);
   endSession([], false);
   expect(window.location.hash).toBe("");
-  startSession(TEST_JWT_1, null);
+  startSession(null);
   endSession();
   expect(window.location.hash).toBe("#logged-out");
   expect(AppStorage.getData(TOKEN)).toBeNull();
@@ -251,7 +273,8 @@ async function fakeMediaFetch(input: string | URL | Request, init?: RequestInit)
 async function testMediaBlob(): Promise<void> {
   await renderWithHttp();
   receivedRequests.length = 0;
-  startSession(`Bearer ${TEST_JWT_3}`, { id: "u1", name: "Asha" });
+  startSession({ id: "u1", name: "Asha" });
+  setTokenCookie(`Bearer ${TEST_JWT_3}`);
   globalThis.fetch = fakeMediaFetch as typeof fetch;
   const blob = await AppHttp.Media("/files/logo.png");
   const sameBlob = await AppHttp.Media("https://cdn.test/a.png", { size: "small" });
@@ -266,10 +289,10 @@ async function testMediaBlob(): Promise<void> {
 }
 
 describe("AppHttp", function describeHttp() {
-  afterEach(cleanup);
+  afterEach(cleanUpHttpTest);
   it("sends token, x-session-id, x-branch-id and extra headers", testServiceUrlsAndHeaders);
   it("uses window.env for the base URL and always sends x-branch-id and x-session-id", testEnvBaseUrlAndBranchHeader);
-  it("reads the token from AppStorage (no signals)", testTokenFromStorage);
+  it("reads the token from the cookie only (no signals)", testTokenFromCookie);
   it("goes to http.logoutUrl after endSession()", testLogoutRedirect);
   it("keeps LANG and THEME on log out and removes the token", testStorageKeysAndLogout);
   it("makes a relative base URL absolute and shows appNameKey when appName is missing", testRelativeBaseUrlAndAppName);

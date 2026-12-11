@@ -1,8 +1,8 @@
 // env-token.ts
 // A token given in window.env (REACT_APP_<APPNAMEKEY>_AUTH_JWT_TOKEN, set by env.js) is NOT saved as it is.
 // At load time it is sent once to config.http.regenerateUrl (Authorization: Bearer <env token>); the token of the
-// reply is decoded and the session started with it (startSession, which does not save the token itself: the server
-// keeps it in the cookie, sent with every request):
+// reply is decoded and the session started with its user (startSession; the token itself stays in the cookie the
+// server sets, sent with every request):
 //   AUTH_USER     id (id / userId / sub), email, name, mobile, pic, persona, roles of the decoded token
 //   SESSION_INFO  the whole decoded token
 //
@@ -48,7 +48,7 @@ async function runEnvTokenExchange(envToken: string): Promise<void> {
     // SESSION_INFO first: startSession tells the other library copies, which then read a complete session.
     AppStorage.setData(SESSION_INFO, payload);
     const user = buildUserFromPayload(payload);
-    startSession(newToken, user);
+    startSession(user);
   } catch (error) {
     console.error(`${LOG_PREFIX} could not regenerate the window.env ${AUTH_JWT_TOKEN_ENV} (config.http.regenerateUrl); the app goes on signed out.`, error);
   }

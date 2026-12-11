@@ -2,7 +2,7 @@
 // Prefixed browser storage for app data (token, session info, branch, preferences ...).
 // The key names are the shared constants from storage-keys.ts (TOKEN, LANG, THEME, BRANCH_ID ...).
 //
-//   AppStorage.setData(TOKEN, token);                  // sessionStorage  "ORG-TOKEN"
+//   AppStorage.setData(BRANCH_ID, id);                 // sessionStorage  "ORG-BRANCH_ID"
 //   AppStorage.setData(THEME, "org-dark");             // localStorage    "ORG-THEME" (a preference key)
 //   const token = AppStorage.getData(TOKEN);
 //   AppStorage.removeData(BRANCH_ID);                  // removed from both storages

@@ -11,7 +11,6 @@ import {
   exchangeEnvToken,
   isAuthenticatedSignal,
   resetEnvTokenExchange,
-  sessionTokenSignal,
   setAppConfig,
 } from "../src/index.ts";
 type WindowWithEnv = Window & { env?: Record<string, string | undefined> };
@@ -74,7 +73,6 @@ describe("window.env AUTH_JWT_TOKEN", () => {
     expect(sentAuthorizations[0]).toBe(`Bearer ${ENV_TOKEN}`);
     // Neither the env token nor the new one is written to sessionStorage (the cookie carries it).
     expect(AppStorage.getText(TOKEN)).toBe("");
-    expect(sessionTokenSignal.value).toBe(NEW_TOKEN);
     const user = AppStorage.getData(AUTH_USER) as Record<string, unknown>;
     expect(user.id).toBe("u-42");
     expect(user.email).toBe("asha@org.com");
