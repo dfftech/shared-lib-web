@@ -5,7 +5,7 @@
 @source "../../../src";
 @source "./";
 
-/* All 35 DaisyUI 5 themes. The custom org themes come from sor (/content-load?query=theme, config.loadThemes): no CSS. */
+/* DaisyUI light / dark (the fallback). The company light / dark pair comes from sor (/content-load?query=theme.<company theme>, config.loadTheme): no CSS. */
 @plugin "daisyui" {
-  themes: all;
+  themes: light --default, dark --prefersdark;
 }

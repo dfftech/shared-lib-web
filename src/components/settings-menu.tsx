@@ -1,6 +1,6 @@
 // settings-menu.tsx
 // One settings button that opens a dialog (SettingsDialog, mounted once by SharedWebUiProvider, so openSettings() works anywhere) with the language list (from config.languages),
-// the theme list (from config.themes), the layout (App / Aside, when config.layout.showLayoutChoice) and the navigation
+// light / dark (the company theme pair, else DaisyUI), the layout (App / Aside, when config.layout.showLayoutChoice) and the navigation
 // style. The branches (when the app passes them)
 // come first, titled with config.branchLabel.
 // Used by the header when config.layout.headerSettings is "menu"; can also be placed anywhere.
@@ -11,7 +11,7 @@ import { signal } from "@preact/signals-react";
 import { useLayoutEffect, type MouseEvent, type ReactElement } from "react";
 import { useUi } from "../context/use-ui.ts";
 import { changeLanguage } from "../i18n/locale-service.ts";
-import type { LanguageOption, NavigationMode, Theme } from "../interfaces/ui-config.ts";
+import type { LanguageOption, NavigationMode, ThemeMode } from "../interfaces/ui-config.ts";
 import { changeLayoutChoice, layoutChoiceSignal, toLayoutChoice } from "../state/layout-choice-service.ts";
 import { changeNavigationMode } from "../state/navigation-service.ts";
 import {
@@ -21,8 +21,9 @@ import {
   isSidebarCollapsedSignal,
   navigationModeSignal,
   navigationSignal,
+  themePairSignal,
 } from "../state/signals.ts";
-import { changeTheme } from "../theme/theme-service.ts";
+import { changeTheme, THEME_MODES } from "../theme/theme-service.ts";
 import { TypeIcon } from "../types/type.icon.ts";
 import { TypeModal } from "../types/type.modal.tsx";
 import { readDataValue } from "../utils/event-util.ts";
@@ -54,10 +55,10 @@ export function handleSettingsLanguageSelect(event: MouseEvent<HTMLButtonElement
   void changeLanguage(languageCode);
 }
 
-/** Theme buttons carry the theme in data-value. */
+/** Theme buttons carry "light" or "dark" in data-value. */
 export function handleSettingsThemeSelect(event: MouseEvent<HTMLButtonElement>): void {
-  const themeName = readDataValue(event);
-  changeTheme(themeName);
+  const mode = readDataValue(event);
+  changeTheme(mode);
 }
 
 /** Navigation buttons carry "sidebar" or "megamenu" in data-value. */
@@ -113,34 +114,37 @@ function buildLanguageChoices(languages: LanguageOption[], activeCode: string): 
   return choices;
 }
 
-/** Builds the theme buttons, each with the theme's primary / secondary / accent colours. */
-function buildThemeChoices(themes: Theme[], activeTheme: Theme): ReactElement[] {
+/** Builds the Light / Dark buttons, each with the colours of its theme (the company pair, else DaisyUI). */
+function buildThemeChoices(activeMode: ThemeMode, t: (key: string) => string): ReactElement[] {
+  const pair = themePairSignal.value;
   const choices: ReactElement[] = [];
-  for (const themeName of themes) {
-    const isActive = themeName === activeTheme;
+  for (const mode of THEME_MODES) {
+    const isActive = mode === activeMode;
     const className = isActive ? "btn btn-sm btn-primary gap-2" : "btn btn-sm btn-ghost gap-2 border border-base-300";
+    const previewTheme = pair[mode];
+    const label = t(`ui.${mode}`);
     const choice = (
       <button
-        key={themeName}
+        key={mode}
         type="button"
         className={className}
         aria-pressed={isActive}
-        data-value={themeName}
+        data-value={mode}
         onClick={handleSettingsThemeSelect}
       >
-        <span data-theme={themeName} className="flex gap-0.5 rounded bg-base-100 p-1" aria-hidden="true">
+        <span data-theme={previewTheme} className="flex gap-0.5 rounded bg-base-100 p-1" aria-hidden="true">
           <span className="size-2 rounded-full bg-primary" />
           <span className="size-2 rounded-full bg-secondary" />
           <span className="size-2 rounded-full bg-accent" />
         </span>
-        {themeName}
+        <TypeIcon name={mode === "dark" ? "Moon" : "Sun"} size={14} />
+        {label}
       </button>
     );
     choices.push(choice);
   }
   return choices;
 }
-
 /** What the page's SettingsMenu asked for (props); read by the one SettingsDialog the provider mounts. */
 interface SettingsOptions {
   showNavigationMode?: boolean;
@@ -185,7 +189,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
 }
 
 export function SettingsDialog() {
-  const { t, config, languages, lightThemes, darkThemes, locale, theme } = useUi();
+  const { t, config, languages, locale, themeMode } = useUi();
   const options = settingsOptionsSignal.value;
   const branches = branchesSignal.value;
   const hasBranches = branches.length > 0;
@@ -201,10 +205,7 @@ export function SettingsDialog() {
   const navigationMode = navigationModeSignal.value;
   const settingsText = t("ui.settings");
   const languageChoices = buildLanguageChoices(languages, locale);
-  const lightThemeChoices = buildThemeChoices(lightThemes, theme);
-  const darkThemeChoices = buildThemeChoices(darkThemes, theme);
-  const lightTitle = t("ui.lightThemes");
-  const darkTitle = t("ui.darkThemes");
+  const themeChoices = buildThemeChoices(themeMode, t);
   const sidebarText = t("ui.sidebar");
   const megaMenuText = t("ui.megaMenu");
   const layoutChoice = layoutChoiceSignal.value;
@@ -233,20 +234,7 @@ export function SettingsDialog() {
           ) : null}
           <section>
             <h4 className="mb-2 text-sm font-semibold opacity-70">{t("ui.theme")}</h4>
-            <div className="max-h-64 space-y-3 overflow-y-auto">
-              {lightThemeChoices.length > 0 ? (
-                <div>
-                  <h5 className="mb-1 text-xs font-medium opacity-60">{lightTitle}</h5>
-                  <div className="flex flex-wrap gap-2 capitalize">{lightThemeChoices}</div>
-                </div>
-              ) : null}
-              {darkThemeChoices.length > 0 ? (
-                <div>
-                  <h5 className="mb-1 text-xs font-medium opacity-60">{darkTitle}</h5>
-                  <div className="flex flex-wrap gap-2 capitalize">{darkThemeChoices}</div>
-                </div>
-              ) : null}
-            </div>
+            <div className="flex flex-wrap gap-2">{themeChoices}</div>
           </section>
           {showLayoutChoice ? (
             <section>

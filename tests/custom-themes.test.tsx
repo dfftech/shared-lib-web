@@ -1,20 +1,18 @@
-// custom-themes.test.tsx — custom DaisyUI themes as data (JSON): CSS, theme list, dark list, saved theme.
+// custom-themes.test.tsx — the company theme pair: CompanyDetails.theme + the theme JSON (config.loadTheme), by isDark.
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { act, cleanup, render } from "@testing-library/react";
 import {
-  AppStorage,
-  DAISYUI_THEMES,
   SharedWebUiProvider,
-  THEME,
   buildCustomThemeCss,
+  changeTheme,
+  findThemePair,
   isDarkThemeSignal,
-  readDarkThemeNames,
-  readThemeNames,
+  readCompanyThemeName,
+  setCompanyDetails,
   setCustomThemes,
+  themePairSignal,
   themeSignal,
-  uiConfigSignal,
-  mergeCustomThemes,
   toCustomThemeList,
   unwrapThemesModule,
   type CustomTheme,
@@ -22,142 +20,190 @@ import {
   type CustomThemesModule,
   type UiConfig,
 } from "../src/index.ts";
-
+/** The JSON of sor /content-load?query=theme: a list, light and dark told apart by isDark. */
 const orgThemes: CustomTheme[] = [
-  { name: "org-light", variables: { "color-primary": "oklch(55.8% 0.154 249.1)", "--radius-box": "0.75rem" } },
-  { name: "org-dark", isDark: true, variables: { "color-primary": "oklch(74.6% 0.16 232.7)" } },
+  { name: "org-dark", isDark: true, variables: { "color-base-100": "oklch(13% 0.028 261.692)", "color-primary": "oklch(0.4498 0.1884 261.08)" } },
+  { name: "org-light", isDark: false, variables: { "color-base-100": "oklch(100% 0 0)", "--radius-box": "1rem" } },
 ];
-
-/** The JSON format: an object keyed by theme name. */
-const orgThemeMap: CustomThemeMap = {
-  "org-dark": { isDark: true, name: "org-dark", variables: { "color-primary": "oklch(74.6% 0.16 232.7)" } },
-  "org-light": { isDark: false, name: "org-light", variables: { "color-primary": "oklch(55.8% 0.154 249.1)" } },
-};
-
-const config: UiConfig = { appNameKey: "CUSTOM", customThemes: orgThemes };
-
+/** Both entries share one name: isDark decides. */
+const sameNameThemes: CustomTheme[] = [
+  { name: "org", isDark: false, variables: { "color-primary": "red" } },
+  { name: "org", isDark: true, variables: { "color-primary": "blue" } },
+];
 function readStyleText(): string {
   const styleElement = document.getElementById("shared-lib-web-custom-themes");
   return styleElement?.textContent ?? "";
 }
-
-describe("custom themes", () => {
+/** Runs fn with console.error / console.warn muted; returns the error messages. */
+function captureErrors(fn: () => void): string[] {
+  const messages: string[] = [];
+  const originalError = console.error;
+  console.error = (message: unknown) => {
+    messages.push(String(message));
+  };
+  try {
+    fn();
+  } finally {
+    console.error = originalError;
+  }
+  return messages;
+}
+function renderApp(config: UiConfig): void {
+  render(<SharedWebUiProvider config={config}><p>page</p></SharedWebUiProvider>);
+}
+async function flush(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+describe("company theme pair", () => {
   afterEach(() => {
     cleanup();
+    setCompanyDetails(null);
     setCustomThemes([]);
     localStorage.clear();
   });
-
   it("builds a [data-theme] rule with color-scheme and the -- variables", () => {
-    const css = buildCustomThemeCss(orgThemes[0]);
+    const css = buildCustomThemeCss(orgThemes[1], "org-light");
     expect(css).toContain('[data-theme="org-light"]');
     expect(css).toContain("color-scheme: light;");
-    expect(css).toContain("--color-primary: oklch(55.8% 0.154 249.1);");
-    expect(css).toContain("--radius-box: 0.75rem;");
+    expect(css).toContain("--color-base-100: oklch(100% 0 0);");
+    expect(css).toContain("--radius-box: 1rem;");
   });
-
   it("skips unsafe names and values", () => {
     const badTheme = { name: "x", variables: { "color-primary": "red; } body { display: none", "bad key": "1" } };
     const css = buildCustomThemeCss(badTheme);
     expect(css.includes("display")).toBe(false);
     expect(css.includes("bad key")).toBe(false);
-    const badName = buildCustomThemeCss({ name: 'a"] body {', variables: {} });
-    expect(badName).toBe("");
+    expect(buildCustomThemeCss({ name: 'a"] body {', variables: {} })).toBe("");
   });
-
-  it("lists the custom themes first, then all DaisyUI themes, and marks the dark ones", () => {
-    render(<SharedWebUiProvider config={config}><p>page</p></SharedWebUiProvider>);
-    const themeNames = readThemeNames(config);
-    expect(themeNames[0]).toBe("org-light");
-    expect(themeNames[1]).toBe("org-dark");
-    expect(themeNames.length).toBe(DAISYUI_THEMES.length + 2);
-    const darkNames = readDarkThemeNames();
-    expect(darkNames.includes("org-dark")).toBe(true);
-    expect(darkNames.includes("org-light")).toBe(false);
-    expect(readStyleText()).toContain('[data-theme="org-dark"]');
+  it("findThemePair picks light and dark by isDark (org-light / org-dark, or both named org)", () => {
+    const pair = findThemePair(orgThemes, "org");
+    expect(pair?.light.name).toBe("org-light");
+    expect(pair?.dark.name).toBe("org-dark");
+    const samePair = findThemePair(sameNameThemes, "org");
+    expect(samePair?.light.variables["color-primary"]).toBe("red");
+    expect(samePair?.dark.variables["color-primary"]).toBe("blue");
+    const otherCompany = captureErrors(() => {
+      expect(findThemePair(orgThemes, "acme")).toBeNull();
+    });
+    expect(otherCompany.length).toBe(1);
   });
-
-  it("themes from fetched JSON: the saved custom theme is applied once it arrives", () => {
-    AppStorage.setData(THEME, "org-dark");
-    const lateConfig: UiConfig = { appNameKey: "CUSTOM" };
-    render(<SharedWebUiProvider config={lateConfig}><p>page</p></SharedWebUiProvider>);
-    expect(uiConfigSignal.value).toBe(lateConfig);
-    expect(themeSignal.value === "org-dark").toBe(false);
-    const json = JSON.parse(JSON.stringify(orgThemes)) as CustomTheme[];
-    setCustomThemes(json);
-    expect(themeSignal.value).toBe("org-dark");
-    expect(isDarkThemeSignal.value).toBe(true);
+  it("no company theme: DaisyUI light / dark", async () => {
+    localStorage.setItem("CUSTOM-THEME", "dark");
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(orgThemes) });
+    await flush();
+    expect(themeSignal.value).toBe("dark");
+    expect(themePairSignal.value).toEqual({ light: "light", dark: "dark" });
   });
-
-  it("loadThemes: loads a JSON module lazily, keeps the saved theme while loading, then applies it", async () => {
-    AppStorage.setData(THEME, "org-dark");
+  it("company theme + loadTheme: writes org-light / org-dark and switches with the mode", async () => {
+    localStorage.setItem("CUSTOM-THEME", "dark");
     let finishLoading: (themesModule: CustomThemesModule) => void = () => {};
     const loading = new Promise<CustomThemesModule>((resolve) => {
       finishLoading = resolve;
     });
-    const loadConfig: UiConfig = { appNameKey: "CUSTOM", loadThemes: () => loading };
-    render(<SharedWebUiProvider config={loadConfig}><p>page</p></SharedWebUiProvider>);
-    expect(themeSignal.value).toBe("org-dark");
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => loading });
+    act(() => {
+      setCompanyDetails({ appName: "Org", theme: "org" });
+    });
+    // Still loading: DaisyUI meanwhile.
+    expect(themeSignal.value).toBe("dark");
     await act(async () => {
       finishLoading({ default: orgThemes });
       await loading;
     });
     expect(themeSignal.value).toBe("org-dark");
-    expect(readThemeNames(loadConfig)[0]).toBe("org-light");
     expect(isDarkThemeSignal.value).toBe(true);
-    expect(readStyleText()).toContain('[data-theme="org-dark"]');
-  });
-
-  it("loadThemes: a failed load falls back to the default theme", async () => {
-    AppStorage.setData(THEME, "org-dark");
-    const originalError = console.error;
-    console.error = () => {};
-    const failConfig: UiConfig = { appNameKey: "CUSTOM", defaultTheme: "light", loadThemes: () => Promise.reject(new Error("offline")) };
-    render(<SharedWebUiProvider config={failConfig}><p>page</p></SharedWebUiProvider>);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    const css = readStyleText();
+    expect(css).toContain('[data-theme="org-light"]');
+    expect(css).toContain('[data-theme="org-dark"]');
+    expect(css).toContain("color-scheme: dark;");
+    act(() => {
+      changeTheme("light");
     });
+    expect(themeSignal.value).toBe("org-light");
+    expect(isDarkThemeSignal.value).toBe(false);
+  });
+  it("both entries named org: written as org-light / org-dark", async () => {
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(sameNameThemes) });
+    act(() => {
+      setCompanyDetails({ theme: "org" });
+    });
+    await flush();
+    expect(themePairSignal.value).toEqual({ light: "org-light", dark: "org-dark" });
+    expect(readStyleText()).toContain("--color-primary: blue;");
+  });
+  it("a failed load is logged and falls back to DaisyUI", async () => {
+    localStorage.setItem("CUSTOM-THEME", "dark");
+    const originalError = console.error;
+    const messages: string[] = [];
+    console.error = (message: unknown) => {
+      messages.push(String(message));
+    };
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.reject(new Error("offline")) });
+    act(() => {
+      setCompanyDetails({ theme: "org" });
+    });
+    await flush();
     console.error = originalError;
-    expect(themeSignal.value).toBe("light");
+    expect(themeSignal.value).toBe("dark");
+    expect(messages.some((message) => message.includes("config.loadTheme"))).toBe(true);
   });
-
-  it("themes as an object keyed by theme name: listed in key order, dark ones marked", () => {
-    const mapConfig: UiConfig = { appNameKey: "CUSTOM", customThemes: orgThemeMap };
-    render(<SharedWebUiProvider config={mapConfig}><p>page</p></SharedWebUiProvider>);
-    const themeNames = readThemeNames(mapConfig);
-    expect(themeNames[0]).toBe("org-dark");
-    expect(themeNames[1]).toBe("org-light");
-    expect(readDarkThemeNames().includes("org-dark")).toBe(true);
-    expect(readStyleText()).toContain('[data-theme="org-light"]');
+  it("a company theme without a dark entry is logged and falls back to DaisyUI", async () => {
+    const lightOnly: CustomTheme[] = [{ name: "org-light", isDark: false, variables: {} }];
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(lightOnly) });
+    await flush();
+    const messages = captureErrors(() => {
+      setCompanyDetails({ theme: "org" });
+    });
+    expect(messages.some((message) => message.includes("no a dark"))).toBe(true);
+    expect(themePairSignal.value).toEqual({ light: "light", dark: "dark" });
+    expect(readStyleText()).toBe("");
   });
-
-  it("toCustomThemeList / unwrapThemesModule: the key is the name when \"name\" is missing, JSON modules unwrap", () => {
-    const list = toCustomThemeList({ "brand-blue": { variables: { "color-primary": "blue" } } });
-    expect(list[0].name).toBe("brand-blue");
-    const fromModule = unwrapThemesModule({ default: orgThemeMap });
-    expect(fromModule.length).toBe(2);
-    const fromMap = unwrapThemesModule(orgThemeMap);
-    expect(fromMap[1].name).toBe("org-light");
-    const withDefaultTheme = unwrapThemesModule({ default: { isDark: false, variables: { "color-primary": "red" } } });
-    expect(withDefaultTheme[0].name).toBe("default");
+  it("readCompanyThemeName: theme, else tenant, else default", () => {
+    expect(readCompanyThemeName({ theme: "org", tenant: "acme" })).toBe("org");
+    expect(readCompanyThemeName({ tenant: "acme" })).toBe("acme");
+    expect(readCompanyThemeName({})).toBe("default");
+    expect(readCompanyThemeName(null)).toBe("default");
+  });
+  it("no theme: the tenant's pair is used", async () => {
+    const acmeThemes: CustomTheme[] = [
+      { name: "acme-light", isDark: false, variables: {} },
+      { name: "acme-dark", isDark: true, variables: {} },
+    ];
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(acmeThemes) });
+    act(() => {
+      setCompanyDetails({ tenant: "acme" });
+    });
+    await flush();
+    expect(themePairSignal.value).toEqual({ light: "acme-light", dark: "acme-dark" });
+  });
+  it("neither theme nor tenant: the default pair; no JSON at all: DaisyUI without an error", async () => {
+    const defaultThemes: CustomTheme[] = [
+      { name: "default", isDark: false, variables: {} },
+      { name: "default", isDark: true, variables: {} },
+    ];
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(defaultThemes) });
+    act(() => {
+      setCompanyDetails({ appName: "No theme" });
+    });
+    await flush();
+    expect(themePairSignal.value).toEqual({ light: "default-light", dark: "default-dark" });
+    const messages = captureErrors(() => {
+      act(() => {
+        setCustomThemes([]);
+      });
+    });
+    const themeMessages = messages.filter((message) => message.includes("shared-lib-web:"));
+    expect(themeMessages.length).toBe(0);
+    expect(themePairSignal.value).toEqual({ light: "light", dark: "dark" });
+  });
+  it("toCustomThemeList / unwrapThemesModule: lists, objects keyed by name and JSON modules", () => {
+    const themeMap: CustomThemeMap = { "org-dark": { isDark: true, variables: {} }, "org-light": { variables: {} } };
+    const list = toCustomThemeList(themeMap);
+    expect(list[0].name).toBe("org-dark");
+    expect(unwrapThemesModule({ default: orgThemes }).length).toBe(2);
+    expect(unwrapThemesModule(null).length).toBe(0);
     expect(toCustomThemeList(null).length).toBe(0);
-  });
-
-  it("setCustomThemes accepts the object keyed by theme name (fetched JSON)", () => {
-    AppStorage.setData(THEME, "org-dark");
-    const lateConfig: UiConfig = { appNameKey: "CUSTOM" };
-    render(<SharedWebUiProvider config={lateConfig}><p>page</p></SharedWebUiProvider>);
-    const json = JSON.parse(JSON.stringify(orgThemeMap)) as CustomThemeMap;
-    setCustomThemes(json);
-    expect(themeSignal.value).toBe("org-dark");
-    expect(isDarkThemeSignal.value).toBe(true);
-  });
-
-  it("mergeCustomThemes: a loaded theme with the same name replaces the static one", () => {
-    const loaded: CustomTheme[] = [{ name: "org-light", variables: { "color-primary": "red" } }];
-    const merged = mergeCustomThemes(orgThemes, loaded);
-    expect(merged.length).toBe(2);
-    expect(merged[0].name).toBe("org-dark");
-    expect(merged[1].variables["color-primary"]).toBe("red");
   });
 });

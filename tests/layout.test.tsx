@@ -8,14 +8,14 @@ import {
   SharedWebUiProvider,
   canAccess,
   changeNavigationMode,
+  changeTheme,
+  themeSignal,
   currentPageSignal,
   findNavTrail,
-  isDarkThemeName,
   openPage,
   readQueryParam,
   removeQueryParam,
   setQueryParam,
-  splitThemesByMode,
   toggleSidebarCollapsed,
   useCurrentPage,
   useQueryParam,
@@ -206,6 +206,9 @@ function switchToMegaMenu(): void {
 function switchToSidebar(): void {
   changeNavigationMode("sidebar");
 }
+function switchThemeToLight(): void {
+  changeTheme("light");
+}
 
 async function testMegaMenu(): Promise<void> {
   await renderShellAt("/settings");
@@ -281,15 +284,12 @@ async function testSwitchersUseConfigLists(): Promise<void> {
   await renderShellAt("/group/users");
   expect(screen.getByRole("button", { name: "English" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "العربية" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: /corporate/ })).toBeTruthy();
-  const lightTitle = screen.getByText("Light themes");
-  const darkTitle = screen.getByText("Dark themes");
-  expect(lightTitle.className).toContain("menu-title");
-  expect(darkTitle.className).toContain("menu-title");
-  const groups = splitThemesByMode(["light", "dark", "corporate", "dracula"]);
-  expect(groups).toEqual({ lightThemes: ["light", "corporate"], darkThemes: ["dark", "dracula"] });
-  expect(isDarkThemeName("dark")).toBe(true);
-  expect(isDarkThemeName("corporate")).toBe(false);
+  // The theme switcher is one light / dark toggle.
+  const themeButton = screen.getByRole("button", { name: "Theme: Dark" });
+  fireEvent.click(themeButton);
+  expect(themeSignal.value).toBe("dark");
+  expect(screen.getByRole("button", { name: "Theme: Light" })).toBeTruthy();
+  act(switchThemeToLight);
 }
 
 function testFindNavTrail(): void {
@@ -319,6 +319,6 @@ describe("AppLayout", function describeAppLayout() {
   it("opens the rail flyout when collapsed", testRailFlyout);
   it("shows a tooltip next to the collapsed rail", testRailTooltip);
   it("shows the collapse button fixed at the bottom of the sidebar", testCollapseButtonAtSidebarBottom);
-  it("lists languages and themes (light and dark groups) from the config", testSwitchersUseConfigLists);
+  it("lists the languages and toggles light / dark", testSwitchersUseConfigLists);
   it("finds the nav trail for nested paths", testFindNavTrail);
 });

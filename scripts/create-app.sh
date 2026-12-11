@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # create-app.sh — creates a new React + Vite app (its own git repo) that uses shared-lib-web, with all themes:
-#   the 2 custom themes as JSON (org-light, org-dark) + all 35 DaisyUI 5 themes, AppLayout, side menu, 2 sample pages.
+#   the company theme pair as JSON (org-light, org-dark; DaisyUI light / dark as the fallback), AppLayout, side menu, 2 sample pages.
 #
 # Usage:
 #   bash create-app.sh <path> <name>
@@ -119,18 +119,18 @@ EOF
 
 # ---------------------------------------------------------------- styles: Tailwind + library + all themes
 cat > src/index.css <<'EOF'
-/* index.css — Tailwind, the library classes and all 35 DaisyUI themes.
-   The custom org themes are JSON (src/theme/org-themes.json -> config.loadThemes): no CSS needed. */
+/* index.css — Tailwind, the library classes and the DaisyUI light / dark themes (the fallback).
+   The company light / dark pair is JSON (src/theme/org-themes.json -> config.loadTheme): no CSS needed. */
 @import "tailwindcss";
 @import "shared-lib-web/styles.css";
 
 @plugin "daisyui" {
-  themes: all;
+  themes: light --default, dark --prefersdark;
 }
 EOF
 
-# Custom themes as data: an object keyed by theme name, each { isDark, name, variables } (the DaisyUI theme variables).
-# Listed first in the switcher.
+# The company theme "org" (company-details.json "theme": "org") as data: a light and a dark theme, told apart by
+# isDark, each { isDark, name, variables } (the DaisyUI theme variables). A list [{...}, {...}] works too.
 cat > src/theme/org-themes.json <<'EOF'
 {
   "org-dark": {
@@ -208,7 +208,8 @@ EOF
 cat > public/company-details.json <<EOF
 {
   "appName": "$APP_NAME",
-  "companyName": "$APP_NAME"
+  "companyName": "$APP_NAME",
+  "theme": "org"
 }
 EOF
 
@@ -221,8 +222,8 @@ cat > src/config.ts <<EOF
 // config.ts — app settings and the menu.
 import type { CustomThemesModule, UiConfig } from "shared-lib-web";
 
-/** The custom org themes (theme/org-themes.json), loaded lazily like the locale files. */
-function loadThemes(): Promise<CustomThemesModule> {
+/** The theme JSON (theme/org-themes.json): the light + dark theme of the company theme, loaded lazily. */
+function loadTheme(): Promise<CustomThemesModule> {
   return import("./theme/org-themes.json");
 }
 
@@ -234,10 +235,11 @@ async function loadCompanyDetails(): Promise<unknown> {
 
 export const config: UiConfig = {
   appNameKey: "$APP_KEY", // storage keys: $APP_KEY-THEME, $APP_KEY-LANG ...
-  // The brand (appName, logoUrl, logoDarkUrl, faviconUrl, companyName) comes from the company details, not this config.
+  // The brand (appName, logoUrl, logoDarkUrl, faviconUrl, companyName, theme) comes from the company details, not this config.
   loadCompanyDetails: loadCompanyDetails,
-  // Themes: the custom org themes (loadThemes -> theme/org-themes.json, listed first) + all 35 DaisyUI themes.
-  loadThemes: loadThemes,
+  // Theme: the light / dark pair of the company theme ("theme" in the company details) from loadTheme, by isDark.
+  // No company theme, or not in the JSON: DaisyUI light / dark.
+  loadTheme: loadTheme,
   homePath: "/",
   layout: { menuMode: "sidebar", isSidebarCollapsible: true, headerSettings: "menu" },
   // A fixed menu. With a backend and a login use  loadMenuNavigation: () => AppHttp.Get("/app-api/menu-access")  instead
@@ -329,7 +331,7 @@ npm run dev     # start
 npm run build   # -> dist/
 \`\`\`
 
-- Themes: \`src/theme/org-themes.json\` (custom, as JSON) + all 35 DaisyUI themes
+- Theme: light / dark of the company theme (\`public/company-details.json\` "theme") from \`src/theme/org-themes.json\`, else DaisyUI light / dark
 - Settings and menu: \`src/config.ts\`
 - Pages: \`src/pages/\`, wired in \`src/app.tsx\`
 EOF

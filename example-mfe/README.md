@@ -197,7 +197,7 @@ build with its own Docker context:
 | `src/mfe-page.tsx`, `src/mfe-lifecycles.ts` | – | ✓ | ✓ | ✓ |
 
 From **sor** (`MsUrl.sor` → `/api/org-sor`, the real service — no fake backend): `/company-details`, `/load/LANG?active=true`,
-`/content-load?query=theme`, `/content-load?query=locales.<code>`, `POST /auth-signin` (auth MFE). From **utils**
+`/content-load?query=theme.<company theme>`, `/content-load?query=locales.<code>`, `POST /auth-signin` (auth MFE). From **utils**
 (`MsUrl.utils` → `/api/org-util`): `/authorization/<persona>?roles=<roles>` (the shell's menu).
 Inside the shell an MFE asks the shell's `/api`, so sor's locale content must hold the shell groups and every MFE group.
 
@@ -205,7 +205,7 @@ Keep the common parts the same in every project: `appNameKey` (`ORG`, so all rea
 `ORG-LAYOUT_CHOICE`).
 
 **Everything loaded is a signal** in every config: `loadLocale: localeSignal` (texts per language, filled with
-`fillLocaleBundle`), `loadThemes: themesSignal` (sor `/content-load?query=theme`, an object keyed by theme name) and
+`fillLocaleBundle`), `loadTheme: themesSignal` (sor `/content-load?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
 `loadSupportLanguages: supportLangSignal`; the shell also `loadCompanyDetails: companySignal` (the brand — no appName /
 logos in its config; MFEs do not load it). The
 shell fills them in `session.ts`, each MFE in `startConfigData()` (`config.ts`, started by `mfe-page.tsx`).

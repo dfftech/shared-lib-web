@@ -40,8 +40,6 @@ function buildLangConfig(): UiConfig {
     appName: "app.name",
     defaultLanguage: "en-US",
     loadLocale: loadLocale,
-    themes: ["light", "dark"],
-    defaultTheme: "light",
   };
 }
 

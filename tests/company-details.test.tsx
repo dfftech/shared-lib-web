@@ -52,7 +52,7 @@ describe("company details", () => {
   });
 
   it("loadCompanyDetails (function): brand, favicon and tab title update", async () => {
-    const config: UiConfig = { appNameKey: "CO", appName: "Config App", defaultTheme: "light", loadCompanyDetails: () => Promise.resolve(companyReply) };
+    const config: UiConfig = { appNameKey: "CO", appName: "Config App", loadCompanyDetails: () => Promise.resolve(companyReply) };
     const view = render(<SharedWebUiProvider config={config}><AppBrand /></SharedWebUiProvider>);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));

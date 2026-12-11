@@ -16,7 +16,7 @@ import {
 } from "../src/index.ts";
 import { AppLayout, AsideLayout } from "../src/layout.ts";
 
-const config: UiConfig = { appNameKey: "LAYOUTTEST", themes: ["light"] };
+const config: UiConfig = { appNameKey: "LAYOUTTEST" };
 
 function SwitchableShell() {
   useSignals();

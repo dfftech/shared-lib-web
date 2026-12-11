@@ -26,8 +26,6 @@ const nullConfig: UiConfig = {
   appName: "app.name",
   defaultLanguage: "en-US",
   loadLocale: loadLocale,
-  defaultTheme: "light",
-  themes: ["light", "dark"],
   layout: { headerSettings: "menu" },
 };
 
@@ -86,8 +84,6 @@ describe("Null inputs", function describeNullInputs() {
 /** The smallest config: no defaultLanguage, no languages, no loadLocale, no lang input. */
 const minimalConfig: UiConfig = {
   appNameKey: "MIN",
-  defaultTheme: "light",
-  themes: ["light"],
 };
 
 function MinimalApp() {

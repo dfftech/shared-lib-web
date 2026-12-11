@@ -14,11 +14,14 @@ import {
   setMenuVisible,
   navigationModeSignal,
   readDataValue,
+  themePairSignal,
   useUi,
   type BranchOption,
   type LanguageOption,
   type NavigationMode,
   type Theme,
+  type ThemeMode,
+  type ThemePairNames,
 } from "shared-lib-web";
 import type { MouseEvent } from "react";
 import { layoutChoiceSignal, type LayoutChoice } from "../../layout/layout-choice.ts";
@@ -51,10 +54,12 @@ export interface SettingsModel {
   locale: string;
   theme: Theme;
   languages: LanguageOption[];
-  lightThemes: Theme[];
-  darkThemes: Theme[];
-  lightThemesTitle: string;
-  darkThemesTitle: string;
+  /** "light" or "dark" (what the user picked). */
+  themeMode: ThemeMode;
+  /** data-theme names of the light / dark theme (company pair, else DaisyUI), for the colour previews. */
+  themePair: ThemePairNames;
+  lightText: string;
+  darkText: string;
 }
 
 /** Language buttons carry the language code in data-value. */
@@ -66,12 +71,12 @@ export function handleSettingsLanguageClick(event: MouseEvent<HTMLButtonElement>
   }
 }
 
-/** Theme buttons carry the theme name in data-value. */
+/** Theme buttons carry "light" or "dark" in data-value. */
 export function handleSettingsThemeClick(event: MouseEvent<HTMLButtonElement>): void {
   const button = event.currentTarget;
-  const themeName = button.dataset.value;
-  if (themeName) {
-    changeTheme(themeName);
+  const mode = button.dataset.value;
+  if (mode) {
+    changeTheme(mode);
   }
 }
 
@@ -88,7 +93,7 @@ export function handleSettingsMenuClick(event: MouseEvent<HTMLButtonElement>): v
 }
 
 export function useSettings(): SettingsModel {
-  const { t, config, locale, theme, direction, languages, lightThemes, darkThemes } = useUi();
+  const { t, config, locale, theme, direction, languages, themeMode } = useUi();
   const currentParams = { locale: locale, theme: theme, direction: direction };
   const branchLabelKey = config.branchLabel ?? DEFAULT_BRANCH_LABEL;
   return {
@@ -116,9 +121,9 @@ export function useSettings(): SettingsModel {
     locale: locale,
     theme: theme,
     languages: languages,
-      lightThemes: lightThemes,
-    darkThemes: darkThemes,
-    lightThemesTitle: t("ui.lightThemes"),
-    darkThemesTitle: t("ui.darkThemes"),
+    themeMode: themeMode,
+    themePair: themePairSignal.value,
+    lightText: t("ui.light"),
+    darkText: t("ui.dark"),
   };
 }

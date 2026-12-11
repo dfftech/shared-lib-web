@@ -5,21 +5,36 @@
 import { initializeLanguage, readActiveConfig } from "../i18n/locale-service.ts";
 import { isTranslationReadySignal } from "../state/signals.ts";
 import { startDocumentSync } from "../state/document-sync.ts";
-import { followConfigThemes, loadConfigThemes } from "../theme/custom-themes.ts";
+import { effect } from "@preact/signals-react";
+import { applyThemePair, followConfigTheme, loadConfigTheme } from "../theme/custom-themes.ts";
 import { initializeTheme } from "../theme/theme-service.ts";
 
 /** Empty dependency list: run the effect only once. */
 export const RUN_ONCE: never[] = [];
 
-/** Applies the saved theme, starts syncing <html> attributes and loads / follows config.loadThemes. */
+/** Stop functions of the theme work started on mount. */
+const themeStops: Array<() => void> = [];
+/** Stops following the theme JSON and the company theme. */
+function stopThemeOnUnmount(): void {
+  for (const stop of themeStops) {
+    stop();
+  }
+  themeStops.length = 0;
+}
+/**
+ * Applies the saved light / dark mode, starts syncing <html> attributes, loads / follows config.loadTheme and keeps
+ * the theme pair in step with the company theme (applyThemePair runs again when either changes).
+ */
 export function initializeThemeOnMount(): () => void {
   const config = readActiveConfig();
-  initializeTheme(config);
+  initializeTheme();
   startDocumentSync();
-  void loadConfigThemes(config);
-  return followConfigThemes(config);
+  void loadConfigTheme(config);
+  const stopFollow = followConfigTheme(config);
+  const stopPair = effect(applyThemePair);
+  themeStops.push(stopFollow, stopPair);
+  return stopThemeOnUnmount;
 }
-
 /** Shows the app even when a locale file fails, so the screen is never stuck on loading. */
 export function handleLanguageLoadError(error: unknown): void {
   console.error("shared-lib-web: could not load the locale file.", error);

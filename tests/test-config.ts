@@ -35,8 +35,6 @@ export const testConfig: UiConfig = {
     { code: "fr", label: "Français", load: loadFrench },
     { code: "ar", label: "العربية", load: loadArabic },
   ],
-  defaultTheme: "light",
-  themes: ["light", "dark", "corporate"],
   navigation: [
     { id: "home", labelKey: "nav.home", path: "/" },
     {

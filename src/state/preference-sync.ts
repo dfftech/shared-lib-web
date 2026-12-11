@@ -7,25 +7,17 @@
 //   every provider listens to both and applies the saved value without saving it again (no event loop).
 
 import { applyLanguage } from "../i18n/locale-service.ts";
-import { isKnownTheme } from "../theme/theme-service.ts";
+import { applySavedThemeMode } from "../theme/theme-service.ts";
 import { AppStorage, readPrefixedKey } from "../utils/app-storage.ts";
 import { LANG, LAYOUT_CHOICE, MENU_MODE, PREFERENCE_EVENT, THEME } from "../utils/storage-keys.ts";
 import { applySavedLayoutChoice } from "./layout-choice-service.ts";
-import { localeSignal, navigationModeSignal, themeSignal, uiConfigSignal } from "./signals.ts";
+import { localeSignal, navigationModeSignal } from "./signals.ts";
 
 let isPreferenceSyncStarted = false;
 
-/** Applies the saved theme when it differs (not saved again). */
+/** Applies the saved light / dark mode when it differs (not saved again). */
 export function applySavedTheme(): void {
-  const config = uiConfigSignal.peek();
-  const savedTheme = AppStorage.getText(THEME);
-  if (!config || !savedTheme || savedTheme === themeSignal.peek()) {
-    return;
-  }
-  const isKnown = isKnownTheme(config, savedTheme);
-  if (isKnown) {
-    themeSignal.value = savedTheme;
-  }
+  applySavedThemeMode();
 }
 
 /** Applies the saved language when it differs (not saved again). */

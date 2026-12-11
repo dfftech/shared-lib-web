@@ -13,14 +13,14 @@ function RestoreProbe() {
 
 async function testRestoreFromLocalStorage(): Promise<void> {
   window.localStorage.setItem("TEST-LANG", "ar");
-  window.localStorage.setItem("TEST-THEME", "corporate");
+  window.localStorage.setItem("TEST-THEME", "dark");
   render(
     <SharedWebUiProvider config={testConfig}>
       <RestoreProbe />
     </SharedWebUiProvider>,
   );
   const summary = await screen.findByTestId("summary");
-  expect(summary.textContent).toBe("ar|corporate|rtl");
+  expect(summary.textContent).toBe("ar|dark|rtl");
   expect(document.documentElement.dir).toBe("rtl");
   cleanup();
 }

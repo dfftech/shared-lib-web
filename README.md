@@ -22,7 +22,7 @@ npm install @uiw/react-md-editor          # only for shared-lib-web/markdown
 /* src/index.css */
 @import "tailwindcss";
 @import "shared-lib-web/styles.css";
-@plugin "daisyui" { themes: all; }
+@plugin "daisyui" { themes: light --default, dark --prefersdark; }
 ```
 
 ```ts
@@ -250,7 +250,8 @@ export const config: UiConfig = {
   appNameKey: "ORG",                                   // storage ORG-TOKEN, env REACT_APP_ORG_API_BASE_URL
   loadLocale: loadLocaleGroups.bind(null, localeFiles),
   loadSupportLanguages: `${MsUrl.sor}/load/LANG`,
-  loadCompanyDetails: `${MsUrl.sor}/company-details`,
+  loadCompanyDetails: `${MsUrl.sor}/company-details`,  // { appName, logoUrl, ..., theme: "org" }
+  loadTheme: loadTheme,                                  // the theme JSON, see "Theme" below
   loadBranches: `${MsUrl.main}/branches`,
   loadMenuNavigation: `${MsUrl.utils}/menu-access`,
   layout: { menuMode: "sidebar", isSidebarCollapsible: true },
@@ -262,6 +263,21 @@ export const config: UiConfig = {
 };
 ```
 
+### Theme (light / dark)
+The user picks **Light** or **Dark** (settings dialog, `ThemeSwitcher` toggle, `changeTheme("dark")`); it is saved as
+`<APPNAMEKEY>-THEME` = `"light"` / `"dark"`. First visit: the browser preference.
+Which light / dark theme is shown comes from the company details `theme` (for example `"org"`) and the theme JSON of
+`config.loadTheme` (a function or a signal; the examples GET `sor /content-load?query=theme.<theme>` after the company details):
+```json
+[{ "name": "org-dark",  "isDark": true,  "variables": { "color-base-100": "oklch(13% 0.028 261.692)", "...": "..." } },
+ { "name": "org-light", "isDark": false, "variables": { "color-base-100": "oklch(100% 0 0)", "...": "..." } }]
+```
+- The entries named `org` or `org-<anything>` belong to `"org"`; `isDark` picks the dark one, the other is light (both
+  may be named `org`). They are written as `[data-theme="org-light"]` / `[data-theme="org-dark"]`.
+- No company theme: DaisyUI `light` / `dark`. A loader error, a missing light or dark entry, or an invalid name is
+  logged (`console.error`) and DaisyUI `light` / `dark` are used. A saved value that is not light / dark (an old
+  theme name) is logged and reset.
+- `config.themes`, `customThemes`, `loadThemes`, `defaultTheme` and `darkThemes` were removed.
 ## App types
 
 ### spa â€” single app (pages in `?page=...`)
@@ -441,18 +457,17 @@ An existing `TOKEN` is never replaced. Errors (for example an invalid token) are
 window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
 ```
 ## Provider and hooks
-
 | Export | Use |
 | --- | --- |
 | `SharedWebUiProvider` | `<SharedWebUiProvider type config>` root of every app |
-| `useUi()` | `{ locale, theme, direction, t, changeLanguage, changeTheme }` |
+| `useUi()` | `{ locale, theme, themeMode, isDarkTheme, direction, t, changeLanguage, changeTheme, toggleTheme }` |
 | `useCurrentPage()`, `useQueryParam(name)` | current page / query param (re-render on change) |
 | `ThemeProvider`, `TranslationProvider`, `UiContext` | lower-level providers |
 
 ## Signals
 
 `uiConfigSignal`, `appTypeSignal`, `localeSignal`, `languagesSignal`, `directionSignal`, `translationSignal`,
-`fallbackTranslationSignal`, `isTranslationReadySignal`, `themeSignal`, `isDarkThemeSignal`, `customThemesSignal`,
+`fallbackTranslationSignal`, `isTranslationReadySignal`, `themeSignal`, `themeModeSignal`, `themePairSignal`, `isDarkThemeSignal`,
 `companyDetailsSignal`, `navigationSignal`, `navigationLoadingSignal`, `navigationModeSignal`, `isMenuVisibleSignal`,
 `isSidebarOpenSignal`, `isSidebarCollapsedSignal`, `isDesktopSidebarSignal`, `isRailEverywhereSignal`,
 `isAsideLayoutSignal`, `isSmallScreenSignal`, `isSettingsOpenSignal`, `pathnameSignal`, `currentPageSignal`,
@@ -465,7 +480,7 @@ window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
 | --- | --- |
 | Pages (no router) | `openPage` (aliases `navigate`, `route`), `PageLink`, `isPageActive`, `buildPageHref`, `buildPagePath`, `buildQueryHref`, `buildQueryString`, `readCurrentPage`, `readPageParam`, `readQueryParam`, `readQueryParams`, `setQueryParam`, `setQueryParams`, `removeQueryParam`, `readPageFromLocation`, `isPathPageMode`, `toPagePath`, `toPageParamValue` |
 | Language / i18n | `changeLanguage`, `translate`, `interpolate`, `lookupMessage`, `trans`, `readNavLabel`, `loadLocaleMessages`, `loadLocaleGroups`, `readLocaleFilePath`, `fillLocaleBundle`, `setLanguages`, `toLanguageOptions`, `toLanguageOption`, `readLanguageRows`, `readDefaultLanguageCode`, `resolveDirection`, `findLanguageOption`, `matchLanguageCode`, `readBrowserLanguage`, `readBrowserLanguageCodes`, `readDefaultLanguage`, `readFallbackLanguage`, `readStartLanguageCandidates`, `unwrapLocaleModule`, `findDeepLocaleKeys`, `DEFAULT_LANGUAGE`, `DEFAULT_UI_MESSAGES`, `RTL_LANGUAGE_CODES`, `ROOT_LOCALE_GROUP`, `LOCALE_WAIT_MS`, `MAX_KEY_PARTS` |
-| Theme | `changeTheme`, `isDarkThemeName`, `readThemeNames`, `readDarkThemeNames`, `splitThemesByMode`, `setCustomThemes`, `mergeCustomThemes`, `loadConfigThemes`, `followConfigThemes`, `buildCustomThemeCss`, `isValidCustomTheme`, `toCustomThemeList`, `unwrapThemesModule`, `readLogoUrl`, `DAISYUI_THEMES`, `DEFAULT_DARK_THEMES` |
+| Theme | `changeTheme`, `toggleTheme`, `isThemeMode`, `readDefaultThemeMode`, `readInitialThemeMode`, `applySavedThemeMode`, `THEME_MODES`, `applyThemePair`, `findThemePair`, `setCustomThemes`, `customThemesSignal`, `isThemeListReadySignal`, `loadConfigTheme`, `followConfigTheme`, `buildCustomThemeCss`, `isValidCustomTheme`, `toCustomThemeList`, `unwrapThemesModule`, `readLogoUrl`, `DAISYUI_THEME_PAIR` |
 | Menu / navigation | `setMenu`, `setMenuLoading`, `clearMenu`, `setNavigation`, `setNavigationLoading`, `changeNavigationMode`, `setMenuVisible`, `toggleMenuVisible`, `toggleSidebar`, `closeSidebar`, `toggleSidebarCollapsed`, `closeAllMenus`, `filterVisibleNavigation`, `toNavigation`, `toNavItem`, `toNavItems`, `flattenRootMenus`, `sortActiveMenus`, `compareMenuPriority`, `isRootMenu`, `unwrapRootMenu`, `readMenuRows`, `readMenuPermissions`, `findNavTrail`, `isNavItemActive`, `isPathMatch` |
 | Access | `canAccess`, `canAccessPath`, `findNavItemByPath`, `FULL_ACCESS` |
 | Branch | `setBranch`, `setBranches`, `clearBranch`, `readBranchId`, `findBranch`, `pickBranch`, `toBranchOptions`, `handleBranchSelect`, `readBranchName`, `DEFAULT_BRANCH_LABEL` |
@@ -540,7 +555,7 @@ Every component exports its `*Props` type (`TypeInputProps`, `AppLayoutProps` â€
 `UiConfig`, `HttpConfig`, `AppType` (`"spa" | "shell" | "mfe"`), `PageMode`, `LayoutConfig`, `NavItem`,
 `NavigationMode`, `ScreenPermissions`, `ScreenAction`, `ApiSource`, `ValueSignal`, `Direction`, `LanguageOption`,
 `LocaleLoader`, `LocaleCodeLoader`, `LocaleMessages`, `LocaleModule`, `LocaleBundle`, `LocaleFileLoader`,
-`LocaleGroupFiles`, `Theme`, `ThemesLoader`, `ThemeGroups`, `CustomTheme`, `CustomThemeEntry`, `CustomThemeMap`,
+`LocaleGroupFiles`, `Theme`, `ThemeMode`, `ThemePairNames`, `ThemePair`, `ThemesLoader`, `CustomTheme`, `CustomThemeEntry`, `CustomThemeMap`,
 `CustomThemes`, `CustomThemesModule`, `CompanyDetails`, `CompanySource`, `ToastPosition`, `ToastItem`, `ToastType`,
 `AuthUser`, `BranchOption`, `BranchRowType`, `BranchResponseType`, `BranchSource`, `LangResponseType`, `LangSource`,
 `LanguageRowType`, `MenuAccessType`, `MenuOptions`, `MenuResponseType`, `MenuSource`, `ScreenAccessType`,

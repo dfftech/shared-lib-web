@@ -3,20 +3,22 @@
 //
 //   { "appName": "YourAppName", "companyName": "YourBrandName",
 //     "faviconUrl": "https://www.w3.org/favicon.ico", "logoUrl": "https://www.w3.org/Icons/w3c_home.png",
-//     "logoDarkUrl": "https://www.w3.org/Icons/w3c_home.png" }
+//     "logoDarkUrl": "https://www.w3.org/Icons/w3c_home.png", "theme": "org" }
 //
 //   appName      header / sidebar / login label and the browser tab title (wins over config.appName)
 //   companyName  alt text of the logo; read companyDetailsSignal to show it anywhere (a footer, the login page)
 //   faviconUrl   <link rel="icon" href="...">
 //   logoUrl      the logo on light themes, and on dark themes without logoDarkUrl (wins over config.logoUrl / logoDarkUrl)
 //   logoDarkUrl  the logo on dark themes (wins over config.logoDarkUrl)
+//   theme        company theme name ("org"): its light + dark theme from the theme JSON (config.loadTheme), else DaisyUI
+//   tenant       used as the theme name when "theme" is missing; neither: "default" (readCompanyThemeName)
 // A reply may also be { data: {...} }. A missing field keeps the config value.
 
 import type { CompanyDetails, CompanySource, UiConfig } from "../interfaces/ui-config.ts";
 import { companyDetailsSignal } from "./signals.ts";
 
 /** The fields of CompanyDetails (only text values are kept). */
-const COMPANY_FIELDS: Array<keyof CompanyDetails> = ["appName", "companyName", "faviconUrl", "logoUrl", "logoDarkUrl"];
+const COMPANY_FIELDS: Array<keyof CompanyDetails> = ["appName", "companyName", "faviconUrl", "logoUrl", "logoDarkUrl", "theme", "tenant"];
 
 /** true for a plain object (not null, not a list). */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -50,6 +52,12 @@ export function readCompanyDetails(reply: unknown): CompanyDetails | null {
   return details;
 }
 
+/** Theme name used when the company details have neither "theme" nor "tenant". */
+export const DEFAULT_COMPANY_THEME = "default";
+/** The company theme name: details.theme, else details.tenant, else "default". */
+export function readCompanyThemeName(details: CompanyDetails | null | undefined): string {
+  return details?.theme || details?.tenant || DEFAULT_COMPANY_THEME;
+}
 /** Points <link rel="icon"> at the favicon URL (created when the page has none). */
 function writeFavicon(faviconUrl: string): void {
   let iconElement = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');

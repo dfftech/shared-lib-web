@@ -11,19 +11,18 @@ function buildLanguageElements(buttons: LanguageButtonType[]): ReactElement[] {
   return elements;
 }
 
-/** A theme button with a swatch of the theme's own colours (data-theme on the swatch). */
+/** A Light / Dark button with a swatch of its theme's colours (data-theme on the swatch). */
 function ThemeButton(props: ThemeButtonType) {
-  const className = props.isActive
-    ? "btn btn-sm btn-primary gap-2 capitalize"
-    : "btn btn-sm btn-ghost gap-2 border border-base-300 capitalize";
+  const className = props.isActive ? "btn btn-sm btn-primary gap-2" : "btn btn-sm btn-ghost gap-2 border border-base-300";
   return (
-    <button type="button" className={className} aria-pressed={props.isActive} data-value={props.theme} onClick={handleThemeClick}>
+    <button type="button" className={className} aria-pressed={props.isActive} data-value={props.mode} onClick={handleThemeClick}>
       <span data-theme={props.theme} className="flex gap-0.5 rounded bg-base-100 p-1" aria-hidden="true">
         <span className="size-2 rounded-full bg-primary" />
         <span className="size-2 rounded-full bg-secondary" />
         <span className="size-2 rounded-full bg-accent" />
       </span>
-      {props.theme}
+      <TypeIcon name={props.mode === "dark" ? "Moon" : "Sun"} size={14} />
+      {props.label}
     </button>
   );
 }
@@ -31,7 +30,7 @@ function ThemeButton(props: ThemeButtonType) {
 function buildThemeElements(buttons: ThemeButtonType[]): ReactElement[] {
   const elements: ReactElement[] = [];
   for (const button of buttons) {
-    elements.push(<ThemeButton key={button.theme} theme={button.theme} isActive={button.isActive} />);
+    elements.push(<ThemeButton key={button.mode} {...button} />);
   }
   return elements;
 }
@@ -39,8 +38,7 @@ function buildThemeElements(buttons: ThemeButtonType[]): ReactElement[] {
 export function SettingsPage() {
   const model = useSettingsPage();
   const languageElements = buildLanguageElements(model.languageButtons);
-  const lightElements = buildThemeElements(model.lightThemes);
-  const darkElements = buildThemeElements(model.darkThemes);
+  const themeElements = buildThemeElements(model.themeButtons);
   return (
     <>
       <HeadLayout title={model.titleText} />
@@ -68,16 +66,7 @@ export function SettingsPage() {
         </div>
         <div>
           <h3 className="mb-2 font-semibold">{model.themeTitle}</h3>
-          <h4 className="mb-1 flex items-center gap-1 text-sm opacity-70">
-            <TypeIcon name="Sun" size={14} />
-            {model.lightTitle}
-          </h4>
-          <div className="mb-3 flex flex-wrap gap-2">{lightElements}</div>
-          <h4 className="mb-1 flex items-center gap-1 text-sm opacity-70">
-            <TypeIcon name="Moon" size={14} />
-            {model.darkTitle}
-          </h4>
-          <div className="flex flex-wrap gap-2">{darkElements}</div>
+          <div className="flex flex-wrap gap-2">{themeElements}</div>
         </div>
         <p className="badge badge-ghost font-mono" dir="ltr">{model.savedText}</p>
       </ContentLayout>

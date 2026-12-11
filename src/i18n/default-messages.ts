@@ -14,8 +14,8 @@ export const DEFAULT_UI_MESSAGES: LocaleMessages = {
   ui: {
     language: "Language",
     theme: "Theme",
-    lightThemes: "Light themes",
-    darkThemes: "Dark themes",
+    light: "Light",
+    dark: "Dark",
     openMenu: "Open menu",
     home: "Home",
     loading: "Loading...",

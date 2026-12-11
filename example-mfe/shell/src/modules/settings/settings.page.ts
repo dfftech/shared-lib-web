@@ -12,11 +12,15 @@ import {
   layoutChoiceSignal,
   navigationModeSignal,
   readDataValue,
+  THEME_MODES,
+  themePairSignal,
   toLayoutChoice,
   useUi,
   type LanguageOption,
   type NavigationMode,
   type Theme,
+  type ThemeMode,
+  type ThemePairNames,
   type TranslateFunction,
   type TypeButtonProps,
 } from "shared-lib-web";
@@ -29,7 +33,10 @@ export interface LanguageButtonType {
 }
 
 /** One theme button (the swatch button is plain HTML: it shows the theme's own colours). */
+/** One Light / Dark button: the mode, its label, the data-theme of its colour swatch, active or not. */
 export interface ThemeButtonType {
+  mode: ThemeMode;
+  label: string;
   theme: Theme;
   isActive: boolean;
 }
@@ -48,10 +55,7 @@ export interface SettingsModel {
   languageTitle: string;
   languageButtons: LanguageButtonType[];
   themeTitle: string;
-  lightTitle: string;
-  darkTitle: string;
-  lightThemes: ThemeButtonType[];
-  darkThemes: ThemeButtonType[];
+  themeButtons: ThemeButtonType[];
   savedText: string;
 }
 
@@ -74,10 +78,10 @@ function handleMenuModeClick(event: MouseEvent<HTMLButtonElement>): void {
   changeNavigationMode(mode);
 }
 
-/** Theme buttons carry the theme in data-value. Saved as <KEY>-THEME. */
+/** Theme buttons carry "light" or "dark" in data-value. Saved as <KEY>-THEME. */
 export function handleThemeClick(event: MouseEvent<HTMLButtonElement>): void {
-  const theme = readDataValue(event);
-  changeTheme(theme);
+  const mode = readDataValue(event);
+  changeTheme(mode);
 }
 
 /** A button of a two-button group (join): primary when active. */
@@ -111,10 +115,12 @@ function buildLanguageButtons(languages: LanguageOption[], activeCode: string): 
   return buttons;
 }
 
-function buildThemeButtons(themes: Theme[], activeTheme: Theme): ThemeButtonType[] {
+/** Light and Dark; the swatch shows the company pair (else DaisyUI) colours. */
+function buildThemeButtons(pair: ThemePairNames, activeMode: ThemeMode, t: TranslateFunction): ThemeButtonType[] {
   const buttons: ThemeButtonType[] = [];
-  for (const theme of themes) {
-    buttons.push({ theme: theme, isActive: theme === activeTheme });
+  for (const mode of THEME_MODES) {
+    const label = t(`ui.${mode}`);
+    buttons.push({ mode: mode, label: label, theme: pair[mode], isActive: mode === activeMode });
   }
   return buttons;
 }
@@ -128,7 +134,7 @@ function buildSavedText(t: TranslateFunction): string {
 }
 
 export function useSettingsPage(): SettingsModel {
-  const { t, languages, locale, theme, lightThemes, darkThemes } = useUi();
+  const { t, languages, locale, themeMode } = useUi();
   const isAppLayout = layoutChoiceSignal.value === "app";
   const isSidebarMode = navigationModeSignal.value === "sidebar";
   const appLayoutLabel = t("settings.appLayout");
@@ -148,10 +154,7 @@ export function useSettingsPage(): SettingsModel {
     languageTitle: t("settings.language"),
     languageButtons: buildLanguageButtons(languages, locale),
     themeTitle: t("settings.theme"),
-    lightTitle: t("ui.lightThemes"),
-    darkTitle: t("ui.darkThemes"),
-    lightThemes: buildThemeButtons(lightThemes, theme),
-    darkThemes: buildThemeButtons(darkThemes, theme),
+    themeButtons: buildThemeButtons(themePairSignal.value, themeMode, t),
     savedText: buildSavedText(t),
   };
 }

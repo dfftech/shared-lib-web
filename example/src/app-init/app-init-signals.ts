@@ -18,7 +18,7 @@ export const navSignal = signal<MenuSource | null>(null);
 /** The texts per language ({ "en-US": {...} }): the library asks for codes, app-init.service.ts loads them. */
 export const localeSignal = signal<LocaleBundle | null>(null);
 
-/** The custom themes (sor /content-load?query=theme): null until loaded. */
+/** The theme JSON (sor /content-load?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
 export const themesSignal = signal<CustomThemesModule | null>(null);
 
 /** The company details (backend reply: appName, companyName, faviconUrl, logoUrl): null until it arrives. */

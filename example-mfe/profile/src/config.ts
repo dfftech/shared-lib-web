@@ -1,18 +1,22 @@
 // config.ts — the config of this MFE (each MFE has its own copy; keep the common parts the same in every project).
 // Same appNameKey ("ORG") in the shell and every MFE, so they all read the same localStorage keys:
-//   ORG-THEME  the theme the user picked     ORG-LANG  the language     ORG-LAYOUT_CHOICE  the shell layout
+//   ORG-THEME  light or dark (user pick)       ORG-LANG  the language     ORG-LAYOUT_CHOICE  the shell layout
 // <SharedWebUiProvider type="mfe" config={config}> applies the saved theme and language on mount.
 // No menu, no branches, no logos, no appName (type "mfe": the shell owns them); the MFE has page layouts only.
-// Everything loaded is a signal, like in the shell: loadLocale: localeSignal, loadThemes: themesSignal,
+// Everything loaded is a signal, like in the shell: loadLocale: localeSignal, loadTheme: themesSignal,
 // loadSupportLanguages: supportLangSignal — filled by startConfigData() (mfe-page.tsx).
 
 import { signal } from "@preact/signals-react";
 import {
   AppHttp,
+  DEFAULT_COMPANY_THEME,
   fillLocaleBundle,
+  readCompanyDetails,
+  readCompanyThemeName,
   readContent,
   readEnvData,
   toAbsoluteUrl,
+  type CompanySource,
   type CustomThemesModule,
   type LangSource,
   type LocaleBundle,
@@ -46,8 +50,11 @@ export const supportLangSignal = signal<LangSource | null>(null);
 /** The texts per language ({ "en-US": {...} }): the library asks for codes, startConfigData() loads them. */
 export const localeSignal = signal<LocaleBundle | null>(null);
 
-/** The custom themes (sor /content-load?query=theme): null until loaded. */
+/** The theme JSON (sor /content-load?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
 export const themesSignal = signal<CustomThemesModule | null>(null);
+/** The company details (sor /company-details, shared with the shell: one request per page): its "theme" picks the
+ * light / dark pair. null until loaded. */
+export const companySignal = signal<CompanySource | null>(null);
 
 /** true once the languages were requested (one request, also with StrictMode). */
 let isLanguageRequested = false;
@@ -74,24 +81,54 @@ async function loadTexts(languageCode: string): Promise<LocaleModule> {
   return messages as LocaleModule;
 }
 
-/** true once the themes were requested (one request, also with StrictMode). */
+/** true once the theme JSON was requested (one request, also with StrictMode). */
 let isThemeRequested = false;
-
-/** GET the custom org themes (sor /content-load?query=theme: an object keyed by theme name) into themesSignal. */
-async function loadThemeFile(): Promise<void> {
+/** The theme name of a company details reply ({...} or { data: {...} }): theme, else tenant, else "default". */
+function readThemeName(reply: unknown): string {
+  const details = readCompanyDetails(reply);
+  return readCompanyThemeName(details);
+}
+/**
+ * GET the theme JSON of the company theme (sor /content-load?query=theme.<themeName>): its light + dark theme, isDark
+ * tells them apart. An error or no content: [] (the library logs it and uses DaisyUI light / dark).
+ */
+async function loadThemeFile(themeName: string): Promise<void> {
   if (isThemeRequested) {
     return;
   }
   isThemeRequested = true;
+  if (!themeName) {
+    themesSignal.value = [];
+    return;
+  }
+  const query = `theme.${themeName}`;
   try {
-    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: "theme" });
-    const themes = readContent(reply, "theme");
-    themesSignal.value = themes as CustomThemesModule;
+    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: query });
+    const themes = readContent(reply, query) as CustomThemesModule | null;
+    themesSignal.value = themes ?? [];
   } catch {
     themesSignal.value = [];
   }
 }
 
+/** true once the company details were requested (one request, also with StrictMode). */
+let isCompanyRequested = false;
+/** GET the company details once (sor /company-details), then the theme JSON of its theme. On an error: {} and DaisyUI. */
+async function loadCompany(): Promise<void> {
+  if (isCompanyRequested) {
+    return;
+  }
+  isCompanyRequested = true;
+  try {
+    const reply = await AppHttp.GetShared(`${MsUrl.sor}/company-details`);
+    companySignal.value = reply as CompanySource;
+    const themeName = readThemeName(reply);
+    await loadThemeFile(themeName);
+  } catch {
+    companySignal.value = {};
+    await loadThemeFile(DEFAULT_COMPANY_THEME);
+  }
+}
 /** Stops every follower started by startConfigData. */
 function stopAll(stoppers: Array<() => void>): void {
   for (const stop of stoppers) {
@@ -99,10 +136,10 @@ function stopAll(stoppers: Array<() => void>): void {
   }
 }
 
-/** For useEffect in mfe-page.tsx: languages, themes and texts of this MFE. Returns the cleanup. */
+/** For useEffect in mfe-page.tsx: languages, company details (then its theme) and texts of this MFE. Returns the cleanup. */
 export function startConfigData(): () => void {
   void loadLanguages();
-  void loadThemeFile();
+  void loadCompany();
   const stopTexts = fillLocaleBundle(localeSignal, loadTexts);
   return stopAll.bind(null, [stopTexts]);
 }
@@ -114,8 +151,11 @@ export const config: UiConfig = {
   loadLocale: localeSignal,
   // The languages as a signal: every new value is shown at once (null = no list yet).
   loadSupportLanguages: supportLangSignal,
-  // Themes as a signal: the custom org themes (sor /content-load?query=theme, listed first) + all 35 DaisyUI themes.
-  loadThemes: themesSignal,
+  // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
+  // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
+  loadTheme: themesSignal,
+  // The company details: only its "theme" matters here (the light / dark pair; the shell shows the brand).
+  loadCompanyDetails: companySignal,
   // The MFEs have no app header: no settings button, no menu.
   // pageMode "path" like the shell: openPage("/profiles") / PageLink here change the path (/profiles), so single-spa
   // in the shell mounts that MFE (without it an MFE would write ?page=profiles).

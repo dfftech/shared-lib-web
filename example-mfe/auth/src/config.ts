@@ -1,15 +1,18 @@
 // config.ts — the config of the auth MFE (the login page; each MFE has its own copy of the common parts).
 // Same appNameKey ("ORG") in the shell and every MFE, so they all read the same localStorage keys:
-//   ORG-THEME  the theme the user picked     ORG-LANG  the language     ORG-LAYOUT_CHOICE  the shell layout
+//   ORG-THEME  light or dark (user pick)       ORG-LANG  the language     ORG-LAYOUT_CHOICE  the shell layout
 // <SharedWebUiProvider type="mfe" config={config}> applies the saved theme and language on mount.
 // No menu, no branches (type "mfe"). Unlike the other MFEs it loads the company details: the login shows the brand.
-// Everything loaded is a signal, like in the shell: loadLocale: localeSignal, loadThemes: themesSignal,
+// Everything loaded is a signal, like in the shell: loadLocale: localeSignal, loadTheme: themesSignal,
 // loadSupportLanguages: supportLangSignal, loadCompanyDetails: companySignal — filled by startConfigData() (mfe-page.tsx).
 
 import { signal } from "@preact/signals-react";
 import {
   AppHttp,
+  DEFAULT_COMPANY_THEME,
   fillLocaleBundle,
+  readCompanyDetails,
+  readCompanyThemeName,
   readContent,
   readEnvData,
   toAbsoluteUrl,
@@ -47,7 +50,7 @@ export const supportLangSignal = signal<LangSource | null>(null);
 /** The texts per language ({ "en-US": {...} }): the library asks for codes, startConfigData() loads them. */
 export const localeSignal = signal<LocaleBundle | null>(null);
 
-/** The custom themes (sor /content-load?query=theme): null until loaded. */
+/** The theme JSON (sor /content-load?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
 export const themesSignal = signal<CustomThemesModule | null>(null);
 
 /** The company details (sor /company-details: app name, company name, favicon, logos): null until it arrives. */
@@ -55,8 +58,7 @@ export const companySignal = signal<CompanySource | null>(null);
 
 /** true once the company details were requested (one request, also with StrictMode). */
 let isCompanyRequested = false;
-
-/** GET the company details once (sor /company-details). On an error: {} (the app key is shown). */
+/** GET the company details once (sor /company-details), then the theme JSON of its theme. On an error: {} and DaisyUI. */
 async function loadCompany(): Promise<void> {
   if (isCompanyRequested) {
     return;
@@ -65,8 +67,11 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MsUrl.sor}/company-details`);
     companySignal.value = reply as CompanySource;
+    const themeName = readThemeName(reply);
+    await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
+    await loadThemeFile(DEFAULT_COMPANY_THEME);
   }
 }
 
@@ -95,19 +100,31 @@ async function loadTexts(languageCode: string): Promise<LocaleModule> {
   return messages as LocaleModule;
 }
 
-/** true once the themes were requested (one request, also with StrictMode). */
+/** true once the theme JSON was requested (one request, also with StrictMode). */
 let isThemeRequested = false;
-
-/** GET the custom org themes (sor /content-load?query=theme: an object keyed by theme name) into themesSignal. */
-async function loadThemeFile(): Promise<void> {
+/** The theme name of a company details reply ({...} or { data: {...} }): theme, else tenant, else "default". */
+function readThemeName(reply: unknown): string {
+  const details = readCompanyDetails(reply);
+  return readCompanyThemeName(details);
+}
+/**
+ * GET the theme JSON of the company theme (sor /content-load?query=theme.<themeName>): its light + dark theme, isDark
+ * tells them apart. An error or no content: [] (the library logs it and uses DaisyUI light / dark).
+ */
+async function loadThemeFile(themeName: string): Promise<void> {
   if (isThemeRequested) {
     return;
   }
   isThemeRequested = true;
+  if (!themeName) {
+    themesSignal.value = [];
+    return;
+  }
+  const query = `theme.${themeName}`;
   try {
-    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: "theme" });
-    const themes = readContent(reply, "theme");
-    themesSignal.value = themes as CustomThemesModule;
+    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: query });
+    const themes = readContent(reply, query) as CustomThemesModule | null;
+    themesSignal.value = themes ?? [];
   } catch {
     themesSignal.value = [];
   }
@@ -123,8 +140,8 @@ function stopAll(stoppers: Array<() => void>): void {
 /** For useEffect in mfe-page.tsx: languages, company details, themes and texts of this MFE. Returns the cleanup. */
 export function startConfigData(): () => void {
   void loadLanguages();
+  // The theme JSON is loaded after the company details (it needs their "theme").
   void loadCompany();
-  void loadThemeFile();
   const stopTexts = fillLocaleBundle(localeSignal, loadTexts);
   return stopAll.bind(null, [stopTexts]);
 }
@@ -136,8 +153,9 @@ export const config: UiConfig = {
   loadLocale: localeSignal,
   // The languages as a signal: every new value is shown at once (null = no list yet).
   loadSupportLanguages: supportLangSignal,
-  // Themes as a signal: the custom org themes (sor /content-load?query=theme, listed first) + all 35 DaisyUI themes.
-  loadThemes: themesSignal,
+  // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
+  // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
+  loadTheme: themesSignal,
   // The brand on the login page (AuthLayout -> AppBrand): logo, app name, favicon.
   loadCompanyDetails: companySignal,
   // The MFEs have no app header: no settings button, no menu.

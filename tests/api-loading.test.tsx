@@ -48,7 +48,6 @@ function loadMenu(): Promise<unknown> {
 function buildConfig(): UiConfig {
   return {
     appNameKey: "APITEST",
-    themes: ["light"],
     http: { baseUrl: "https://api.test", logoutUrl: "#signed-out" },
     loadSupportLanguages: "/languages",
     loadBranches: "/branches",
@@ -125,7 +124,7 @@ describe("config loaders", () => {
   it("shell: pages are paths by default (/settings), spa: ?page=settings", async () => {
     globalThis.fetch = fakeFetch as typeof fetch;
     window.history.pushState({}, "", "/settings");
-    const config: UiConfig = { appNameKey: "SHELLTEST", themes: ["light"] };
+    const config: UiConfig = { appNameKey: "SHELLTEST" };
     const view = render(<SharedWebUiProvider type="shell" config={config}><p>page</p></SharedWebUiProvider>);
     expect(readCurrentPage()).toBe("/settings");
     view.unmount();
@@ -142,7 +141,6 @@ describe("config loaders", () => {
     const navSignal = signal<unknown>(null);
     const config: UiConfig = {
       appNameKey: "SIGNALS",
-      themes: ["light"],
       loadSupportLanguages: langSignal,
       loadBranches: branchSignal,
       loadMenuNavigation: navSignal,

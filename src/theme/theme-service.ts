@@ -1,33 +1,24 @@
 // theme-service.ts
-// Switches the DaisyUI theme and remembers it.
+// Light or dark: the user picks one, it is saved (THEME = "light" | "dark") and shown with the active theme pair.
 //
-//   changeTheme("dark");  -> <html data-theme="dark">, saved to localStorage
+//   changeTheme("dark");   -> themeModeSignal "dark", <html data-theme="org-dark"> (or "dark"), saved to localStorage
+//   toggleTheme();         -> light <-> dark
 //
-// First visit (nothing saved): config.defaultTheme, or without it the browser preference
-// (prefers-color-scheme: dark -> "dark", otherwise "light").
-//
+// The pair comes from the company theme (CompanyDetails.theme) + the theme JSON (config.loadTheme), see
+// custom-themes.ts; without them the DaisyUI "light" / "dark" are used.
+// First visit (nothing saved): the browser preference (prefers-color-scheme: dark -> "dark", otherwise "light").
 // The <html> attribute is written by state/document-sync.ts.
-
-import type { Theme, UiConfig } from "../interfaces/ui-config.ts";
-import { customThemesSignal, themeSignal, uiConfigSignal } from "../state/signals.ts";
+import type { ThemeMode } from "../interfaces/ui-config.ts";
+import { themeModeSignal } from "../state/signals.ts";
 import { AppStorage } from "../utils/app-storage.ts";
 import { THEME } from "../utils/storage-keys.ts";
-import { buildDarkThemeNames, buildThemeNames } from "./dark-themes.ts";
-
-/** The theme names of the switcher: the custom themes first, then config.themes (default: all DaisyUI themes). */
-export function readThemeNames(config: UiConfig): Theme[] {
-  const customThemes = customThemesSignal.value;
-  return buildThemeNames(config.themes, customThemes);
-}
-
-/** true when the theme is offered (config.themes or a custom theme). */
-export function isKnownTheme(config: UiConfig, theme: string): boolean {
-  const themeNames = readThemeNames(config);
-  return themeNames.includes(theme);
-}
-
+/** The two choices, in the order the switchers show them. */
+export const THEME_MODES: ThemeMode[] = ["light", "dark"];
 const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
-
+/** true for "light" or "dark". */
+export function isThemeMode(value: unknown): value is ThemeMode {
+  return value === "light" || value === "dark";
+}
 /** true when the browser / OS asks for a dark colour scheme. */
 function isBrowserDarkPreferred(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -36,107 +27,49 @@ function isBrowserDarkPreferred(): boolean {
   const darkQuery = window.matchMedia(DARK_SCHEME_QUERY);
   return darkQuery.matches;
 }
-
-/** The first-visit theme: config.defaultTheme, else "dark" or "light" from the browser preference. */
-export function readDefaultTheme(config: UiConfig): Theme {
-  if (config.defaultTheme) {
-    return config.defaultTheme;
-  }
+/** The first-visit mode: "dark" or "light" from the browser preference. */
+export function readDefaultThemeMode(): ThemeMode {
   const isDarkPreferred = isBrowserDarkPreferred();
   return isDarkPreferred ? "dark" : "light";
 }
-
 /**
- * Picks the theme to start with: the saved one if it is in the config, else the default.
- * With config.loadThemes the saved theme is kept while the custom themes load (no flash of the default theme).
+ * The saved mode, or the default. A saved value that is not "light" / "dark" (for example an old theme name such as
+ * "dracula") is logged and replaced by the default.
  */
-export function readInitialTheme(config: UiConfig): Theme {
-  const storedTheme = AppStorage.getText(THEME);
-  if (storedTheme) {
-    const isStoredThemeKnown = isKnownTheme(config, storedTheme);
-    const isThemeLoading = Boolean(config.loadThemes);
-    if (isStoredThemeKnown || isThemeLoading) {
-      return storedTheme;
-    }
+export function readInitialThemeMode(): ThemeMode {
+  const storedMode = AppStorage.getText(THEME);
+  if (isThemeMode(storedMode)) {
+    return storedMode;
   }
-  return readDefaultTheme(config);
+  const defaultMode = readDefaultThemeMode();
+  if (storedMode) {
+    console.warn(`shared-lib-web: saved theme "${storedMode}" is not "light" or "dark"; using "${defaultMode}".`);
+    AppStorage.setData(THEME, defaultMode);
+  }
+  return defaultMode;
 }
-
-/** After config.loadThemes: a theme that is still unknown (not in the loaded list) falls back to the default. */
-export function leaveUnknownTheme(): void {
-  const config = uiConfigSignal.peek();
-  if (!config) {
+/** Switches to light or dark and saves it. Any other value is logged and ignored. */
+export function changeTheme(mode: ThemeMode | string): void {
+  if (!isThemeMode(mode)) {
+    console.warn(`shared-lib-web: changeTheme("${mode}") ignored; use "light" or "dark".`);
     return;
   }
-  const currentTheme = themeSignal.peek();
-  const isCurrentThemeKnown = isKnownTheme(config, currentTheme);
-  if (!isCurrentThemeKnown) {
-    themeSignal.value = readDefaultTheme(config);
+  themeModeSignal.value = mode;
+  AppStorage.setData(THEME, mode);
+}
+/** Light <-> dark. */
+export function toggleTheme(): void {
+  const isDark = themeModeSignal.peek() === "dark";
+  changeTheme(isDark ? "light" : "dark");
+}
+/** Applies the saved theme mode when it differs (another library copy or tab saved it; not saved again). */
+export function applySavedThemeMode(): void {
+  const storedMode = AppStorage.getText(THEME);
+  if (isThemeMode(storedMode) && storedMode !== themeModeSignal.peek()) {
+    themeModeSignal.value = storedMode;
   }
 }
-
-/** Custom themes can arrive after the start (fetched JSON): switch to the saved theme once it is known. */
-export function applySavedThemeWhenKnown(): void {
-  const config = uiConfigSignal.peek();
-  const storedTheme = AppStorage.getText(THEME);
-  if (!config || !storedTheme || storedTheme === themeSignal.peek()) {
-    return;
-  }
-  const isStoredThemeKnown = isKnownTheme(config, storedTheme);
-  if (isStoredThemeKnown) {
-    themeSignal.value = storedTheme;
-  }
-}
-
-/** Switches the theme. Themes not listed in the config are ignored. */
-export function changeTheme(theme: Theme): void {
-  const config = uiConfigSignal.value;
-  if (config) {
-    const isThemeKnown = isKnownTheme(config, theme);
-    if (!isThemeKnown) {
-      return;
-    }
-  }
-  themeSignal.value = theme;
-  AppStorage.setData(THEME, theme);
-}
-
-/** Themes grouped for the switchers: light ones and dark ones (config order kept). */
-export interface ThemeGroups {
-  lightThemes: Theme[];
-  darkThemes: Theme[];
-}
-
-/** The dark theme names: the dark custom themes + (config.darkThemes, else the DaisyUI dark themes). */
-export function readDarkThemeNames(): Theme[] {
-  const config = uiConfigSignal.value;
-  const customThemes = customThemesSignal.value;
-  return buildDarkThemeNames(config?.darkThemes, customThemes);
-}
-
-/** true when the theme has a dark background. */
-export function isDarkThemeName(theme: Theme): boolean {
-  const darkThemeNames = readDarkThemeNames();
-  return darkThemeNames.includes(theme);
-}
-
-/** Splits themes into light and dark ones: { lightThemes: [...], darkThemes: [...] }. */
-export function splitThemesByMode(themes: Theme[]): ThemeGroups {
-  const lightThemes: Theme[] = [];
-  const darkThemes: Theme[] = [];
-  for (const theme of themes) {
-    const isDark = isDarkThemeName(theme);
-    if (isDark) {
-      darkThemes.push(theme);
-    } else {
-      lightThemes.push(theme);
-    }
-  }
-  return { lightThemes: lightThemes, darkThemes: darkThemes };
-}
-
-/** Sets the saved (or default) theme without saving it again. */
-export function initializeTheme(config: UiConfig): void {
-  const initialTheme = readInitialTheme(config);
-  themeSignal.value = initialTheme;
+/** Sets the saved (or default) mode without saving it again. */
+export function initializeTheme(): void {
+  themeModeSignal.value = readInitialThemeMode();
 }

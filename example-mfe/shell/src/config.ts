@@ -40,7 +40,7 @@ export const navSignal = signal<MenuSource | null>(null);
 /** The texts per language ({ "en-US": {...} }): the library asks for codes, session.ts loads them. */
 export const localeSignal = signal<LocaleBundle | null>(null);
 
-/** The custom themes (sor /content-load?query=theme): null until loaded. */
+/** The theme JSON (sor /content-load?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
 export const themesSignal = signal<CustomThemesModule | null>(null);
 
 /** The company details (backend reply: appName, companyName, faviconUrl, logoUrl, logoDarkUrl): null until it arrives. */
@@ -55,8 +55,9 @@ export const shellConfig: UiConfig = {
   // The brand comes from the company details (sor /company-details), not from this config:
   // appName (label + tab title), logoUrl / logoDarkUrl, faviconUrl; companyName is the logo alt text.
   loadCompanyDetails: companySignal,
-  // Themes as a signal: the custom org themes (sor /content-load?query=theme, listed first) + all 35 DaisyUI themes.
-  loadThemes: themesSignal,
+  // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
+  // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
+  loadTheme: themesSignal,
   // Home with a token (logo link, the page of a bare "/"); without a token the auth MFE (/auth?page=login), see session.ts.
   homePath: '/dashboard',
   // The shell owns the header (settings dialog for language / theme, user menu) and the side menu.

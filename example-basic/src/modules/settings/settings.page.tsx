@@ -1,45 +1,39 @@
 // settings.page.tsx — view only. Basic example: one language and no branches, so no language or store section.
-import { ArticleLayout, ContentLayout, TypeButton, TypeIcon, type Theme } from "shared-lib-web";
+import { ArticleLayout, ContentLayout, TypeButton, TypeIcon, type Theme, type ThemeMode } from "shared-lib-web";
 import type { ReactElement } from "react";
 import { handleSettingsMenuClick, handleSettingsNavigationClick, handleSettingsThemeClick, useSettings } from "./settings.page.ts";
 
-/** One button per theme, with the theme's primary / secondary / accent colours. */
-function buildThemeButtons(themes: Theme[], activeTheme: Theme): ReactElement[] {
-  const buttons: ReactElement[] = [];
-  for (const themeName of themes) {
-    const isActive = themeName === activeTheme;
-    const button = (
-      <button
-        key={themeName}
-        type="button"
-        className={isActive ? "btn btn-sm btn-primary gap-2 capitalize" : "btn btn-sm btn-ghost gap-2 border border-base-300 capitalize"}
-        aria-pressed={isActive}
-        data-value={themeName}
-        onClick={handleSettingsThemeClick}
-      >
-        <span data-theme={themeName} className="flex gap-0.5 rounded bg-base-100 p-1" aria-hidden="true">
-          <span className="size-2 rounded-full bg-primary" />
-          <span className="size-2 rounded-full bg-secondary" />
-          <span className="size-2 rounded-full bg-accent" />
-        </span>
-        {themeName}
-      </button>
-    );
-    buttons.push(button);
-  }
-  return buttons;
+/** Light / Dark button, with the colours of its theme (company pair, else DaisyUI). */
+function buildThemeButton(mode: ThemeMode, label: string, previewTheme: Theme, activeMode: ThemeMode): ReactElement {
+  const isActive = mode === activeMode;
+  return (
+    <button
+      key={mode}
+      type="button"
+      className={isActive ? "btn btn-sm btn-primary gap-2" : "btn btn-sm btn-ghost gap-2 border border-base-300"}
+      aria-pressed={isActive}
+      data-value={mode}
+      onClick={handleSettingsThemeClick}
+    >
+      <span data-theme={previewTheme} className="flex gap-0.5 rounded bg-base-100 p-1" aria-hidden="true">
+        <span className="size-2 rounded-full bg-primary" />
+        <span className="size-2 rounded-full bg-secondary" />
+        <span className="size-2 rounded-full bg-accent" />
+      </span>
+      <TypeIcon name={mode === "dark" ? "Moon" : "Sun"} size={14} />
+      {label}
+    </button>
+  );
 }
-
 export function SettingsPage() {
   const {
     titleText,
     currentText,
     themeTitle,
-    lightThemesTitle,
-    darkThemesTitle,
-    theme,
-    lightThemes,
-    darkThemes,
+    lightText,
+    darkText,
+    themeMode,
+    themePair,
     navigationTitle,
     sidebarText,
     megaMenuText,
@@ -51,8 +45,8 @@ export function SettingsPage() {
     isMenuVisible,
   } = useSettings();
   const isSidebarMode = navigationMode === "sidebar";
-  const lightThemeButtons = buildThemeButtons(lightThemes, theme);
-  const darkThemeButtons = buildThemeButtons(darkThemes, theme);
+  const lightThemeButton = buildThemeButton("light", lightText, themePair.light, themeMode);
+  const darkThemeButton = buildThemeButton("dark", darkText, themePair.dark, themeMode);
 
   return (
     <>
@@ -112,21 +106,9 @@ export function SettingsPage() {
         </div>
         <div>
           <h3 className="mb-2 font-semibold">{themeTitle}</h3>
-          <div className="space-y-3">
-            <div>
-              <h4 className="mb-1 flex items-center gap-1 text-sm opacity-70">
-                <TypeIcon name="Sun" size={14} />
-                {lightThemesTitle}
-              </h4>
-              <div className="flex flex-wrap gap-2">{lightThemeButtons}</div>
-            </div>
-            <div>
-              <h4 className="mb-1 flex items-center gap-1 text-sm opacity-70">
-                <TypeIcon name="Moon" size={14} />
-                {darkThemesTitle}
-              </h4>
-              <div className="flex flex-wrap gap-2">{darkThemeButtons}</div>
-            </div>
+          <div className="flex flex-wrap gap-2">
+            {lightThemeButton}
+            {darkThemeButton}
           </div>
         </div>
       </ContentLayout>

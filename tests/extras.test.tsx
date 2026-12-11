@@ -129,9 +129,10 @@ async function testSettingsMenu(): Promise<void> {
   const settingsButton = screen.getByRole("button", { name: "Settings" });
   fireEvent.click(settingsButton);
   const dialog = screen.getByRole("dialog", { name: "Settings" });
-  const darkButton = within(dialog).getByRole("button", { name: "dark" });
+  const darkButton = within(dialog).getByRole("button", { name: "Dark" });
   fireEvent.click(darkButton);
   expect(themeSignal.value).toBe("dark");
+  expect(within(dialog).getByRole("button", { name: "Light" })).toBeTruthy();
   expect(within(dialog).getByRole("button", { name: "Mega menu" })).toBeTruthy();
   expect(within(dialog).getByRole("button", { name: "Aside layout" }).getAttribute("aria-pressed")).toBe("true");
   fireEvent.keyDown(dialog, { key: "Escape" });

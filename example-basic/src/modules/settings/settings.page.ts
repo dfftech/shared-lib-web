@@ -9,9 +9,11 @@ import {
   navigationSignal,
   readDataValue,
   setMenuVisible,
+  themePairSignal,
   useUi,
   type NavigationMode,
-  type Theme,
+  type ThemeMode,
+  type ThemePairNames,
 } from "shared-lib-web";
 import type { MouseEvent } from "react";
 
@@ -19,11 +21,12 @@ export interface SettingsModel {
   titleText: string;
   currentText: string;
   themeTitle: string;
-  lightThemesTitle: string;
-  darkThemesTitle: string;
-  theme: Theme;
-  lightThemes: Theme[];
-  darkThemes: Theme[];
+  lightText: string;
+  darkText: string;
+  /** "light" or "dark" (what the user picked). */
+  themeMode: ThemeMode;
+  /** data-theme names of the light / dark theme (company pair, else DaisyUI), for the colour previews. */
+  themePair: ThemePairNames;
   navigationTitle: string;
   sidebarText: string;
   megaMenuText: string;
@@ -36,11 +39,11 @@ export interface SettingsModel {
   isMenuVisible: boolean;
 }
 
-/** Theme buttons carry the theme name in data-value. */
+/** Theme buttons carry "light" or "dark" in data-value. */
 export function handleSettingsThemeClick(event: MouseEvent<HTMLButtonElement>): void {
-  const themeName = readDataValue(event);
-  if (themeName) {
-    changeTheme(themeName);
+  const mode = readDataValue(event);
+  if (mode) {
+    changeTheme(mode);
   }
 }
 
@@ -57,17 +60,16 @@ export function handleSettingsMenuClick(event: MouseEvent<HTMLButtonElement>): v
 }
 
 export function useSettings(): SettingsModel {
-  const { t, locale, theme, direction, lightThemes, darkThemes } = useUi();
+  const { t, locale, theme, direction, themeMode } = useUi();
   const currentParams = { locale: locale, theme: theme, direction: direction };
   return {
     titleText: t("settings.title"),
     currentText: t("settings.current", currentParams),
     themeTitle: t("settings.theme"),
-    lightThemesTitle: t("ui.lightThemes"),
-    darkThemesTitle: t("ui.darkThemes"),
-    theme: theme,
-    lightThemes: lightThemes,
-    darkThemes: darkThemes,
+    lightText: t("ui.light"),
+    darkText: t("ui.dark"),
+    themeMode: themeMode,
+    themePair: themePairSignal.value,
     navigationTitle: t("settings.navigation"),
     sidebarText: t("settings.sidebar"),
     megaMenuText: t("settings.megamenu"),

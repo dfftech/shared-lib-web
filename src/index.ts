@@ -34,6 +34,7 @@ export type {
   LocaleBundle,
   ThemesLoader,
   Theme,
+  ThemeMode,
   PageMode,
   ToastPosition,
   UiConfig,
@@ -110,8 +111,11 @@ export {
   queryParamsSignal,
   progressSignal,
   themeSignal,
+  themeModeSignal,
+  themePairSignal,
+  DAISYUI_THEME_PAIR,
+  type ThemePairNames,
   appTypeSignal,
-  customThemesSignal,
   companyDetailsSignal,
   toastsSignal,
   translationSignal,
@@ -175,25 +179,36 @@ export {
 } from "./i18n/locale-groups.ts";
 export { DEFAULT_UI_MESSAGES } from "./i18n/default-messages.ts";
 export {
+  applySavedThemeMode,
   changeTheme,
-  isDarkThemeName,
-  readDarkThemeNames,
-  readThemeNames,
-  splitThemesByMode,
-  type ThemeGroups,
+  isThemeMode,
+  readDefaultThemeMode,
+  readInitialThemeMode,
+  THEME_MODES,
+  toggleTheme,
 } from "./theme/theme-service.ts";
-export { DAISYUI_THEMES, DEFAULT_DARK_THEMES } from "./theme/dark-themes.ts";
 export {
+  applyThemePair,
   buildCustomThemeCss,
+  customThemesSignal,
+  findThemePair,
+  followConfigTheme,
+  isThemeListReadySignal,
   isValidCustomTheme,
-  followConfigThemes,
-  loadConfigThemes,
-  mergeCustomThemes,
+  loadConfigTheme,
   setCustomThemes,
   toCustomThemeList,
   unwrapThemesModule,
+  type ThemePair,
 } from "./theme/custom-themes.ts";
-export { isCompanyPending, readAppNameLabel, readCompanyDetails, setCompanyDetails } from "./state/company-service.ts";
+export {
+  DEFAULT_COMPANY_THEME,
+  isCompanyPending,
+  readAppNameLabel,
+  readCompanyDetails,
+  readCompanyThemeName,
+  setCompanyDetails,
+} from "./state/company-service.ts";
 export { readLogoUrl } from "./theme/logo.ts";
 export { readContent } from "./utils/content-util.ts";
 export { readErrorMessage } from "./utils/error-util.ts";

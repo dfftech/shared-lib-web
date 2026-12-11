@@ -10,19 +10,20 @@ import type { MenuOptions } from "./app-types.ts";
 /** Text direction. "ltr" = left to right, "rtl" = right to left. Same type as dff-util. */
 export type Direction = LangDirType;
 
-/** A DaisyUI theme name, for example "light", "dark", "corporate", "dracula". */
+/** A data-theme name: "light" / "dark" (DaisyUI) or the custom pair, for example "org-light" / "org-dark". */
 export type Theme = string;
-
+/** What the user picks (settings, ThemeSwitcher) and what is saved as THEME: the light or the dark theme. */
+export type ThemeMode = "light" | "dark";
 /**
- * A custom DaisyUI theme as plain data, so it can live in a JSON file or come from an API:
+ * One theme of the theme JSON (config.loadTheme):
  *   { "name": "org-light", "isDark": false, "variables": { "color-primary": "oklch(55.8% 0.154 249.1)" } }
- * The library turns it into [data-theme="org-light"] { color-scheme: light; --color-primary: ...; }.
- * Several themes are an object keyed by theme name (see CustomThemeMap).
+ * The JSON holds a light and a dark theme per company theme; isDark tells them apart, so both may even share one
+ * name ("org"). The library writes them as [data-theme="org-light"] and [data-theme="org-dark"].
  */
 export interface CustomTheme {
-  /** data-theme name: lowercase letters, digits and "-", for example "org-light". */
+  /** The company theme name ("org"), or with a suffix ("org-light" / "org-dark"): lowercase letters, digits and "-". */
   name: Theme;
-  /** true for a dark theme (color-scheme: dark, dark logo, dark markdown editor). Default false. */
+  /** true for the dark theme of the pair (color-scheme: dark, dark logo, dark markdown editor). Default false. */
   isDark?: boolean;
   /**
    * DaisyUI theme variables, with or without "--" (the same names as in a DaisyUI theme):
@@ -32,33 +33,22 @@ export interface CustomTheme {
    */
   variables: Record<string, string>;
 }
-
 /** Texts per language code for a loadLocale signal: { "en-US": {...}, "fr-FR": {...} }; null = no texts. */
 export type LocaleBundle = Record<string, LocaleMessages | null>;
 
 /** One entry of a CustomThemeMap: "name" may be left out (the key is the name). */
 export type CustomThemeEntry = Omit<CustomTheme, "name"> & { name?: Theme };
-
-/**
- * The custom themes as an object keyed by theme name (the JSON format of a themes file / API reply):
- *   { "org-dark": { "isDark": true, "name": "org-dark", "variables": { ... } },
- *     "org-light": { "isDark": false, "name": "org-light", "variables": { ... } } }
- */
+/** The themes as an object keyed by theme name: { "org-dark": {...}, "org-light": {...} }. */
 export type CustomThemeMap = Record<Theme, CustomThemeEntry>;
-
-/** Custom themes: the object keyed by theme name (CustomThemeMap), or a plain list. */
-export type CustomThemes = CustomThemeMap | CustomTheme[];
-
-/** What a themes loader may return: the themes (object or list), or a JSON module with a default export. */
+/** The theme JSON: a list [{ name, isDark, variables }, ...] (or an object keyed by theme name). */
+export type CustomThemes = CustomTheme[] | CustomThemeMap;
+/** What a theme loader may return: the themes, or a JSON module with a default export. */
 export type CustomThemesModule = CustomThemes | { default: CustomThemes };
-
 /**
- * Loads the custom themes lazily (like loadLocale), from a JSON file or an API:
- *   function loadThemes(): Promise<CustomThemesModule> { return import("./theme/org-themes.json"); }
- *   async function loadThemes(): Promise<CustomThemesModule> { const reply = await fetch("/themes.json"); return reply.json(); }
+ * Loads the theme JSON of the company theme (for example sor /content-load?query=theme.org):
+ *   async function loadTheme(): Promise<CustomThemesModule> { const reply = await AppHttp.GetShared(url, { query: "theme.org" }); return readContent(reply, "theme.org"); }
  */
 export type ThemesLoader = () => Promise<CustomThemesModule>;
-
 /**
  * Company / brand details from the backend (config.loadCompanyDetails or setCompanyDetails):
  *   { "appName": "YourAppName", "companyName": "YourBrandName",
@@ -77,6 +67,13 @@ export interface CompanyDetails {
   logoUrl?: string;
   /** Logo image URL on dark themes. Default: logoUrl. Wins over config.logoDarkUrl. */
   logoDarkUrl?: string;
+  /**
+   * Company theme name ("org"): its light and dark theme are taken from the theme JSON (config.loadTheme) by isDark.
+   * Not set: tenant, else "default" (readCompanyThemeName). Not found in the JSON: the DaisyUI "light" and "dark".
+   */
+  theme?: string;
+  /** Tenant name: the theme name when "theme" is not set. */
+  tenant?: string;
 }
 
 /** What a company details reply may be: the details, or { data: details }; null = not here yet. */
@@ -331,32 +328,11 @@ export interface UiConfig {
    */
   defaultLanguage?: string;
   /**
-   * DaisyUI themes offered in the theme switcher. Optional, default: all 35 DaisyUI themes
-   * (enable them in your CSS: @plugin "daisyui" { themes: all; }). The customThemes are always listed first.
+   * The theme JSON (light + dark theme of the company theme, see CompanyDetails.theme), like loadLocale: a function
+   * called once when the provider mounts, or a SIGNAL with the themes (null = not here yet; a new value replaces them).
+   * An error, or a company theme without both a light and a dark entry, is logged and the DaisyUI light / dark are used.
    */
-  themes?: Theme[];
-  /**
-   * Your own themes as data (for example imported from a JSON file), an object keyed by theme name
-   * ({ "org-light": {...}, "org-dark": {...} }) or a list; no CSS file needed. Themes that arrive later
-   * (fetched JSON) go through setCustomThemes(json).
-   */
-  customThemes?: CustomThemes;
-  /**
-   * Custom themes loaded when the provider mounts (JSON file or API), like loadLocale — or a SIGNAL with the themes
-   * (null = not here yet; every new value replaces them). They are added to customThemes (same name: the loaded one
-   * wins). A saved custom theme stays on screen while they load.
-   */
-  loadThemes?: ThemesLoader | ValueSignal<CustomThemesModule | null>;
-  /**
-   * Theme used on the first visit (nothing saved yet). Optional: without it the browser preference decides,
-   * "dark" when it prefers a dark colour scheme, otherwise "light".
-   */
-  defaultTheme?: Theme;
-  /**
-   * Which of the themes are dark (used for dark logos and the markdown editor). Default: the DaisyUI dark themes.
-   * Custom themes with isDark: true are always added.
-   */
-  darkThemes?: Theme[];
+  loadTheme?: ThemesLoader | ValueSignal<CustomThemesModule | null>;
   /**
    * Static navigation items. Optional when the menu comes from the backend:
    * pass it with config.loadMenuNavigation or setMenu(menuResponse).

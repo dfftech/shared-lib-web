@@ -1,10 +1,10 @@
 // app-init.service.ts
 // Fills the signals of app-init-signals.ts:
-//   texts and themes  -> localeSignal (the languages the library asks for: sor /content-load?query=locales.<code>), themesSignal (sor /content-load?query=theme)
+//   texts and themes  -> localeSignal (the languages the library asks for: sor /content-load?query=locales.<code>), themesSignal (sor /content-load?query=theme.<company theme>, after the company details)
 //   on start  -> supportLangSignal (sor /load/LANG?active=true), companySignal (sor /company-details)
 //   signed in (or restored after a refresh) -> navSignal (util /authorization/<persona>?roles=<roles>); signed out -> null
 import { effect } from "@preact/signals-react";
-import { AppHttp, authUserSignal, readContent, fillLocaleBundle, isAuthenticatedSignal, readJwtToken, type CompanySource, type CustomThemesModule, type LangSource, type LocaleModule, type MenuSource } from "shared-lib-web";
+import { AppHttp, DEFAULT_COMPANY_THEME, authUserSignal, readCompanyDetails, readCompanyThemeName, readContent, fillLocaleBundle, isAuthenticatedSignal, readJwtToken, type CompanySource, type CustomThemesModule, type LangSource, type LocaleModule, type MenuSource } from "shared-lib-web";
 import { MsUrl } from "../config.ts";
 import { supportLangSignal, navSignal, localeSignal, themesSignal, companySignal } from "./app-init-signals.ts";
 
@@ -16,19 +16,31 @@ async function loadTexts(languageCode: string): Promise<LocaleModule> {
   return messages as LocaleModule;
 }
 
-/** true once the themes were requested (one request, also with StrictMode). */
+/** true once the theme JSON was requested (one request, also with StrictMode). */
 let isThemeRequested = false;
-
-/** GET the custom org themes (sor /content-load?query=theme: an object keyed by theme name) into themesSignal. */
-async function loadThemeFile(): Promise<void> {
+/** The theme name of a company details reply ({...} or { data: {...} }): theme, else tenant, else "default". */
+function readThemeName(reply: unknown): string {
+  const details = readCompanyDetails(reply);
+  return readCompanyThemeName(details);
+}
+/**
+ * GET the theme JSON of the company theme (sor /content-load?query=theme.<themeName>): its light + dark theme, isDark
+ * tells them apart. An error or no content: [] (the library logs it and uses DaisyUI light / dark).
+ */
+async function loadThemeFile(themeName: string): Promise<void> {
   if (isThemeRequested) {
     return;
   }
   isThemeRequested = true;
+  if (!themeName) {
+    themesSignal.value = [];
+    return;
+  }
+  const query = `theme.${themeName}`;
   try {
-    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: "theme" });
-    const themes = readContent(reply, "theme");
-    themesSignal.value = themes as CustomThemesModule;
+    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: query });
+    const themes = readContent(reply, query) as CustomThemesModule | null;
+    themesSignal.value = themes ?? [];
   } catch {
     themesSignal.value = [];
   }
@@ -46,8 +58,7 @@ let loadedToken: string | undefined = undefined;
 
 /** true once the company details were requested (one request, also with StrictMode). */
 let isCompanyRequested = false;
-
-/** GET the company details once (app name, company name, favicon, logos). On an error: {} (the app key is shown). */
+/** GET the company details once (sor /company-details), then the theme JSON of its theme. On an error: {} and DaisyUI. */
 async function loadCompany(): Promise<void> {
   if (isCompanyRequested) {
     return;
@@ -56,8 +67,11 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MsUrl.sor}/company-details`);
     companySignal.value = reply as CompanySource;
+    const themeName = readThemeName(reply);
+    await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
+    await loadThemeFile(DEFAULT_COMPANY_THEME);
   }
 }
 
@@ -115,8 +129,8 @@ function followSession(): void {
 /** For useEffect in root.tsx (after the provider saved the config, which AppHttp reads). Returns the cleanup. */
 export function startAppInit(): () => void {
   void loadLanguages();
+  // The theme JSON is loaded after the company details (it needs their "theme").
   void loadCompany();
-  void loadThemeFile();
   const stopTexts = fillLocaleBundle(localeSignal, loadTexts);
   const stopSession = effect(followSession);
   return stopAll.bind(null, [stopTexts, stopSession]);

@@ -1,6 +1,6 @@
 // session.ts — sign in / out and the data of the config signals (config.ts):
 //   localeSignal the texts of the languages the library asks for (sor /content-load?query=locales.<code>: shell + MFE groups)
-//   themesSignal the custom org themes (sor /content-load?query=theme), loaded once on start
+//   themesSignal the theme JSON: light + dark of the company theme (sor /content-load?query=theme.<company theme>), loaded once on start
 //   supportLangSignal  the languages, loaded once on start
 //   companySignal the company details (app name, company name, favicon, logo), loaded once on start
 //   navSignal   the menu, loaded when a user is signed in (also after a refresh), null again on sign out
@@ -9,12 +9,15 @@
 import { effect } from "@preact/signals-react";
 import {
   AppHttp,
+  DEFAULT_COMPANY_THEME,
   authUserSignal,
   currentPageSignal,
   endSession,
   fillLocaleBundle,
   isAuthenticatedSignal,
   openPage,
+  readCompanyDetails,
+  readCompanyThemeName,
   readContent,
   readJwtToken,
   type CompanySource,
@@ -34,19 +37,31 @@ async function loadTexts(languageCode: string): Promise<LocaleModule> {
   return messages as LocaleModule;
 }
 
-/** true once the themes were requested (one request, also with StrictMode). */
+/** true once the theme JSON was requested (one request, also with StrictMode). */
 let isThemeRequested = false;
-
-/** GET the custom org themes (sor /content-load?query=theme: an object keyed by theme name) into themesSignal. */
-async function loadThemeFile(): Promise<void> {
+/** The theme name of a company details reply ({...} or { data: {...} }): theme, else tenant, else "default". */
+function readThemeName(reply: unknown): string {
+  const details = readCompanyDetails(reply);
+  return readCompanyThemeName(details);
+}
+/**
+ * GET the theme JSON of the company theme (sor /content-load?query=theme.<themeName>): its light + dark theme, isDark
+ * tells them apart. An error or no content: [] (the library logs it and uses DaisyUI light / dark).
+ */
+async function loadThemeFile(themeName: string): Promise<void> {
   if (isThemeRequested) {
     return;
   }
   isThemeRequested = true;
+  if (!themeName) {
+    themesSignal.value = [];
+    return;
+  }
+  const query = `theme.${themeName}`;
   try {
-    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: "theme" });
-    const themes = readContent(reply, "theme");
-    themesSignal.value = themes as CustomThemesModule;
+    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: query });
+    const themes = readContent(reply, query) as CustomThemesModule | null;
+    themesSignal.value = themes ?? [];
   } catch {
     themesSignal.value = [];
   }
@@ -64,8 +79,7 @@ let loadedToken: string | undefined = undefined;
 
 /** true once the company details were requested (one request, also with StrictMode). */
 let isCompanyRequested = false;
-
-/** GET the company details once (app name, company name, favicon, logos). On an error: {} (the app key is shown). */
+/** GET the company details once (sor /company-details), then the theme JSON of its theme. On an error: {} and DaisyUI. */
 async function loadCompany(): Promise<void> {
   if (isCompanyRequested) {
     return;
@@ -74,8 +88,11 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MsUrl.sor}/company-details`);
     companySignal.value = reply as CompanySource;
+    const themeName = readThemeName(reply);
+    await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
+    await loadThemeFile(DEFAULT_COMPANY_THEME);
   }
 }
 
@@ -203,8 +220,8 @@ function followSignedInHome(): void {
 /** For useEffect in shell.tsx: texts, themes and languages now, the menu with every sign in / out. Returns the cleanup. */
 export function startAppInit(): () => void {
   void loadLanguages();
+  // The theme JSON is loaded after the company details (it needs their "theme").
   void loadCompany();
-  void loadThemeFile();
   const stopTexts = fillLocaleBundle(localeSignal, loadTexts);
   const stopSession = effect(followSession);
   const stopAddress = effect(followSignInAddress);

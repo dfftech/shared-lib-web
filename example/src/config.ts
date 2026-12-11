@@ -47,8 +47,9 @@ export const config: UiConfig = {
   // No defaultLanguage: the first visit uses the browser / system language (when listed), else en-US.
   // The texts as a signal: { "en-US": {...}, ... }; the library asks for languages, the app loads them.
   loadLocale: localeSignal,
-  // Themes as a signal: the custom org themes (sor /content-load?query=theme, listed first) + all 35 DaisyUI themes.
-  loadThemes: themesSignal,
+  // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
+  // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
+  loadTheme: themesSignal,
   homePath: "/",
   layout: { menuMode: "sidebar", isSidebarCollapsible: true, headerSettings: "menu", showLayoutChoice: false, toastPosition: "top-end" },
   // AppHttp: every request gets Authorization, x-session-id and x-branch-id. Use the URLs from MsUrl above.

@@ -2,7 +2,7 @@
 // All global UI state of the shell, kept in @preact/signals-react signals.
 //
 //   localeSignal       current language code       ("en")
-//   themeSignal        current DaisyUI theme       ("light")
+//   themeModeSignal    light or dark               ("light"); themeSignal = its data-theme ("org-light" / "light")
 //   directionSignal    "ltr" or "rtl" (computed from localeSignal and the config)
 //   translationSignal  loaded messages of the current language
 //
@@ -17,17 +17,16 @@ import { resolveDirection } from "../i18n/direction.ts";
 import type {
   AppType,
   CompanyDetails,
-  CustomTheme,
   Direction,
   LanguageOption,
   LocaleMessages,
   NavItem,
   NavigationMode,
   Theme,
+  ThemeMode,
   UiConfig,
 } from "../interfaces/ui-config.ts";
 import type { ToastItem } from "../interfaces/toast.ts";
-import { buildDarkThemeNames } from "../theme/dark-themes.ts";
 
 /** The config given to <SharedWebUiProvider>. null until the provider renders. */
 export const uiConfigSignal = signal<UiConfig | null>(null);
@@ -38,11 +37,24 @@ export const appTypeSignal = signal<AppType>("spa");
 /** Current language code. */
 export const localeSignal = signal<string>(ConstValue.EMPTY);
 
-/** Current DaisyUI theme. */
-export const themeSignal = signal<Theme>(ConstValue.LIGHT);
-
-/** The custom themes (config.customThemes or setCustomThemes), listed first in the theme switcher. */
-export const customThemesSignal = signal<CustomTheme[]>([]);
+/** Light or dark, picked by the user (saved as THEME). Change it with changeTheme("dark"). */
+export const themeModeSignal = signal<ThemeMode>("light");
+/** The data-theme names of the light and the dark theme: the company pair ("org-light" / "org-dark") or DaisyUI. */
+export interface ThemePairNames {
+  light: Theme;
+  dark: Theme;
+}
+/** The DaisyUI themes, used when there is no company theme. */
+export const DAISYUI_THEME_PAIR: ThemePairNames = { light: "light", dark: "dark" };
+/** The active light / dark data-theme names (set from the company theme + config.loadTheme). */
+export const themePairSignal = signal<ThemePairNames>(DAISYUI_THEME_PAIR);
+function readTheme(): Theme {
+  const pair = themePairSignal.value;
+  const mode = themeModeSignal.value;
+  return mode === "dark" ? pair.dark : pair.light;
+}
+/** The data-theme on <html>: the light or dark name of the active pair ("org-dark", or "dark"). */
+export const themeSignal = computed(readTheme);
 
 /** The company details (config.loadCompanyDetails or setCompanyDetails); null = not here yet (config values are used). */
 export const companyDetailsSignal = signal<CompanyDetails | null>(null);
@@ -203,12 +215,7 @@ export const isRailEverywhereSignal = computed(readIsRailEverywhere);
 export const directionSignal = computed(readDirection);
 
 function readIsDarkTheme(): boolean {
-  const config = uiConfigSignal.value;
-  const theme = themeSignal.value;
-  const customThemes = customThemesSignal.value;
-  const darkThemes = buildDarkThemeNames(config?.darkThemes, customThemes);
-  const isDark = darkThemes.includes(theme);
-  return isDark;
+  return themeModeSignal.value === "dark";
 }
 
 /** true when the current theme is a dark theme. */
