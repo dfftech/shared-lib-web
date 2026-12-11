@@ -244,6 +244,7 @@ export {
 
 // ---- HTTP ----
 export { readCookie, readJwtToken } from "./utils/token-reader.ts";
+export { AUTH_JWT_TOKEN_ENV, buildUserFromPayload, exchangeEnvToken, resetEnvTokenExchange } from "./utils/env-token.ts";
 export {
   API_BASE_URL_ENV,
   AppHttp,
@@ -254,6 +255,7 @@ export {
   uploadToSignedUrl,
   clearSharedGetCache,
   jwtRegenerateCall,
+  requestRegeneratedToken,
   readRegenerateUrl,
   ensureFreshToken,
   readSignoutUrl,

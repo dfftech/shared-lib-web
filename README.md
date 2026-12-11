@@ -441,6 +441,7 @@ An invalid token with an empty `regenerateUrl` throws an error at the time of th
 ```ts
 await ensureFreshToken();                    // what every AppHttp request does first
 const token = await jwtRegenerateCall();     // the regenerate call itself (throws when no token)
+const newToken = await requestRegeneratedToken(otherToken);  // sends otherToken, saves nothing (window.env token)
 readRegenerateUrl(); readJwtToken();
 ```
 
@@ -473,15 +474,20 @@ Keys: `TOKEN`, `AUTH_USER`, `SESSION_INFO`, `SCREEN_ACCESS`, `SCREEN_ACTION`, `N
 `REGEN_EXPIRES_AT`, `ACTIVE_SESSION_ID`, `SESSION_EVENT`, `PREFERENCE_EVENT`, `StorageKeys`, `LOCAL_STORAGE_KEYS`.
 
 ### Token from `window.env`
-When the config is registered at load time, `AppStorage.seedTokenFromEnv()` runs. If sessionStorage has no
-`<APPNAMEKEY>-TOKEN` and `window.env.REACT_APP_<APPNAMEKEY>_AUTH_JWT_TOKEN` has a value, it saves:
-- `TOKEN`: the env value.
-- `SESSION_INFO`: the decoded JWT payload (`JwtDecode` from `dff-util`, no signature check).
-- `AUTH_USER`: `id` (from `id`, `userId` or `sub`), `email`, `name`, `mobile`, `pic`, `persona`, `roles` from the payload.
+`window.env.REACT_APP_<APPNAMEKEY>_AUTH_JWT_TOKEN` is **not** saved in sessionStorage. When the config is registered at
+load time, `exchangeEnvToken()` sends it once to `config.http.regenerateUrl` (`Authorization: Bearer <env token>`) and
+starts the session with the regenerated token from the reply (`{ token }` or `{ data: { token } }`):
+- `startSession(newToken, user)`: signed in (`isAuthenticatedSignal`); the token itself stays in the cookie, it is not
+  written to sessionStorage.
+- `SESSION_INFO`: the decoded new token (`JwtDecode` from `dff-util`, no signature check).
+- `AUTH_USER`: `id` (from `id`, `userId` or `sub`), `email`, `name`, `mobile`, `pic`, `persona`, `roles`.
 
-An existing `TOKEN` is never replaced. Errors (for example an invalid token) are logged and the app keeps loading.
+It runs only when no session is saved yet (no `AUTH_USER` / `SESSION_INFO`, so not again after a refresh), once per page
+for the shell and every MFE. Requests started meanwhile wait for it. A failed regenerate, a reply without a token or an
+empty `regenerateUrl` is logged (`console.error`) and the app goes on signed out.
 ```js
 window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
+// config.ts: http: { regenerateUrl: `${MsUrl.utils}/jwt-regenerate` }
 ```
 ## Provider and hooks
 | Export | Use |

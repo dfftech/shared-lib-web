@@ -4,12 +4,25 @@
 //   readJwtToken();            // "" when not signed in
 //   readCookie("auth_token");  // a cookie value, "" when missing
 //
-// readJwtToken: nothing is read unless AUTH_USER or SESSION_INFO is saved (startSession, seedTokenFromEnv).
+// readJwtToken: nothing is read unless AUTH_USER or SESSION_INFO is saved (startSession, exchangeEnvToken).
 // Then the cookie (config.http.tokenCookie, or "<APPNAMEKEY>-TOKEN" / "TOKEN") wins over the sessionStorage TOKEN.
 import type { UiConfig } from "../interfaces/ui-config.ts";
 import { readAppConfig } from "./app-config.ts";
 import { AppStorage, readPrefixedKey } from "./app-storage.ts";
 import { AUTH_USER, SESSION_INFO, TOKEN } from "./storage-keys.ts";
+/** Page-wide key (Symbol.for) of the running window.env token exchange: one for the shell and every MFE copy. */
+const ENV_TOKEN_EXCHANGE_KEY = Symbol.for("shared-lib-web:env-token-exchange");
+type ExchangeHolder = Record<symbol, Promise<void> | undefined>;
+/** The window.env token exchange of this page (running or done), or undefined when none was started. */
+export function readEnvTokenExchange(): Promise<void> | undefined {
+  const holder = globalThis as unknown as ExchangeHolder;
+  return holder[ENV_TOKEN_EXCHANGE_KEY];
+}
+/** Remembers the exchange for the whole page (undefined forgets it, for example in tests). */
+export function writeEnvTokenExchange(exchange: Promise<void> | undefined): void {
+  const holder = globalThis as unknown as ExchangeHolder;
+  holder[ENV_TOKEN_EXCHANGE_KEY] = exchange;
+}
 /** Removes a "Bearer " prefix and spaces; "" for an empty, "null" or "undefined" value. */
 function toPlainToken(value: string): string {
   const withoutBearer = value.replace(/^Bearer\s+/i, "");
@@ -50,7 +63,7 @@ function readTokenCookieNames(config: UiConfig | null, tokenKey: string): string
   return [prefixedKey, tokenKey];
 }
 /** true when AppStorage has a signed-in user (AUTH_USER) or session info (SESSION_INFO); "null" counts as missing. */
-function hasStoredSession(): boolean {
+export function hasStoredSession(): boolean {
   const sessionKeys = [AUTH_USER, SESSION_INFO];
   for (const sessionKey of sessionKeys) {
     const storedText = AppStorage.getText(sessionKey);
@@ -63,7 +76,7 @@ function hasStoredSession(): boolean {
 }
 /**
  * JWT for the Authorization header. "" when missing.
- * No AUTH_USER and no SESSION_INFO saved (startSession, seedTokenFromEnv): "" (not signed in, nothing is read).
+ * No AUTH_USER and no SESSION_INFO saved (startSession, exchangeEnvToken): "" (not signed in, nothing is read).
  * Otherwise:
  * 1. A cookie: config.http.tokenCookie, or "<APPNAMEKEY>-TOKEN" / "TOKEN". An HttpOnly cookie can not be read
  *    here; the browser still sends it with every request (credentials "include").

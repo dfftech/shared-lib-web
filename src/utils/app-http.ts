@@ -78,7 +78,7 @@ import { AppStorage } from "./app-storage.ts";
 import { setLeaveGuard } from "./leave-guard.ts";
 import { readSessionId } from "./session-id.ts";
 import { BRANCH_ID } from "./storage-keys.ts";
-import { readJwtToken } from "./token-reader.ts";
+import { readEnvTokenExchange, readJwtToken } from "./token-reader.ts";
 
 export type HttpParams = Record<string, string | number | boolean | null | undefined>;
 export type HttpHeaders = Record<string, string>;
@@ -179,21 +179,31 @@ export function readRegenerateUrl(): string {
 }
 
 /**
- * GET http.regenerateUrl. Returns the new token from { token } or { data: { token } }.
+ * GET http.regenerateUrl and return the new token from { token } or { data: { token } } (nothing is saved).
+ * sendToken: the token to send as Authorization (default: the current one, readJwtToken).
  * Throws when regenerateUrl is empty or the reply has no token.
  */
-export async function jwtRegenerateCall(): Promise<string> {
+export async function requestRegeneratedToken(sendToken?: string): Promise<string> {
   const regenerateUrl = readRegenerateUrl();
   if (regenerateUrl.length === 0) {
     throw new Error(REGENERATE_URL_MISSING);
   }
   const fullUrl = AppHttp.FullUrl(regenerateUrl);
   const headers = AppHttp.Headers();
+  if (sendToken) {
+    const plainToken = sendToken.replace(/^Bearer\s+/i, "");
+    headers.Authorization = `Bearer ${plainToken}`;
+  }
   const reply = (await Http.Get(fullUrl, {}, headers)) as { token?: string; data?: { token?: string } } | undefined;
   const token = reply?.token ?? reply?.data?.token;
   if (!token) {
     throw new Error("jwt-regenerate: no token");
   }
+  return token;
+}
+/** GET http.regenerateUrl with the current token and save the new one (refreshSessionToken). */
+export async function jwtRegenerateCall(): Promise<string> {
+  const token = await requestRegeneratedToken();
   refreshSessionToken(token);
   return token;
 }
@@ -226,6 +236,11 @@ function regenerateOnce(regenerateUrl: string): Promise<unknown> {
  * an empty config.http.regenerateUrl throws only then (at the time of the call).
  */
 export async function ensureFreshToken(): Promise<void> {
+  // A window.env token is still being exchanged (exchangeEnvToken): wait, so the request gets the new token.
+  const envTokenExchange = readEnvTokenExchange();
+  if (envTokenExchange) {
+    await envTokenExchange;
+  }
   const token = readJwtToken();
   if (token.length === 0 || JwtValid(token)) {
     return;

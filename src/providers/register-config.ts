@@ -11,6 +11,7 @@ import { initializeNavigation } from "../state/navigation-service.ts";
 import { languagesSignal, uiConfigSignal } from "../state/signals.ts";
 import { setAppConfig } from "../utils/app-config.ts";
 import { AppStorage } from "../utils/app-storage.ts";
+import { exchangeEnvToken } from "../utils/env-token.ts";
 
 /** Saves the config. Does nothing when the same config object is already saved. */
 export function registerUiConfig(config: UiConfig): void {
@@ -26,6 +27,7 @@ export function registerUiConfig(config: UiConfig): void {
   forgetAppliedMenu();
   forgetAppliedBranches();
   AppStorage.cleanLocalStorage();
-  AppStorage.seedTokenFromEnv();
   restoreSession();
+  // window.env AUTH_JWT_TOKEN: sent to regenerateUrl, the new token starts the session (no-op without it).
+  void exchangeEnvToken();
 }
