@@ -266,16 +266,25 @@ export const config: UiConfig = {
 ### Theme (light / dark)
 The user picks **Light** or **Dark** (settings dialog, `ThemeSwitcher` toggle, `changeTheme("dark")`); it is saved as
 `<APPNAMEKEY>-THEME` = `"light"` / `"dark"`. First visit: the browser preference.
-Which light / dark theme is shown comes from the company details `theme` (for example `"org"`) and the theme JSON of
-`config.loadTheme` (a function or a signal; the examples GET `sor /content-load?query=theme.<theme>` after the company details):
+Which light / dark theme is shown comes from the company theme name and the theme JSON of `config.loadTheme`
+(a function or a signal; the examples GET `sor /content-load?query=theme.<name>` after the company details).
+The name is `readCompanyThemeName(details)`: the company details `theme` (for example `"org"`), else `tenant`, else
+`DEFAULT_COMPANY_THEME` (`"default"`):
+```ts
+// after GET sor/company-details (on an error: loadThemeFile(DEFAULT_COMPANY_THEME))
+const themeName = readCompanyThemeName(readCompanyDetails(companyReply));  // "org" | tenant | "default"
+const themeReply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: `theme.${themeName}` });
+themesSignal.value = readContent(themeReply, `theme.${themeName}`) ?? [];   // config.loadTheme: themesSignal
+```
 ```json
 [{ "name": "org-dark",  "isDark": true,  "variables": { "color-base-100": "oklch(13% 0.028 261.692)", "...": "..." } },
  { "name": "org-light", "isDark": false, "variables": { "color-base-100": "oklch(100% 0 0)", "...": "..." } }]
 ```
 - The entries named `org` or `org-<anything>` belong to `"org"`; `isDark` picks the dark one, the other is light (both
   may be named `org`). They are written as `[data-theme="org-light"]` / `[data-theme="org-dark"]`.
-- No company theme: DaisyUI `light` / `dark`. A loader error, a missing light or dark entry, or an invalid name is
-  logged (`console.error`) and DaisyUI `light` / `dark` are used. A saved value that is not light / dark (an old
+- No company details yet, or neither `theme` nor `tenant` and an empty theme JSON: DaisyUI `light` / `dark` (no log).
+  A loader error, a missing light or dark entry, or an invalid name is logged (`console.error`) and DaisyUI
+  `light` / `dark` are used. A saved value that is not light / dark (an old
   theme name) is logged and reset.
 - `config.themes`, `customThemes`, `loadThemes`, `defaultTheme` and `darkThemes` were removed.
 ## App types
@@ -484,7 +493,7 @@ window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
 | Menu / navigation | `setMenu`, `setMenuLoading`, `clearMenu`, `setNavigation`, `setNavigationLoading`, `changeNavigationMode`, `setMenuVisible`, `toggleMenuVisible`, `toggleSidebar`, `closeSidebar`, `toggleSidebarCollapsed`, `closeAllMenus`, `filterVisibleNavigation`, `toNavigation`, `toNavItem`, `toNavItems`, `flattenRootMenus`, `sortActiveMenus`, `compareMenuPriority`, `isRootMenu`, `unwrapRootMenu`, `readMenuRows`, `readMenuPermissions`, `findNavTrail`, `isNavItemActive`, `isPathMatch` |
 | Access | `canAccess`, `canAccessPath`, `findNavItemByPath`, `FULL_ACCESS` |
 | Branch | `setBranch`, `setBranches`, `clearBranch`, `readBranchId`, `findBranch`, `pickBranch`, `toBranchOptions`, `handleBranchSelect`, `readBranchName`, `DEFAULT_BRANCH_LABEL` |
-| Company | `setCompanyDetails`, `readCompanyDetails`, `isCompanyPending`, `readAppNameLabel` |
+| Company | `setCompanyDetails`, `readCompanyDetails`, `readCompanyThemeName`, `DEFAULT_COMPANY_THEME`, `isCompanyPending`, `readAppNameLabel` |
 | Layout choice / prefs | `changeLayoutChoice`, `applySavedLayoutChoice`, `toLayoutChoice`, `applySavedPreference`, `startPreferenceSync` |
 | Backend loaders | `callApiSource`, `loadSessionData`, `clearSessionData`, `loadConfigLanguages`, `loadConfigCompany`, `isSignalSource` |
 | Feedback | `ShowToast`, `removeToast`, `clearToasts`, `ShowProgress`, `openSettings`, `closeSettings`, `openMediaPreview`, `closeMediaPreview`, `scrollToTop` |

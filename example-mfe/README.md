@@ -192,7 +192,7 @@ build with its own Docker context:
 
 | File | shell | auth | forms | profile |
 | --- | --- | --- | --- | --- |
-| `src/config.ts` (app key `ORG`, `MsUrl` main / sor / utils, signals: `localeSignal`, `themesSignal`, `supportLangSignal`) | ✓ (+ shell parts, `navSignal`, `companySignal`) | ✓ (+ `companySignal`) | ✓ | ✓ |
+| `src/config.ts` (app key `ORG`, `MsUrl` main / sor / utils, signals: `localeSignal`, `themesSignal`, `supportLangSignal`) | ✓ (+ shell parts, `navSignal`, `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) |
 | `public/env.js` (`window.env`: `REACT_APP_ORG_API_BASE_URL` …, loaded by `index.html`) | ✓ (used by every MFE inside the shell) | ✓ (alone) | ✓ (alone) | ✓ (alone) |
 | `src/mfe-page.tsx`, `src/mfe-lifecycles.ts` | – | ✓ | ✓ | ✓ |
 
@@ -206,8 +206,9 @@ Keep the common parts the same in every project: `appNameKey` (`ORG`, so all rea
 
 **Everything loaded is a signal** in every config: `loadLocale: localeSignal` (texts per language, filled with
 `fillLocaleBundle`), `loadTheme: themesSignal` (sor `/content-load?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
-`loadSupportLanguages: supportLangSignal`; the shell also `loadCompanyDetails: companySignal` (the brand — no appName /
-logos in its config; MFEs do not load it). The
+`loadSupportLanguages: supportLangSignal`, and `loadCompanyDetails: companySignal` (the shell: the brand — no appName /
+logos in its config; every MFE: its theme name). The theme name is `theme`, else `tenant`, else `"default"`
+(`readCompanyThemeName`, `DEFAULT_COMPANY_THEME` on a failed request); the theme JSON is requested for that name. The
 shell fills them in `session.ts`, each MFE in `startConfigData()` (`config.ts`, started by `mfe-page.tsx`).
 
 **No double loading:** the shell and every MFE load the languages, themes, texts and company details with
