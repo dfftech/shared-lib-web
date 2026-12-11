@@ -282,6 +282,10 @@ themesSignal.value = readContent(themeReply, `theme.${themeName}`) ?? [];   // c
 ```
 - The entries named `org` or `org-<anything>` belong to `"org"`; `isDark` picks the dark one, the other is light (both
   may be named `org`). They are written as `[data-theme="org-light"]` / `[data-theme="org-dark"]`.
+- The two entries of the applied pair are saved in localStorage as `<APPNAMEKEY>-THEME_DATA` exactly as the theme JSON
+  sent them (the same array: `[{ "name": "org-dark", "isDark": true, ... }, { "name": "org-light", ... }]`) every time it is applied
+  (kept on log out). On the next load it is shown at once while the company details and the theme JSON load, then
+  replaced by the fresh pair (set at init, in ThemeProvider before the first paint; `readThemePair()` gives that same JSON array, or `null` when DaisyUI is used). A final DaisyUI answer (not found, an error) removes it.
 - No company details yet, or neither `theme` nor `tenant` and an empty theme JSON: DaisyUI `light` / `dark` (no log).
   A loader error, a missing light or dark entry, or an invalid name is logged (`console.error`) and DaisyUI
   `light` / `dark` are used. A saved value that is not light / dark (an old
@@ -470,7 +474,7 @@ AppStorage.removeData(KEY);          AppStorage.clearData(keepKeys);   AppStorag
 Helpers: `readAppStoragePrefix`, `readPrefixedKey`, `readEnvData`, `readEnvPrefix`, `buildEnvPrefix`,
 `isLocalStorageKey`, `readLocalStorageKeys`. Type: `StoredValue`.
 Keys: `TOKEN`, `AUTH_USER`, `SESSION_INFO`, `SCREEN_ACCESS`, `SCREEN_ACTION`, `NAV`, `TRANS`, `DIR`, `LANG`, `THEME`,
-`LAYOUT_CHOICE`, `MENU_MODE`, `SIDEBAR_COLLAPSED`, `REMEMBER_ME`, `OTP_ID`, `BRANCH_ID`, `BRANCH_NAME`,
+`THEME_DATA`, `LAYOUT_CHOICE`, `MENU_MODE`, `SIDEBAR_COLLAPSED`, `REMEMBER_ME`, `OTP_ID`, `BRANCH_ID`, `BRANCH_NAME`,
 `REGEN_EXPIRES_AT`, `ACTIVE_SESSION_ID`, `SESSION_EVENT`, `PREFERENCE_EVENT`, `StorageKeys`, `LOCAL_STORAGE_KEYS`.
 
 ### Token from `window.env`
@@ -513,7 +517,7 @@ window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
 | --- | --- |
 | Pages (no router) | `openPage` (aliases `navigate`, `route`), `PageLink`, `isPageActive`, `buildPageHref`, `buildPagePath`, `buildQueryHref`, `buildQueryString`, `readCurrentPage`, `readPageParam`, `readQueryParam`, `readQueryParams`, `setQueryParam`, `setQueryParams`, `removeQueryParam`, `readPageFromLocation`, `isPathPageMode`, `toPagePath`, `toPageParamValue` |
 | Language / i18n | `changeLanguage`, `translate`, `interpolate`, `lookupMessage`, `trans`, `readNavLabel`, `loadLocaleMessages`, `loadLocaleGroups`, `readLocaleFilePath`, `fillLocaleBundle`, `setLanguages`, `toLanguageOptions`, `toLanguageOption`, `readLanguageRows`, `readDefaultLanguageCode`, `resolveDirection`, `findLanguageOption`, `matchLanguageCode`, `readBrowserLanguage`, `readBrowserLanguageCodes`, `readDefaultLanguage`, `readFallbackLanguage`, `readStartLanguageCandidates`, `unwrapLocaleModule`, `findDeepLocaleKeys`, `DEFAULT_LANGUAGE`, `DEFAULT_UI_MESSAGES`, `RTL_LANGUAGE_CODES`, `ROOT_LOCALE_GROUP`, `LOCALE_WAIT_MS`, `MAX_KEY_PARTS` |
-| Theme | `changeTheme`, `toggleTheme`, `isThemeMode`, `readDefaultThemeMode`, `readInitialThemeMode`, `applySavedThemeMode`, `THEME_MODES`, `applyThemePair`, `findThemePair`, `setCustomThemes`, `customThemesSignal`, `isThemeListReadySignal`, `loadConfigTheme`, `followConfigTheme`, `buildCustomThemeCss`, `isValidCustomTheme`, `toCustomThemeList`, `unwrapThemesModule`, `readLogoUrl`, `DAISYUI_THEME_PAIR` |
+| Theme | `changeTheme`, `toggleTheme`, `isThemeMode`, `readDefaultThemeMode`, `readInitialThemeMode`, `applySavedThemeMode`, `THEME_MODES`, `applyThemePair`, `findThemePair`, `readThemePair`, `setCustomThemes`, `customThemesSignal`, `isThemeListReadySignal`, `loadConfigTheme`, `followConfigTheme`, `buildCustomThemeCss`, `isValidCustomTheme`, `toCustomThemeList`, `unwrapThemesModule`, `readLogoUrl`, `DAISYUI_THEME_PAIR` |
 | Menu / navigation | `setMenu`, `setMenuLoading`, `clearMenu`, `setNavigation`, `setNavigationLoading`, `changeNavigationMode`, `setMenuVisible`, `toggleMenuVisible`, `toggleSidebar`, `closeSidebar`, `toggleSidebarCollapsed`, `closeAllMenus`, `filterVisibleNavigation`, `toNavigation`, `toNavItem`, `toNavItems`, `flattenRootMenus`, `sortActiveMenus`, `compareMenuPriority`, `isRootMenu`, `unwrapRootMenu`, `readMenuRows`, `readMenuPermissions`, `findNavTrail`, `isNavItemActive`, `isPathMatch` |
 | Access | `canAccess`, `canAccessPath`, `findNavItemByPath`, `FULL_ACCESS` |
 | Branch | `setBranch`, `setBranches`, `clearBranch`, `readBranchId`, `findBranch`, `pickBranch`, `toBranchOptions`, `handleBranchSelect`, `readBranchName`, `DEFAULT_BRANCH_LABEL` |

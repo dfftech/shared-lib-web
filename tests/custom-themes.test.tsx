@@ -2,6 +2,7 @@
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { act, cleanup, render } from "@testing-library/react";
+import { signal } from "@preact/signals-react";
 import {
   SharedWebUiProvider,
   buildCustomThemeCss,
@@ -9,6 +10,7 @@ import {
   findThemePair,
   isDarkThemeSignal,
   readCompanyThemeName,
+  readThemePair,
   setCompanyDetails,
   setCustomThemes,
   themePairSignal,
@@ -196,6 +198,77 @@ describe("company theme pair", () => {
     });
     const themeMessages = messages.filter((message) => message.includes("shared-lib-web:"));
     expect(themeMessages.length).toBe(0);
+    expect(themePairSignal.value).toEqual({ light: "light", dark: "dark" });
+  });
+  it("saves the applied pair in localStorage and shows it at once on the next load", async () => {
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(orgThemes) });
+    act(() => {
+      setCompanyDetails({ theme: "org" });
+    });
+    await flush();
+    expect(readThemePair()).toEqual(orgThemes);
+    // localStorage holds exactly the received array.
+    expect(JSON.parse(localStorage.getItem("CUSTOM-THEME_DATA") ?? "null")).toEqual(orgThemes);
+    expect(localStorage.getItem("CUSTOM-THEME_DATA") === null).toBe(false);
+    // Next load: no company details and no JSON yet -> the saved pair right away.
+    cleanup();
+    setCompanyDetails(null);
+    setCustomThemes([]);
+    let finishLoading: (themesModule: CustomThemesModule) => void = () => {};
+    const loading = new Promise<CustomThemesModule>((resolve) => {
+      finishLoading = resolve;
+    });
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => loading });
+    expect(themePairSignal.value).toEqual({ light: "org-light", dark: "org-dark" });
+    expect(readStyleText()).toContain('[data-theme="org-dark"]');
+    await act(async () => {
+      finishLoading([]);
+      await loading;
+    });
+  });
+  it("init: the saved THEME_DATA is set on mount, before any company details or theme JSON", () => {
+    localStorage.setItem("CUSTOM-THEME_DATA", JSON.stringify(orgThemes));
+    localStorage.setItem("CUSTOM-THEME", "dark");
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => new Promise<CustomThemesModule>(() => {}) });
+    expect(themeSignal.value).toBe("org-dark");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("org-dark");
+    expect(readStyleText()).toContain("--color-primary: oklch(0.4498 0.1884 261.08);");
+  });
+  it("loadTheme signal: every new value of the pair is saved in localStorage THEME_DATA", async () => {
+    const themesSignal = signal<CustomThemesModule | null>(null);
+    renderApp({ appNameKey: "CUSTOM", loadTheme: themesSignal });
+    act(() => {
+      setCompanyDetails({ theme: "org" });
+    });
+    expect(localStorage.getItem("CUSTOM-THEME_DATA")).toBeNull();
+    await act(async () => {
+      themesSignal.value = orgThemes;
+    });
+    expect(readThemePair()).toEqual(orgThemes);
+    // The backend sends changed colours: the new array replaces the saved one.
+    const changedThemes: CustomTheme[] = [
+      { name: "org-dark", isDark: true, variables: { "color-primary": "oklch(50% 0.2 30)" } },
+      { name: "org-light", isDark: false, variables: { "color-primary": "oklch(60% 0.2 30)" } },
+    ];
+    await act(async () => {
+      themesSignal.value = changedThemes;
+    });
+    expect(readThemePair()).toEqual(changedThemes);
+    expect(JSON.parse(localStorage.getItem("CUSTOM-THEME_DATA") ?? "null")).toEqual(changedThemes);
+    expect(readStyleText()).toContain("--color-primary: oklch(50% 0.2 30);");
+  });
+  it("a final DaisyUI answer (theme not found) removes the saved pair", async () => {
+    localStorage.setItem("CUSTOM-THEME_DATA", JSON.stringify(orgThemes));
+    const otherThemes: CustomTheme[] = [{ name: "acme-light", isDark: false, variables: {} }];
+    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(otherThemes) });
+    await flush();
+    const messages = captureErrors(() => {
+      act(() => {
+        setCompanyDetails({ theme: "org" });
+      });
+    });
+    expect(messages.some((message) => message.includes("theme \"org\""))).toBe(true);
+    expect(readThemePair()).toBeNull();
     expect(themePairSignal.value).toEqual({ light: "light", dark: "dark" });
   });
   it("toCustomThemeList / unwrapThemesModule: lists, objects keyed by name and JSON modules", () => {

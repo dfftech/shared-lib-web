@@ -196,6 +196,7 @@ export {
   isThemeListReadySignal,
   isValidCustomTheme,
   loadConfigTheme,
+  readThemePair,
   setCustomThemes,
   toCustomThemeList,
   unwrapThemesModule,
@@ -316,6 +317,7 @@ export {
   SIDEBAR_COLLAPSED,
   StorageKeys,
   THEME,
+  THEME_DATA,
   TOKEN,
   TRANS,
 } from "./utils/storage-keys.ts";

@@ -11,7 +11,8 @@
 // They are written as ONE <style> element, always with the names "<theme>-light" / "<theme>-dark":
 //   [data-theme="org-light"] { color-scheme: light; --color-base-100: ...; }
 //   [data-theme="org-dark"]  { color-scheme: dark;  --color-base-100: ...; }
-// No company theme: the DaisyUI "light" / "dark". Any failure (loader error, missing light or dark entry, bad name)
+// The applied pair is saved in localStorage (THEME_DATA) when it changes and shown at once on the next load, until
+// the company details and the fresh JSON arrive. No company theme: the DaisyUI "light" / "dark". Any failure (loader error, missing light or dark entry, bad name)
 // is logged with console.error and the DaisyUI pair is used.
 import type { CustomTheme, CustomThemeMap, CustomThemes, CustomThemesModule, UiConfig } from "../interfaces/ui-config.ts";
 import {
@@ -23,6 +24,8 @@ import {
 } from "../state/signals.ts";
 import { signal } from "@preact/signals-react";
 import { isSignalSource } from "../utils/signal-source.ts";
+import { AppStorage } from "../utils/app-storage.ts";
+import { THEME_DATA } from "../utils/storage-keys.ts";
 import { readCompanyThemeName } from "../state/company-service.ts";
 const STYLE_ELEMENT_ID = "shared-lib-web-custom-themes";
 /** Theme names: lowercase letters, digits and "-" (they go into a CSS selector). */
@@ -176,10 +179,130 @@ export function findThemePair(themes: CustomTheme[], baseName: string): ThemePai
   }
   return { light: light, dark: dark };
 }
+/**
+ * localStorage THEME_DATA holds the two entries of the applied pair exactly as the theme JSON sent them (same array:
+ * order and fields kept):
+ *   [{ "name": "org-dark", "isDark": true, "variables": {...} }, { "name": "org-light", "isDark": false, "variables": {...} }]
+ * readSavedThemePair adds the theme name worked out from the entry names ("org-dark" + "org-light" -> "org").
+ */
+interface SavedThemePair {
+  /** The theme name: the common start of the two entry names ("org"). */
+  name: string;
+  /** The saved array, as received. */
+  themes: CustomTheme[];
+}
+/** Theme name used for a saved pair whose entry names have no usable common start. */
+const SAVED_PAIR_NAME = "saved";
+/** The common start of the entry names, without a trailing "-": "org-dark" + "org-light" -> "org"; "org" + "org" -> "org". */
+function readPairName(pair: ThemePair): string {
+  const lightName = pair.light.name ?? "";
+  const darkName = pair.dark.name ?? "";
+  let length = 0;
+  while (length < lightName.length && lightName[length] === darkName[length]) {
+    length += 1;
+  }
+  const commonStart = lightName.slice(0, length);
+  const name = commonStart.replace(/-+$/, "");
+  return SAFE_NAME.test(name) ? name : SAVED_PAIR_NAME;
+}
+/** true for a theme entry with a variables object. */
+function isThemeEntry(value: unknown): value is CustomTheme {
+  return isPlainObject(value) && isPlainObject(value.variables);
+}
+/** Light and dark of the saved entries, by isDark (no log); null when one is missing. */
+function splitSavedThemes(themes: CustomTheme[]): ThemePair | null {
+  let light: CustomTheme | undefined;
+  let dark: CustomTheme | undefined;
+  for (const theme of themes) {
+    if (theme.isDark === true) {
+      dark = dark ?? theme;
+    } else {
+      light = light ?? theme;
+    }
+  }
+  return light && dark ? { light: light, dark: dark } : null;
+}
+/** The pair saved in localStorage (THEME_DATA) with its theme name, or null when none (or not usable) is saved. */
+function readSavedThemePair(): SavedThemePair | null {
+  const saved = AppStorage.getData(THEME_DATA);
+  if (!Array.isArray(saved)) {
+    return null;
+  }
+  const themes = saved.filter(isThemeEntry);
+  const pair = splitSavedThemes(themes);
+  if (!pair) {
+    return null;
+  }
+  const name = readPairName(pair);
+  return { name: name, themes: saved as CustomTheme[] };
+}
+/**
+ * The theme JSON entries of the company pair in use, the same array as received (light + dark, same order and fields),
+ * from localStorage THEME_DATA. null when there is none (DaisyUI light / dark is shown).
+ *   const themes = readThemePair();   // [{ name: "org-dark", isDark: true, variables }, { name: "org-light", ... }] | null
+ */
+export function readThemePair(): CustomTheme[] | null {
+  const saved = readSavedThemePair();
+  return saved ? saved.themes : null;
+}
+/** Saves the two entries (the array as received) in localStorage THEME_DATA, every time a pair is applied. */
+function saveThemePair(themes: CustomTheme[]): void {
+  AppStorage.setData(THEME_DATA, themes);
+}
+/** Writes the CSS of the pair as "<name>-light" / "<name>-dark" and switches <html data-theme> to it. */
+function showThemePair(saved: SavedThemePair): void {
+  const pair = splitSavedThemes(saved.themes);
+  if (!pair) {
+    useDaisyUiPair();
+    return;
+  }
+  const names: ThemePairNames = { light: `${saved.name}-light`, dark: `${saved.name}-dark` };
+  const lightCss = buildCustomThemeCss({ ...pair.light, isDark: false }, names.light);
+  const darkCss = buildCustomThemeCss({ ...pair.dark, isDark: true }, names.dark);
+  writeThemeStyle(`${lightCss}\n\n${darkCss}`);
+  themePairSignal.value = names;
+}
 /** Uses the DaisyUI light / dark (removes the custom CSS). */
 function useDaisyUiPair(): void {
   writeThemeStyle("");
   themePairSignal.value = DAISYUI_THEME_PAIR;
+}
+/** The final answer is DaisyUI (no company theme, not found, an error): also forgets the saved pair. */
+function rollBackToDaisyUi(): void {
+  AppStorage.removeData(THEME_DATA);
+  useDaisyUiPair();
+}
+/** Still loading (company details or theme JSON): the saved pair meanwhile, else DaisyUI. */
+function showSavedPairWhileLoading(): void {
+  const saved = readSavedThemePair();
+  if (saved) {
+    showThemePair(saved);
+    return;
+  }
+  useDaisyUiPair();
+}
+/**
+ * Load time (ThemeProvider, before the first paint): reads the pair saved in localStorage THEME_DATA and shows it
+ * (CSS + <html data-theme>). Returns true when a saved pair was set; false (nothing changed) when none is saved.
+ * The company details and the fresh theme JSON then replace it (applyThemePair).
+ */
+export function applySavedThemePair(): boolean {
+  const saved = readSavedThemePair();
+  if (!saved) {
+    return false;
+  }
+  showThemePair(saved);
+  return true;
+}
+/** The entries of the pair, in the order of the theme JSON (the objects as they came). */
+function keepPairThemes(themes: CustomTheme[], pair: ThemePair): CustomTheme[] {
+  const pairThemes: CustomTheme[] = [];
+  for (const theme of themes) {
+    if (theme === pair.light || theme === pair.dark) {
+      pairThemes.push(theme);
+    }
+  }
+  return pairThemes;
 }
 /**
  * Picks the theme pair from the company theme and the theme JSON, writes its CSS and switches <html data-theme>.
@@ -190,8 +313,8 @@ export function applyThemePair(): void {
   const themes = customThemesSignal.value;
   const isReady = isThemeListReadySignal.value;
   if (!details) {
-    // No company details (yet): DaisyUI.
-    useDaisyUiPair();
+    // No company details (yet): the pair saved last time, else DaisyUI.
+    showSavedPairWhileLoading();
     return;
   }
   const rawName = readCompanyThemeName(details);
@@ -200,33 +323,34 @@ export function applyThemePair(): void {
   const hasNamedTheme = Boolean(details.theme || details.tenant);
   if (!SAFE_NAME.test(baseName)) {
     console.error(`${LOG_PREFIX} company theme "${baseName}" is not a valid theme name; using DaisyUI light / dark.`);
-    useDaisyUiPair();
+    rollBackToDaisyUi();
     return;
   }
   if (!isReady) {
-    // The theme JSON is still loading: DaisyUI meanwhile, no error yet.
-    useDaisyUiPair();
+    // The theme JSON is still loading: the pair saved last time meanwhile, else DaisyUI; no error yet.
+    showSavedPairWhileLoading();
     return;
   }
   if (!hasNamedTheme && themes.length === 0) {
     // Neither theme nor tenant, and no theme JSON: DaisyUI without an error.
-    useDaisyUiPair();
+    rollBackToDaisyUi();
     return;
   }
   try {
     const pair = findThemePair(themes, baseName);
     if (!pair) {
-      useDaisyUiPair();
+      rollBackToDaisyUi();
       return;
     }
-    const names: ThemePairNames = { light: `${baseName}-light`, dark: `${baseName}-dark` };
-    const lightCss = buildCustomThemeCss({ ...pair.light, isDark: false }, names.light);
-    const darkCss = buildCustomThemeCss({ ...pair.dark, isDark: true }, names.dark);
-    writeThemeStyle(`${lightCss}\n\n${darkCss}`);
-    themePairSignal.value = names;
+    // The two entries as they are in the theme JSON (same order, same fields).
+    const pairThemes = keepPairThemes(themes, pair);
+    const saved: SavedThemePair = { name: baseName, themes: pairThemes };
+    showThemePair(saved);
+    // The pair is saved (localStorage THEME_DATA) and shown at once on the next load.
+    saveThemePair(pairThemes);
   } catch (error) {
     console.error(`${LOG_PREFIX} could not apply theme "${baseName}"; using DaisyUI light / dark.`, error);
-    useDaisyUiPair();
+    rollBackToDaisyUi();
   }
 }
 /** Sets the theme JSON by hand (the parsed reply as it is: a list, an object keyed by name or a JSON module). */

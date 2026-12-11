@@ -6,7 +6,7 @@ import { initializeLanguage, readActiveConfig } from "../i18n/locale-service.ts"
 import { isTranslationReadySignal } from "../state/signals.ts";
 import { startDocumentSync } from "../state/document-sync.ts";
 import { effect } from "@preact/signals-react";
-import { applyThemePair, followConfigTheme, loadConfigTheme } from "../theme/custom-themes.ts";
+import { applySavedThemePair, applyThemePair, followConfigTheme, loadConfigTheme } from "../theme/custom-themes.ts";
 import { initializeTheme } from "../theme/theme-service.ts";
 
 /** Empty dependency list: run the effect only once. */
@@ -22,12 +22,14 @@ function stopThemeOnUnmount(): void {
   themeStops.length = 0;
 }
 /**
- * Applies the saved light / dark mode, starts syncing <html> attributes, loads / follows config.loadTheme and keeps
+ * Applies the saved light / dark mode and the saved theme pair (THEME_DATA), starts syncing <html> attributes, loads / follows config.loadTheme and keeps
  * the theme pair in step with the company theme (applyThemePair runs again when either changes).
  */
 export function initializeThemeOnMount(): () => void {
   const config = readActiveConfig();
   initializeTheme();
+  // The theme pair saved last time (localStorage THEME_DATA) right away, before the theme JSON loads.
+  applySavedThemePair();
   startDocumentSync();
   void loadConfigTheme(config);
   const stopFollow = followConfigTheme(config);

@@ -24,6 +24,11 @@ export const DIR = "DIR";
 export const LANG = "LANG";
 /** Theme the user picked (localStorage, kept on log out). */
 export const THEME = "THEME";
+/**
+ * The applied company theme pair { name, light, dark } (localStorage, kept on log out): saved whenever the theme JSON
+ * gives a new pair, shown at once on the next load until the fresh JSON arrives.
+ */
+export const THEME_DATA = "THEME_DATA";
 /** Which app layout the user picked, for apps that offer a choice (localStorage, kept on log out). */
 export const LAYOUT_CHOICE = "LAYOUT_CHOICE";
 /** Menu mode the user picked: "sidebar" or "megamenu" (localStorage, kept on log out). */
@@ -51,6 +56,7 @@ export const StorageKeys = {
   DIR: DIR,
   LANG: LANG,
   THEME: THEME,
+  THEME_DATA: THEME_DATA,
   LAYOUT_CHOICE: LAYOUT_CHOICE,
   MENU_MODE: MENU_MODE,
   SIDEBAR_COLLAPSED: SIDEBAR_COLLAPSED,
@@ -65,7 +71,7 @@ export const StorageKeys = {
  * Every other key (TOKEN, AUTH_USER, NAV, TRANS, BRANCH_ID ...) lives in sessionStorage.
  * A project adds its own preference keys with config.localStorageKeys.
  */
-export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME];
+export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, THEME_DATA, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME];
 
 /**
  * Window event fired by AppStorage.setData when a localStorage preference is saved (detail = { key }).
