@@ -20,10 +20,13 @@ import { useEffect, type ComponentType, type ReactElement } from "react";
 import { shellConfig } from "./config.ts";
 import { attachMfeBody, findAuthRoute, findMfeRoute, mfeErrorSignal, syncMfes, type MfeRoute } from "./mfe.ts";
 import { signOut, startAppInit } from "./session.ts";
+import { readIsTopMenuShown, TOP_MENU_POSITION } from "./top-menu.ts";
+import { TopMenu } from "./top-menu.tsx";
 import { DashboardPage } from "./modules/dashboard/dashboard.page.tsx";
 import { SettingsPage } from "./modules/settings/settings.page.tsx";
 
 const RUN_ONCE: never[] = [];
+const topMenu = <TopMenu />;
 
 /** The error box of an MFE that could not load (its server is not running, or the url in env.mfe.js is wrong). */
 function MfeLoadError(props: { route: MfeRoute }) {
@@ -107,12 +110,14 @@ function Shell() {
     </>
   );
 
+  // The own header menu (top-menu.ts): not in "megamenu" mode, where it would replace the mega menu bar.
+  const headerMenu = readIsTopMenuShown() ? topMenu : undefined;
   // The layout picked on the Settings page (ORG-LAYOUT_CHOICE): aside = menu only, no header, no mega menu.
   if (layoutChoiceSignal.value === "aside") {
     return <AsideLayout sidebarUser={sidebarUser}>{pageContent}</AsideLayout>;
   }
   return (
-    <AppLayout headerEnd={headerEnd} sidebarUser={sidebarUser}>
+    <AppLayout headerEnd={headerEnd} headerMenu={headerMenu} headerMenuPosition={TOP_MENU_POSITION} sidebarUser={sidebarUser}>
       {pageContent}
     </AppLayout>
   );

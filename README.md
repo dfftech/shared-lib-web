@@ -335,6 +335,24 @@ with every MFE on the page.
 No menu, no `loadBranches` / `loadMenuNavigation`. Theme, language, session and token come from the shell.
 See `example-mfe/`.
 
+## Header menu
+
+`AppLayout` (and `Header`) can show your own menu in the top bar. Pass any React content; it is shown instead of the
+mega menu bar.
+
+```tsx
+<AppLayout headerMenu={<TopMenu />}>{page}</AppLayout>                            // center (default)
+<AppLayout headerMenu={<TopMenu />} headerMenuPosition="left">{page}</AppLayout>  // after the brand
+<AppLayout headerMenu={<TopMenu />} headerMenuPosition="right">{page}</AppLayout> // before the switchers / user
+
+<Header menu={<TopMenu />} menuPosition="right" />                                // in an own layout
+```
+
+| Prop | Use |
+| --- | --- |
+| `headerMenu` / `Header menu` | own menu (any React content); not used when you pass an own `header` |
+| `headerMenuPosition` / `Header menuPosition` | `"left"`, `"center"` (default) or `"right"` (`HeaderMenuPosition`) |
+
 ## HTTP — `AppHttp`
 
 ```ts
@@ -509,7 +527,7 @@ window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
 | Pages / states | `RequireAccess`, `PermissionDenied`, `PageNotFound`, `ComingSoon`, `EmptyState` |
 | Page blocks | `HeadLayout`, `ArticleLayout`, `ContentLayout`, `GridLayout`, `FloatLayout` |
 | Skeletons | `SkeletonPage`, `SkeletonArticle`, `SkeletonTable`, `SkeletonForm`, `SkeletonCards`, `SkeletonDashboard`, `SkeletonChat`, `SkeletonMenu`, `SkeletonFloat`, `SkeletonAuthForm` |
-| `shared-lib-web/layout` | `AppLayout`, `AsideLayout`, `AuthLayout`, `Header`, `Sidebar`, `SidebarNav`, `SidebarCollapseButton`, `MegaMenuBar`, `MegaMenuPanel`, `RailFlyout`, `RailTooltip`, `DRAWER_ID` |
+| `shared-lib-web/layout` | `AppLayout`, `AsideLayout`, `AuthLayout`, `Header` (`HeaderMenuPosition`), `Sidebar`, `SidebarNav`, `SidebarCollapseButton`, `MegaMenuBar`, `MegaMenuPanel`, `RailFlyout`, `RailTooltip`, `DRAWER_ID` |
 | `shared-lib-web/markdown` | `TypeMdx` (editor), `TypeMdv` (viewer), `TypeLangMd` (editor per language) |
 
 ```tsx

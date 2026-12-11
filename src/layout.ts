@@ -14,7 +14,7 @@
 export { AppLayout, type AppLayoutProps } from "./layouts/app-layout.tsx";
 export { AsideLayout, type AsideLayoutProps } from "./layouts/aside-layout.tsx";
 export { AuthLayout, type AuthLayoutProps } from "./layouts/auth-layout.tsx";
-export { Header, type HeaderProps } from "./layouts/header.tsx";
+export { DEFAULT_HEADER_MENU_POSITION, Header, type HeaderMenuPosition, type HeaderProps } from "./layouts/header.tsx";
 export {
   Sidebar,
   SidebarCollapseButton,

@@ -79,8 +79,8 @@ export function readAccessToken(): string {
  * (localStorage), for example to pre-tick the box on the login form next time.
  */
 export function startSession(token: string, user: AuthUser | null, isRemembered: boolean = false): void {
-  const tokenKey = readTokenKey();
-  AppStorage.setData(tokenKey, token);
+  // const tokenKey = readTokenKey();
+  // AppStorage.setData(tokenKey, token);
   AppStorage.setData(AUTH_USER_KEY, user);
   AppStorage.setData(REMEMBER_ME, isRemembered);
   // The user first: whatever runs on sign in (branches, menu) already reads the user.

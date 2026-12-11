@@ -73,6 +73,7 @@ src/
 | `session.ts` | Start-up loading, the menu (`navSignal`, after sign in), sign out, and the address following the session — signing in is the auth MFE's job |
 | `mfe.ts` | Everything single-spa: reads `env.mfe.js`, registers the MFEs, `syncMfes()` |
 | `shell.tsx` | The UI: provider, `AppLayout` / `AsideLayout` with a plain `<div id="mfe-body" />`, `SHELL_PAGES`; signed out = only `#mfe-body` with the auth MFE |
+| `top-menu.ts/.tsx` | The own header menu (`AppLayout headerMenu`, quick links): `TOP_MENU_POSITION` = `"left"`, `"center"` (default) or `"right"`; not passed in mega menu mode |
 | `modules/settings/settings.page.ts/.tsx` | The Settings page (a shell page, not an MFE): layout, menu navigation, language, theme |
 | `modules/dashboard/dashboard.page.ts/.tsx` | The shell's Home page (fallback for `/dashboard`): a card per page MFE |
 | `main.tsx` | Start: render |

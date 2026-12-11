@@ -7,6 +7,7 @@
 //
 //   <AppLayout headerEnd={<UserMenu ... />}>{pageElement}</AppLayout>
 //   <AppLayout sidebarUser={<UserMenu isInSidebar ... />}>{pageElement}</AppLayout>   user at the bottom of the side menu
+//   <AppLayout headerMenu={<MyMenu />} headerMenuPosition="right">                   own menu in the header (default center)
 //
 // Parts can be turned off or replaced:
 //   <AppLayout showSidebar={false}>                     header + page only
@@ -22,7 +23,7 @@ import { SCROLL_ROOT_ATTRIBUTE } from "../state/scroll-service.ts";
 import { handleDrawerToggleChange } from "../state/sidebar-service.ts";
 import { isMenuVisibleSignal, isSidebarCollapsedSignal, isSidebarOpenSignal, navigationModeSignal, uiConfigSignal } from "../state/signals.ts";
 import { joinClassNames } from "../types/class-names.ts";
-import { Header } from "./header.tsx";
+import { Header, type HeaderMenuPosition } from "./header.tsx";
 import { DRAWER_ID } from "./layout-constants.ts";
 import { RailFlyout } from "./rail-flyout.tsx";
 import { RailTooltip } from "./rail-tooltip.tsx";
@@ -35,6 +36,10 @@ export interface AppLayoutProps {
   children?: ReactNode;
   /** Extra content in the header, for example <UserMenu />. */
   headerEnd?: ReactNode;
+  /** Own menu in the library header (any React content), shown instead of the mega menu bar. Not used with `header`. */
+  headerMenu?: ReactNode;
+  /** Where headerMenu sits in the header: "left" (after the brand), "center" or "right". Default "center". */
+  headerMenuPosition?: HeaderMenuPosition;
   /** Content at the bottom of the sidebar. */
   sidebarFooter?: ReactNode;
   /** User block at the bottom of the sidebar (above the collapse button), for example <UserMenu isInSidebar ... />. */
@@ -53,7 +58,7 @@ export interface AppLayoutProps {
 
 export function AppLayout(props: AppLayoutProps) {
   useSignals();
-  const { children, headerEnd, sidebarFooter, sidebarUser, showHeader = true, header, sidebar, footer } = props;
+  const { children, headerEnd, headerMenu, headerMenuPosition, sidebarFooter, sidebarUser, showHeader = true, header, sidebar, footer } = props;
   const isMenuVisible = isMenuVisibleSignal.value;
   const showSidebar = props.showSidebar ?? isMenuVisible;
 
@@ -65,7 +70,9 @@ export function AppLayout(props: AppLayoutProps) {
   const pageFallback = <SkeletonPage />;
   const isDesktopSidebar = showSidebar && !isMegaMenu; // same rule as isDesktopSidebarSignal, plus the showSidebar prop
   const drawerClassList = ['drawer h-dvh overflow-hidden', isDesktopSidebar ? 'lg:drawer-open' : ''];
-  const libraryHeader = <Header endContent={headerEnd} showMenuButtons={showSidebar} />;
+  const libraryHeader = (
+    <Header endContent={headerEnd} menu={headerMenu} menuPosition={headerMenuPosition} showMenuButtons={showSidebar} />
+  );
   const headerElement = header ?? libraryHeader;
   const librarySidebar = <Sidebar footer={sidebarFooter} user={sidebarUser} />;
   const sidebarElement = sidebar ?? librarySidebar;

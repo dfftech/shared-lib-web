@@ -21,6 +21,8 @@ import { AppLayout, AsideLayout, AuthLayout } from "shared-lib-web/layout";
 import { Suspense, type ReactElement } from "react";
 import { layoutChoiceSignal } from "./layout/layout-choice.ts";
 import { MainLayout } from "./layout/main-layout.tsx";
+import { readIsTopMenuShown, TOP_MENU_POSITION } from "./layout/top-menu.ts";
+import { TopMenu } from "./layout/top-menu.tsx";
 import { HeaderUser } from "./modules/auth/login/components/header-user.tsx";
 import { isLoggedIn } from "./modules/auth/login/hooks/service.ts";
 import { LoginPage } from "./modules/auth/login/login.page.tsx";
@@ -33,6 +35,7 @@ import { OverlaysPage } from "./modules/showcase/overlays/overlays.page.tsx";
 import { DataViewPage } from "./modules/showcase/data-view/data-view.page.tsx";
 
 const headerEnd = <HeaderUser />;
+const topMenu = <TopMenu />;
 const sidebarUser = <HeaderUser isInSidebar />;
 const pageFallback = <SkeletonPage />;
 const loginFallback = <SkeletonAuthForm />;
@@ -75,6 +78,8 @@ export function App() {
     );
   }
   const pageElement = readPageElement(page);
+  // The own header menu (layout/top-menu.ts): not in "megamenu" mode, where it would replace the mega menu bar.
+  const headerMenu = readIsTopMenuShown() ? topMenu : undefined;
   const content = (
     <Suspense fallback={pageFallback}>
       <RequireAccess key={page}>{pageElement}</RequireAccess>
@@ -82,7 +87,11 @@ export function App() {
   );
   // The app shell is optional: the ready-made AppLayout, or a layout this project builds from single parts.
   if (layoutChoiceSignal.value === "main") {
-    return <MainLayout headerEnd={headerEnd}>{content}</MainLayout>;
+    return (
+      <MainLayout headerEnd={headerEnd} headerMenu={headerMenu}>
+        {content}
+      </MainLayout>
+    );
   }
   if (layoutChoiceSignal.value === "aside") {
     return <AsideLayout sidebarUser={sidebarUser}>{content}</AsideLayout>;
@@ -91,7 +100,7 @@ export function App() {
   const headerUserClassName = isDesktopSidebarSignal.value ? "lg:hidden" : undefined;
   const appHeaderEnd = <div className={headerUserClassName}>{headerEnd}</div>;
   return (
-    <AppLayout headerEnd={appHeaderEnd} sidebarUser={sidebarUser}>
+    <AppLayout headerEnd={appHeaderEnd} headerMenu={headerMenu} headerMenuPosition={TOP_MENU_POSITION} sidebarUser={sidebarUser}>
       {content}
     </AppLayout>
   );
