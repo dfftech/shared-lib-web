@@ -2,7 +2,8 @@
 //
 // 1. env.mfe.js (public/) sets window.envMfe = [{ id, path, url, render }, ...]
 // 2. registerMfes() tells single-spa about each entry:
-//      it is active when the user is signed in and the address is its path, /forms (no path = a widget, always on);
+//      it is active when the user is signed in and the address is its path, /forms (no path = a widget, always on),
+//      and the menu lets the user read that page (permissions.read; not mounted while the menu is still loading);
 //      the auth MFE (isAuth: true) is active while nobody is signed in — the shell has no login of its own
 //      its code is imported from its url the first time
 //      it mounts into the element with id = render
@@ -10,7 +11,7 @@
 //    is on screen (and again after sign in / sign out).
 
 import { signal } from "@preact/signals-react";
-import { isAuthenticatedSignal, readPageFromLocation } from "shared-lib-web";
+import { canAccessPath, isAuthenticatedSignal, navigationLoadingSignal, readPageFromLocation } from "shared-lib-web";
 import {
   addErrorHandler,
   getAppStatus,
@@ -53,6 +54,24 @@ export const mfeErrorSignal = signal<{ id: string; message: string } | null>(nul
 /** An MFE failed (most often: its server is not running, so its url can not be fetched). */
 function handleMfeError(error: AppError): void {
   mfeErrorSignal.value = { id: error.appOrParcelName, message: error.message };
+}
+
+/**
+ * The page MFE that is mounted right now (single-spa status MOUNTED), or null. Updated after every route change, i.e. only
+ * once an MFE finished downloading + bootstrapping + mounting; until then the shell shows a skeleton (shell.tsx).
+ */
+export const mountedMfeSignal = signal<string | null>(null);
+
+/** true for a page MFE that single-spa has mounted. */
+function isRouteMounted(route: MfeRoute): boolean {
+  return !route.isAuth && getAppStatus(route.id) === "MOUNTED";
+}
+
+/** After every route change: remember which page MFE is mounted (the auth MFE is not a page MFE). */
+function syncMountedMfe(): void {
+  const routes = readMfeRoutes();
+  const mountedRoute = routes.find(isRouteMounted);
+  mountedMfeSignal.value = mountedRoute?.id ?? null;
 }
 
 /** After every route change: clear the error once that MFE is on screen (it is retried on the next click). */
@@ -107,7 +126,20 @@ function isAuthMfeActive(): boolean {
   return !isAuthenticatedSignal.peek();
 }
 
-/** single-spa "activeWhen": signed in, and the page (/forms) is the MFE's path ("" = always). */
+/**
+ * true when the menu lets the user open the page: permissions.read of its menu item (a page that is not in the menu is
+ * allowed). false while the menu is still loading, so an MFE is never mounted before its permissions are known.
+ * The MFEs can not check this themselves: each one bundles its own shared-lib-web, and an "mfe" has no menu.
+ */
+function canReadMfePage(path: string): boolean {
+  const isMenuLoading = navigationLoadingSignal.peek();
+  if (isMenuLoading) {
+    return false;
+  }
+  return canAccessPath("read", path);
+}
+
+/** single-spa "activeWhen": signed in, the page (/forms) is the MFE's path ("" = always) and the user may read it. */
 function isMfeActive(path: string, location: Location): boolean {
   if (!isAuthenticatedSignal.peek()) {
     return false;
@@ -116,7 +148,10 @@ function isMfeActive(path: string, location: Location): boolean {
     return true;
   }
   const page = readPageFromLocation(location);
-  return page === path;
+  if (page !== path) {
+    return false;
+  }
+  return canReadMfePage(path);
 }
 
 /** First call: registers every entry and starts single-spa. Later calls: re-check which MFE is active. */
@@ -128,6 +163,7 @@ export function syncMfes(): void {
   isStarted = true;
   addErrorHandler(handleMfeError);
   window.addEventListener("single-spa:routing-event", clearMfeErrorWhenMounted);
+  window.addEventListener("single-spa:routing-event", syncMountedMfe);
   const routes = readMfeRoutes();
   for (const route of routes) {
     const app = loadMfe.bind(null, route.url);

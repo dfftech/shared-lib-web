@@ -4,9 +4,10 @@
 //   themesSignal      -> sor /content-load?query=theme.<company theme> (after the company details)
 //   supportLangSignal -> the "locales" of the same company details reply (no separate language call)
 // An MFE first looks in localStorage: the shell (or the spa) saved the company details (COMPANY_DETAILS) and the theme pair
-// (THEME_DATA) there, so the API is called only for what is missing (for example when this MFE runs alone).
+// (THEME_DATA) there. What is found is used as it is; the API is called only for what is missing (for example when this
+// MFE runs alone), and for a saved theme pair that belongs to another company theme (for example after a tenant change).
 // startConfigData() is started once by mfe-page.tsx (useEffect) and returns the cleanup.
-import { AppHttp, DEFAULT_COMPANY_THEME, readCompanyDetails, readCompanyThemeName, unwrapData, readSavedCompanyDetails, readThemePair, type CompanySource, type CustomThemesModule, type LanguageRowType } from "shared-lib-web";
+import { AppHttp, DEFAULT_COMPANY_THEME, readCompanyDetails, readCompanyThemeName, unwrapData, readSavedCompanyDetails, readThemePair, isValidCustomTheme, type CompanySource, type CustomTheme, type CustomThemesModule, type LanguageRowType } from "shared-lib-web";
 import { MS_URLS } from "../config.ts";
 import { companySignal, supportLangSignal, themesSignal } from "./app-init-signals.ts";
 /** true once the theme JSON was requested (one request, also with StrictMode). */
@@ -16,8 +17,35 @@ function readThemeName(reply: unknown): string {
   const details = readCompanyDetails(reply);
   return readCompanyThemeName(details);
 }
+/** true when a saved entry is a valid theme of the company theme: named "org" or "org-<anything>" (the library's rule). */
+function isThemeOfName(theme: CustomTheme, themeName: string): boolean {
+  const isValid = isValidCustomTheme(theme);
+  if (!isValid) {
+    return false;
+  }
+  return theme.name === themeName || theme.name.startsWith(`${themeName}-`);
+}
+
 /**
- * The theme JSON of the company theme: the pair saved in localStorage when there is one, else GET sor
+ * The theme pair saved in localStorage (THEME_DATA, by the shell or an earlier visit) when it belongs to this company
+ * theme; null when none is saved or it is the pair of another company theme.
+ */
+function readSavedThemes(themeName: string): CustomTheme[] | null {
+  const savedThemes = readThemePair();
+  if (!savedThemes || savedThemes.length === 0) {
+    return null;
+  }
+  for (const theme of savedThemes) {
+    const isOwnTheme = isThemeOfName(theme, themeName);
+    if (!isOwnTheme) {
+      return null;
+    }
+  }
+  return savedThemes;
+}
+
+/**
+ * The theme JSON of the company theme: the pair saved in localStorage when it belongs to this theme, else GET sor
  * /content-load?query=theme.<themeName>: its light + dark theme, isDark tells them apart. An error or no content: [] (the library logs it and uses DaisyUI light / dark).
  */
 async function loadThemeFile(themeName: string): Promise<void> {
@@ -25,7 +53,9 @@ async function loadThemeFile(themeName: string): Promise<void> {
     return;
   }
   isThemeRequested = true;
-  const savedThemes = readThemePair();
+  const trimmedName = themeName.trim();
+  const baseName = trimmedName.toLowerCase();
+  const savedThemes = readSavedThemes(baseName);
   if (savedThemes) {
     themesSignal.value = savedThemes;
     return;

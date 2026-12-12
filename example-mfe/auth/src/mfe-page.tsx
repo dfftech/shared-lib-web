@@ -7,7 +7,7 @@
 //   no header: in the aside layout (layoutChoiceSignal "aside", picked on the shell's Settings page), or when the MFE runs alone.
 
 import { effect } from "@preact/signals-react";
-import { SharedWebUiProvider, isAsideLayoutSignal, layoutChoiceSignal } from "shared-lib-web";
+import { SkeletonPage, SharedWebUiProvider, isAsideLayoutSignal, layoutChoiceSignal } from "shared-lib-web";
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { startConfigData } from "./app-init/app-init.service.ts";
 import { config } from "./config.ts";
@@ -42,7 +42,7 @@ export function MfePage(props: MfePageProps) {
   // The auth page is a whole screen (AuthLayout): no page padding, in the shell or alone.
   const pageClassName = "min-h-screen";
   return (
-    <SharedWebUiProvider type="mfe" config={config}>
+    <SharedWebUiProvider type="mfe" config={config} loadingFallback={<SkeletonPage />}>
       <div className={pageClassName}>{props.children}</div>
     </SharedWebUiProvider>
   );

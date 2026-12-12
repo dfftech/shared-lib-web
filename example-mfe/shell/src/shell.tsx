@@ -2,23 +2,30 @@
 //   signed out -> the auth MFE (env.mfe.js isAuth: true) in <div id="mfe-body" /> — the shell has NO login of its own
 //   signed in  -> AppLayout (header, menu, user) or AsideLayout (menu only; picked on the Settings page), and in <main>:
 //                   a page of the shell itself (SHELL_PAGES: "/dashboard" home, "/settings" settings),
-//                   or the MFE of the current page (env.mfe.js) in <div id="mfe-body" />
+//                   or the MFE of the current page (env.mfe.js) in <div id="mfe-body" />,
+//                   or PermissionDenied when its menu item has permissions.read false (the MFE is then not mounted)
 
 import { useSignals } from "@preact/signals-react/runtime";
 import {
   ComingSoon,
+  PermissionDenied,
   SharedWebUiProvider,
+  SkeletonAuthForm,
+  SkeletonPage,
+  SkeletonShell,
   UserMenu,
   authUserSignal,
   isAuthenticatedSignal,
   isDesktopSidebarSignal,
   useCurrentPage,
   layoutChoiceSignal,
+  navigationLoadingSignal,
+  screenAccessSignal,
 } from "shared-lib-web";
 import { AppLayout, AsideLayout } from "shared-lib-web/layout";
 import { useEffect, type ComponentType, type ReactElement } from "react";
 import { shellConfig } from "./config.ts";
-import { attachMfeBody, findAuthRoute, findMfeRoute, mfeErrorSignal, syncMfes, type MfeRoute } from "./mfe.ts";
+import { attachMfeBody, findAuthRoute, findMfeRoute, mfeErrorSignal, mountedMfeSignal, syncMfes, type MfeRoute } from "./mfe.ts";
 import { signOut, startAppInit } from "./session.ts";
 import { readIsTopMenuShown, TOP_MENU_POSITION } from "./top-menu.ts";
 import { TopMenu } from "./top-menu.tsx";
@@ -80,9 +87,13 @@ function Shell() {
   useSignals();
   const page = useCurrentPage();
   const isSignedIn = isAuthenticatedSignal.value;
-  // After the layout (with #mfe-body) is on screen, and after every sign in / out: let single-spa (un)mount MFEs.
-  const signedInState = [isSignedIn];
-  useEffect(syncMfes, signedInState);
+  // The menu says who may open a page (permissions.read of the current page's menu item; not in the menu = allowed).
+  const isMenuLoading = navigationLoadingSignal.value;
+  const canReadPage = screenAccessSignal.value.read;
+  // After the layout (with #mfe-body) is on screen, after every sign in / out, and when the menu arrives or the read
+  // permission changes: let single-spa (un)mount MFEs (mfe.ts mounts an MFE only when the user may read its page).
+  const mfeState = [isSignedIn, isMenuLoading, canReadPage];
+  useEffect(syncMfes, mfeState);
   if (!isSignedIn) {
     return <SignedOutShell />;
   }
@@ -98,14 +109,20 @@ function Shell() {
     </div>
   );
   const sidebarUser = <UserMenu isInSidebar name={email} email={email} avatarUrl="/avatar.svg" onLogout={signOut} />;
+  // The user may not read this MFE page (its menu item has permissions.read false): PermissionDenied, not mounted.
+  const isMfeDenied = Boolean(mfeRoute) && !isMenuLoading && !canReadPage;
   const mfeError = mfeErrorSignal.value;
-  const showMfeError = Boolean(mfeRoute) && mfeError?.id === mfeRoute?.id;
+  const showMfeError = Boolean(mfeRoute) && !isMfeDenied && mfeError?.id === mfeRoute?.id;
+  // Menu click -> the menu or the MFE JS is still loading / bootstrapping: a skeleton until single-spa has mounted it.
+  const isMfeLoading = Boolean(mfeRoute) && !showMfeError && !isMfeDenied && mountedMfeSignal.value !== mfeRoute?.id;
 
   const pageContent = (
     <>
       {mfeRoute ? null : shellPage}
+      {isMfeDenied ? <PermissionDenied /> : null}
       {showMfeError && mfeRoute ? <MfeLoadError route={mfeRoute} /> : null}
-      {/* Every page MFE of env.mfe.js (render: "mfe-body") mounts here, one at a time. */}
+      {isMfeLoading ? <SkeletonPage /> : null}
+      {/* Every page MFE of env.mfe.js (render: "mfe-body") mounts here, one at a time. Keep it in the tree: single-spa mounts into it. */}
       <div ref={attachMfeBody} />
     </>
   );
@@ -125,9 +142,12 @@ function Shell() {
 
 /** The provider around the shell (type "shell": pages are paths; languages and menu are signals, see config.ts / session.ts). */
 export function Root() {
+  useSignals();
+  // While the app starts: the whole shell for a signed-in user, the sign-in screen otherwise.
+  const startFallback = isAuthenticatedSignal.value ? <SkeletonShell /> : <SkeletonAuthForm />;
   useEffect(startAppInit, RUN_ONCE);
   return (
-    <SharedWebUiProvider type="shell" config={shellConfig}>
+    <SharedWebUiProvider type="shell" config={shellConfig} loadingFallback={startFallback}>
       <Shell />
     </SharedWebUiProvider>
   );

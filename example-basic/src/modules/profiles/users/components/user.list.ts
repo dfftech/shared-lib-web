@@ -160,7 +160,7 @@ export function useUserList(): UserListModel {
       data: visibleUsers,
       columns,
       getRowId: readUserRowId,
-      layout: 'table',
+      layout: 'rows',
       rendering: 'client',
       height: 'auto',
       loading: userListIsLoading.value,

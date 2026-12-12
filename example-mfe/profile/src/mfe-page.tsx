@@ -7,7 +7,7 @@
 //   no header: in the aside layout (layoutChoiceSignal "aside", picked on the shell's Settings page), or when the MFE runs alone.
 
 import { effect } from "@preact/signals-react";
-import { SharedWebUiProvider, isAsideLayoutSignal, layoutChoiceSignal } from "shared-lib-web";
+import { SkeletonPage, SharedWebUiProvider, isAsideLayoutSignal, layoutChoiceSignal } from "shared-lib-web";
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { startConfigData } from "./app-init/app-init.service.ts";
 import { config } from "./config.ts";
@@ -41,7 +41,7 @@ export function MfePage(props: MfePageProps) {
   useEffect(startConfigData, RUN_ONCE);
   const pageClassName = props.isInShell ? "flex flex-col gap-4" : "flex min-h-screen flex-col gap-4 bg-base-200 p-4 lg:p-6";
   return (
-    <SharedWebUiProvider type="mfe" config={config}>
+    <SharedWebUiProvider type="mfe" config={config} loadingFallback={<SkeletonPage />}>
       <div className={pageClassName}>{props.children}</div>
     </SharedWebUiProvider>
   );

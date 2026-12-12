@@ -1,213 +1,261 @@
 ---
 name: shared-lib-web
 description: >
-  How to build an app on the shared-lib-web UI shell library: SharedWebUiProvider +
-  config.ts + lazy locale JSON files + pages. Layouts, sidebar/icon rail, full-width
-  mega menu, pages by ?page query parameter (NO router), DaisyUI light/dark
-  themes, i18n, RTL/LTR, permissions, Type* react-hook-form controls, overlays,
-  skeletons and markdown fields come from the library. Use with react-web-skill.md
-  for module structure.
+  How to build a React app on shared-lib-web: SharedWebUiProvider + config.ts + signals for backend data
+  (company details, menu, branches, languages, theme JSON) + pages picked from ?page (NO router). Covers every
+  export: layouts (AppLayout, AsideLayout, AuthLayout and parts), page blocks, Type* react-hook-form controls,
+  markdown controls, overlays, OTP modal, TypeTable / TypeDataView, media, skeletons, toasts, session, permissions,
+  branches, i18n with RTL, light/dark company themes, AppHttp and AppStorage. Use it for any change in an app that
+  imports shared-lib-web; pair it with react-web-skill.md (module folders) and dff-code-style-skill.md (code style).
 ---
 
-# shared-lib-web (UI shell library) — app guide
+# shared-lib-web — agent guide
 
-The app owns ONLY: `src/config.ts`, `src/nav/nav.service.ts`, `src/lang/lang.service.ts`, `src/locales/*.json`, `src/app.tsx`, `src/modules/*`.
-Components come from `shared-lib-web` (required). The app shell is OPTIONAL: `shared-lib-web/layout` gives a single
-`AppLayout` or its parts; a project may also write its own layout. Never re-implement in an app: header, sidebar, mega menu (when a library one fits), theme or language switcher,
-translation engine, RTL handling, query parameter helpers, toasts, modal/drawer/confirm, skeletons, empty/404/permission pages,
-storage helpers. Import them from `shared-lib-web`. Never add a router (react-router-dom) or AG Grid.
+Use the library; do not rebuild what it already has. Full details and every prop: `README.md` of this repository.
+Working references: `example-basic/` (one language), `example/` (everything), `example-mfe/` (shell + microfrontends).
+
+## Imports
+
+| From | Exports |
+| --- | --- |
+| `shared-lib-web` | provider, hooks, signals, services, Type* controls, components, page blocks, skeletons, AppHttp, AppStorage, types |
+| `shared-lib-web/layout` | `AppLayout`, `AsideLayout`, `AuthLayout`, `Header`, `Sidebar`, `SidebarNav`, `SidebarCollapseButton`, `MegaMenuBar`, `MegaMenuPanel`, `RailFlyout`, `RailTooltip`, `DRAWER_ID`, `DEFAULT_HEADER_MENU_POSITION` |
+| `shared-lib-web/markdown` | `TypeMdx`, `TypeMdv`, `TypeLangMd` (needs `@uiw/react-md-editor`) |
+| `shared-lib-web/styles.css` | `@import` it in `index.css` after `tailwindcss` |
+
+## Hard rules
+
+1. **No router.** Pages come from `useCurrentPage()`; change them with `openPage()` / `PageLink`. Never add react-router-dom.
+2. **Never re-implement** header, sidebar, mega menu, switchers, translation, RTL, query-param helpers, toasts,
+   modal / drawer / confirm, skeletons, empty / 404 / permission pages, HTTP or storage helpers. Import them.
+3. **HTTP only through `AppHttp`**, storage only through `AppStorage` + the key constants. No `fetch`, no own
+   `app.http.ts` / `app.storage.ts`. Service URLs (`MS_URLS`) live in the app's `config.ts`.
+4. **Backend data the shell shows are signals in the config** (`companyDetails`, `supportLanguages`, `branches`,
+   `menuNavigation`, optionally `locale`, `theme`). The app fills them; `null` = not here yet; set `[]` / `{}` on errors.
+5. **Icons only through `TypeIcon`** or icon-name strings (`icon="Save"`, `NavItem.icon`). No direct lucide imports, no react-icons.
+6. **DaisyUI semantic colours only** (`bg-base-100`, `text-base-content`, `btn-primary`, `text-error`). Never `bg-white`,
+   `text-gray-*`, `dark:`. Full class names only (no `"btn-" + x`).
+7. **Data tables:** `TypeDataView` (TanStack) or `TypeTable`. Never AG Grid.
+8. **Texts:** every visible text through `t()` / `translate()`; keys are `"key"` or `"group.key"` (one level only).
+9. **Code style** (`npm run check:style`): top-level functions only, no call inside a call, no chained calls, named
+   exports, `.ts` logic + `.tsx` markup with the same base name, imports with extensions. Pass values to handlers with
+   `data-value` (`TypeButton dataValue` → `readDataValue(event)`), never inline arrows. Build control props with
+   top-level builder functions, not `useMemo`.
+10. `useUi()`, `useCurrentPage()`, `useQueryParam()` already subscribe to signals: do not add `useSignals()` in the
+    same component. A component that reads `someSignal.value` without them calls `useSignals()`.
+11. Vite: `define: { global: "globalThis" }`. Same `appNameKey` in a shell and all its MFEs.
 
 ## Files an app has
 
 ```
 src/
-├── main.tsx            createRoot(...).render(<Root />)
-├── root.tsx            <SharedWebUiProvider config={config} nav={navSignal.value} lang={langSignal.value}><App /></SharedWebUiProvider>
-├── nav/nav.service.ts  navSignal (null) + loadNav() after login: navSignal.value = await AppHttp.Get(menuUrl)
-├── lang/lang.service.ts langSignal (null) + loadLanguages() at start: langSignal.value = await AppHttp.Get(languagesUrl)
-├── app.tsx             ONE component: AuthLayout when signed out; signed in: AppLayout (or the project's own layout) + the component for useCurrentPage()
-│                       from a PAGE_ELEMENTS map (keys = menu hrefs), wrapped in Suspense + screenAccessSignal check (key={page})
-├── config.ts           UiConfig: appNameKey (key / ENV_BASE_NAME), companyDetails (brand), defaultLanguage (optional, default "en-US"), locale, loadThemes, themes, darkThemes, layout, http (NO menu, NO language list, NO router, NO storage)
-├── index.css           @import "tailwindcss"; @import "shared-lib-web/styles.css"; @plugin "daisyui" {...}
-├── locales/{code}.json one JSON per language code: en-US.json, ar-SA.json (loaded by config.locale)
-└── modules/...         see react-web-skill.md
+├── main.tsx                       createRoot(...).render(<Root />)
+├── root.tsx                       useEffect(startAppInit, RUN_ONCE) + <SharedWebUiProvider type config loadingFallback><App /></SharedWebUiProvider>
+├── config.ts                      UiConfig + MS_URLS (readEnvData / toAbsoluteUrl)
+├── app-init/app-init-signals.ts   signal<CompanySource|null>, signal<MenuSource|null>, signal<CustomThemesModule|null> ... (null)
+├── app-init/app-init.service.ts   loads company details -> theme JSON at start; menu (and branches) after sign in
+├── app.tsx                        signed out: <AuthLayout><LoginPage/></AuthLayout>; signed in: layout + PAGES[page]
+├── index.css                      @import "tailwindcss"; @import "shared-lib-web/styles.css"; @plugin "daisyui" {...}
+├── locales/{code}.json            (or locales/{code}/{group}.json with loadLocaleGroups, or texts from an API)
+└── modules/...                    see react-web-skill.md
+public/env.js                      window.env = { REACT_APP_<KEY>_API_BASE_URL: "..." }
 ```
 
-## config.ts
+`app.tsx` pattern:
 
-- No `languages` in config.ts: the list comes from the backend as `lang` (same pattern as `nav`): `null` first
-  (`defaultLanguage` is shown), then the reply `{ data: [{ code: "en-US", name, flag?, direction?, isDefault? }] }`.
-  Texts: `locale` = TOP-LEVEL function `locale(code)` returning ``import(`./locales/${code}.json`)``. RTL is automatic for ar, he, fa, ur.
-  Codes are always full: "en-US", files `en-US.json`, `nameLang`/TypeLang keys "en-US". Without the prop: `setLanguages(reply)`.
-- `themes` + `darkThemes`: DaisyUI theme names; enable each in `@plugin "daisyui"`.
-- Custom themes JSON (`loadThemes` / `customThemes`): an object keyed by theme name —
-  `{ "org-dark": { "isDark": true, "name": "org-dark", "variables": { "color-primary": "oklch(...)", ... } }, "org-light": {...} }`.
-- Brand: `companyDetails` (REQUIRED, a signal the app fills; null = not here yet) → `{ appName, companyName, faviconUrl, logoUrl, logoDarkUrl }`.
-  No `appName` / `logoUrl` / `logoDarkUrl` in config.ts: they come only from the company details (no appName: `appNameKey`; no logo: none).
-  appName = label + tab title, faviconUrl = tab icon, logoDarkUrl on dark themes (else logoUrl), companyName = logo alt
-  (`companyDetailsSignal` to show it elsewhere). By hand: `setCompanyDetails(reply)`.
-- `layout`: `{ menuMode: "sidebar" | "megamenu", isSidebarCollapsible, showMenu }`.
-- No `navigation` in config.ts: the menu is the signal `menuNavigation` (below).
-  `icon` is a lucide name string. `permissions: { read, create, update, delete }`; `read: false` hides the item.
-  Adding a page = menu entry in the backend + one entry in PAGE_ELEMENTS in app.tsx (key = menu href).
-- Menus from the backend are a SECOND config, `nav`, separate from config.ts:
-  `<SharedWebUiProvider config={config} nav={menuResponse}>` with the reply as it is (`{ data, meta }` or the list).
-  `null` = menu skeleton (usual first value; set the reply when the API answers, `[]` on error). Without the prop: `setMenuLoading()` → `setMenu(reply)`; `clearMenu()` on logout.
-  The Root group (`ADMIN_ROOT`) is flattened, items sorted by `priority`, icons like `layout-dashboard` fixed, flat
-  `read/create/update/delete` become permissions. Options: the second argument of `setMenu(reply, { rootMenuIds, isRootFlattened })`.
-- `layout.headerSettings`: `"inline"` switchers or `"menu"` (⚙ settings dialog). `layout.toastPosition`, `layout.showScrollToTop`.
-- No router. The current page is `?page=<menu href>` (`layout.pageParam`, default "page"; `homePath` when missing). Menu clicks only change the query parameter (History API, no redirect, no reload).
-
-## Locale JSON
-
-- Nested keys read with dots: `t("user.name")`. Placeholders: `"Hello {{name}}"` → `t("welcome", { name })`.
-- Translate the shell keys `ui.*` and every dff-util `ConstKeys` used by validation (flat top-level keys).
-- Same keys in every language file.
-
-## useUi() and services
-
-```ts
-const { locale, theme, direction, t, changeLanguage, changeTheme, languages, themes, config } = useUi();
+```tsx
+const pageElement = PAGES[page] ?? notFound;   // PAGES keys = backend menu hrefs
+<AppLayout headerEnd={userMenu} sidebarUser={sidebarUserMenu}>
+  <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
+</AppLayout>
 ```
 
-- Call `useUi()` in the `.ts` hook of a component. Do not also call `useSignals()` in that component.
-- Outside components: `translate(key)`, `changeLanguage(code)`, `changeTheme(theme)`, `openPage(path)`, `ShowToast(msg, type)`.
-- Pages: `openPage("/profiles")` (removes the old page's params), `<PageLink page="/profiles">`, `useCurrentPage()`.
-- Query params (no redirect): `setQueryParam("userId", id)`, `setQueryParams({ userId, mode })`, `removeQueryParam("userId")`,
-  `readQueryParam("userId")` in handlers, `useQueryParam("userId")` in components (re-renders; do not add useSignals/useUi on top).
-  Keep drawer/popup state in the URL this way (refresh and shared links reopen it) instead of localStorage.
-- Permissions: `screenAccessSignal.value.read ? <Page /> : <PermissionDenied />` for pages, `canAccess("update")` for buttons.
-- Backend translations: `trans(record.nameLang, record.name)`.
-- Storage: only `AppStorage` + the key constants from shared-lib-web (never an own app.storage.ts):
-  `AppStorage.setData(BRANCH_ID, id)`, `AppStorage.getData(TOKEN)`, `AppStorage.getText(THEME)`, `AppStorage.removeData(BRANCH_ID)`,
-  `AppStorage.clearData()` (keeps the preferences), `AppStorage.envData("API_BASE_URL")`.
-  Storage is picked by the key only: localStorage = LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME
-  (fixed list, no config key); everything else (TOKEN, AUTH_USER, NAV, TRANS, BRANCH_ID …) is sessionStorage.
-  `config.appNameKey` ("ORG") is the key prefix (ORG-TOKEN, ORG-LANG …) and the window.env base
-  (REACT_APP_ORG_API_BASE_URL); the app label comes from `companyDetails.appName` (shown with t()), else `appNameKey`. No storage / languageKey / themeKey config.
-  Read storage inside functions, not at module load (the prefix comes from the config registered by the provider).
-- HTTP: only `AppHttp` from shared-lib-web (config `http: { baseUrl, logoutUrl, tokenKey?, headers?, loadUrl?, showProgress? }`; never an own app.http.ts); every request gets
-  `Authorization: Bearer <TOKEN>`, `x-session-id`, `x-branch-id` (AppStorage BRANCH_ID, "" when none) and the progress bar.
-  Branch: `setBranch(branch.id, branch.name)`, `readBranchId()`, `branchIdSignal`, `clearBranch()` (endSession clears it). Base URL: window.env REACT_APP_<APPNAMEKEY>_API_BASE_URL, else http.baseUrl (relative "/api" is made absolute).
-  `AppHttp.Get(url, params)`, `Post`, `Put(url, id, body)`, `Patch`, `Delete(url, id)`, `Load(id, params)`, `CloudUpload` / `uploadFile`, `DownloadFile`, `uploadToSignedUrl(file, uploadUrl, downloadUrl)`.
-  Type API replies when the shape is known: `AppHttp.Get<UserResponse>(url, params)`, `AppHttp.Post<UserRow>(url, body)`,
-  `AppHttp.Put<UserRow>(url, id, body)`, `AppHttp.Delete<ResponseType>(url, id)`, `AppHttp.Patch<UserRow>(url, body)`,
-  `AppHttp.Load<OptionResponse>("COUNTRY")`, or `AppHttp.GetShared<LanguageResponse>(url)`. The generic is the
-  compile-time result type (`unknown` by default); it does not convert or validate runtime data.
-  Service URLs are PROJECT level, NOT in AppHttp: the app's config.ts exports
-  `MS_URLS = { api, events, main, reports, sor, tms, util }` (each `window.env REACT_APP_<KEY>_MS_<NAME>_URL`, else `${API_BASE_URL}/<prefix>-<service>`) with
-  `API_BASE_URL = toAbsoluteUrl(readEnvData(APP_NAME_KEY, "API_BASE_URL") ?? default)`; call `AppHttp.Get(`${MS_URLS.main}/...`)`.
-  AppHttp / AppStorage read the plain config (no signals); before the provider call `setAppConfig(config)`.
-- Login state: `startSession(token, user, isRemembered)`, `endSession(keepKeys)` (goes to `http.logoutUrl`), `authUserSignal`, `isAuthenticatedSignal`.
-- Backend option rows: `const rows = readResponseRows(response); options.value = toOptionTypes(rows);`.
-- Option lists: `readCountryOptions()`, `readTelCodeOptions()`, `readLanguageOptions()` (from dff-util data) in `hooks/service-load.ts`.
-- Shared types: `TranslationType`, `ScreenAccessType`, `MenuAccessType` plus HTTP types from `shared-lib-web`;
-  HTTP types include `FileType`, `JsonValueType`, `KeyValueType`, `OptionType`, `OrderType`, `PersonaType`,
-  `PubSubEventType`, `RequestBodyType`, `RequestByCodeType`, `RequestByIdType`, `RequestByKeyType`,
-  `RequestByNameType`, `RequestByTypeType`, `RequestParamType`, `RequestQueryType`, `ResponseType`, `SearchType`,
-  `SessionInfo`, and `SessionUser`. Prefer these shared exports over local copies.
+## Recipes
 
-## Layouts and components
-
-| Use | Import |
+| Task | Do this |
 | --- | --- |
-| Signed-in shell (optional, `shared-lib-web/layout`) | `<AppLayout headerEnd={<UserMenu ... />} sidebarFooter={...}>{pageElement}</AppLayout>`; options `showHeader`, `showSidebar`, `header`, `sidebar`, `footer`, `sidebarUser={<UserMenu isInSidebar ... />}` (user at the bottom of the side menu) |
-| Branch switcher | `<SharedWebUiProvider branch={reply} />` (rows: `isDefault` = first selection, `disabled` = not selectable) + `config.branchLabel` (title, t()); hidden when null / []; `setBranches(reply)` before the menu request |
-| Menu on / off at runtime | `setMenuVisible(false/true)`, `toggleMenuVisible()`, `isMenuVisibleSignal`; start value `config.layout.showMenu` |
-| Own shell from parts (`shared-lib-web/layout`) | `<Header isStandalone endContent={...} />`, `<SidebarNav isAlwaysExpanded />`, `Sidebar` (collapse button fixed at its bottom), `SidebarCollapseButton`, `MegaMenuBar`/`MegaMenuPanel`, `RailFlyout` |
-| No top header, side menu only (`shared-lib-web/layout`) | `<AsideLayout sidebarUser={<UserMenu isInSidebar ... />}>{page}</AsideLayout>` — rail always on small screens, no mega menu, user at the sidebar bottom (`showSettings` adds a settings button, default off) |
-| Login / register (`shared-lib-web/layout`) | `<AuthLayout>{page}</AuthLayout>` |
-| Sticky page header with actions | `<HeadLayout title={...} actions={<>Cancel + <TypeButton type="submit" form="x-form" /></>} />` + `<form id="x-form">` |
-| Page header / filters (not sticky) | `ArticleLayout` |
-| Form or details card | `ContentLayout` |
-| Table | `GridLayout` + `TypeTable` (+ `readRowKey(event)`) |
-| Virtualized data views | `TypeDataView` with TanStack `ColumnDef` columns; client/server rendering, all row layouts and controls |
-| Floating add button | `FloatLayout` + `TypeButton isIconOnly` |
-| Edit/view panel | `TypeDrawer` |
-| Dialog | `TypeModal`; destructive confirm: `TypeConfirm tone="error"` |
-| Image / video with preview popup | `<TypeImage src={full} previewSrc={small} alt={t(...)} />`, `<TypeVideo src={url} poster={img} title={t(...)} />`, optional `width` / `height` (px number or CSS size) (skeleton while loading, click opens the popup; video plays there) |
-| Row/menu actions | `TypeDropdown` + `readDataValue(event)` |
-| List filters | `TypeSearch` (`onChange` or `onSearch` + `readSearchText`), `TypeFilter` |
-| File upload | `TypeUpload` (form) / `TypeUploadBox` (controlled): `fileType`, `maxSize`, `isMultiple` + `totalSize`; then `uploadToSignedUrl(file, uploadUrl, downloadUrl)` |
-| Loading | `SkeletonPage`, `SkeletonForm`, `SkeletonTable`, `SkeletonCards`, `SkeletonDashboard`, `SkeletonChat`, `SkeletonAuthForm`, `SkeletonArticle`, `SkeletonMenu`, `SkeletonFloat` |
-| Empty / errors | `EmptyState`, `PermissionDenied`, `PageNotFound`, `ComingSoon` |
+| Add a page | Menu entry in the backend (`href`, `icon`, permissions) + one `PAGES` entry in `app.tsx` (key = href). |
+| Go to a page | `openPage("/profiles")`, `openPage("/profiles", { userId })`, `<PageLink page="/profiles">`. |
+| Keep popup / drawer state | `setQueryParam("userId", id)`, `removeQueryParam("userId")`; read with `useQueryParam("userId")` (component) or `readQueryParam` (handler). |
+| Call the API | `await AppHttp.Get<Reply>(\`${MS_URLS.main}/x\`, params)`, `Post(url, body)`, `Put(url, id, body)`, `Patch(url, body)`, `Delete(url, id)`, `Load("COUNTRY")`, `GetShared(url)` (same data for everyone). Errors: `readErrorMessage(error)`. |
+| Show a message | `ShowToast(text, "success" \| "error" \| "warning" \| "info")`. |
+| Sign in / out | After the login API: `startSession(user, isRemembered)`. Log out: `endSession()`. State: `isAuthenticatedSignal`, `authUserSignal`. |
+| Check permissions | Page: `screenAccessSignal.value.read ? page : <PermissionDenied />`. Button: `canAccess("update")`. Handler: `if (isAccessDenied("delete")) return;`. |
+| Menu | `menuSignal.value = reply` after sign in (`null` first = skeleton, `[]` on error). Hide it: `setMenuVisible(false)`. |
+| Branches | `branchSignal.value = reply` after sign in, before the menu. Selected: `branchIdSignal`; requests send `x-branch-id`. |
+| Brand | `companySignal.value = reply` (`appName`, logos, `faviconUrl`, `theme`, `locales`). `isAppNameHidden: true` = logo only. |
+| Languages | From company `locales` or `supportLanguages`. Switch: `changeLanguage(code)`. Backend multi-language text: `trans(row.nameLang, row.name)`. |
+| Theme | `config.theme` = signal with the company theme JSON (`[{ name: "org-light", isDark: false, variables }, { name: "org-dark", isDark: true, ... }]`). User switch: `changeTheme("dark")` / `toggleTheme()`. |
+| Form | `useForm` in `{module}.form.ts`; `TypeInput` / `TypeSelect` / ... with `{ control, name, label, rules }`; submit with `form.handleSubmit(topLevelHandler)`. |
+| Sticky page header | `<HeadLayout title actions={<TypeButton type="submit" form="x-form" .../>} />` + `<form id="x-form">`. |
+| List page | `HeadLayout` (title, `TypeSearch`, `TypeFilter`) + `TypeDataView` + `FloatLayout` with an add `TypeButton isIconOnly`. |
+| Edit / view panel | `TypeDrawer`; dialog: `TypeModal`; delete: `TypeConfirm tone="error"`. |
+| Verify email / phone | `http.otp` in config, render `<OtpModal />` once, `openOtpModal({ userId, onVerified })`. |
+| Upload | `TypeUpload` (form) / `TypeUploadBox` (controlled) with `fileType`, `maxSize`; then `uploadToSignedUrl(file, uploadUrl, downloadUrl)`. |
+| Loading | `Suspense` fallback or `isLoading ? <SkeletonForm /> : ...` (see skeleton list). |
+| Empty / errors | `EmptyState`, `PermissionDenied`, `PageNotFound`, `ComingSoon`. |
+| Microfrontend | `<SharedWebUiProvider type="mfe">`, no `AppLayout`, `layout.pageMode: "path"`, reuse `readSavedCompanyDetails()` and `readThemePair()` before calling the API (the saved theme pair only when its entry names are `"<theme>"` / `"<theme>-…"` for `readCompanyThemeName(details)`, else GET the theme again). No permission check inside an MFE (it has no menu, so `screenAccessSignal` / `canAccess` always allow): the shell mounts it only when `canAccessPath("read", path)` and the menu is loaded, else shows `<PermissionDenied />`. |
 
-## Icons — TypeIcon only
+## Config (`UiConfig`) keys
 
-- `<TypeIcon name="Users" />`, `<TypeIcon name="Pencil" size={16} title={t("user.edit")} onPress={handleEditClick} />`.
-- `TypeButton icon="Save"`, `NavItem icon: "Users"`, `UserMenuItem icon`, `OptionType.icon` in TypeDropdown use the same names.
-- Never import icon components directly and never use react-icons.
+`appNameKey` (required; storage prefix + `window.env` prefix) · `companyDetails` (required signal) · `isAppNameHidden` ·
+`supportLanguages` · `branches` · `menuNavigation` · `locale` (function `(code) => import(...)` /
+`loadLocaleGroups.bind(null, import.meta.glob(...))` / signal + `fillLocaleBundle`) · `defaultLanguage` · `theme`
+(function or signal) · `homePath` · `branchLabel` ·
+`layout { defaultLayout, menuMode, showMenu, isSidebarCollapsible, headerSettings, showLayoutChoice, toastPosition, showScrollToTop, pageParam, pageMode }` ·
+`http { baseUrl, logoutUrl, signoutUrl, regenerateUrl, tokenKey, tokenCookie, credentials, headers, loadUrl, showProgress, otp { sendUrl, verifyUrl, resendSeconds, length } }`.
 
-## Forms (react-hook-form)
+There are NO config keys `languages`, `navigation`, `appName`, `logoUrl`, `themes`, `darkThemes`, `loadThemes`,
+`customThemes`, and NO provider props `nav`, `lang`, `branch`.
 
-- `useForm<T>({ defaultValues })` in `{module}.form.ts`; rules in `hooks/validation.ts` with `ConstKeys.*` messages and `RegExp.*` patterns.
-- Controls (props `{ control, name, label, rules }`): `TypeInput`, `TypeTextArea`, `TypeSelect`, `TypeSwitch`, `TypeCheckbox`,
-  `TypeDate` (`isDateTime`), `TypeTime`, `TypeOtp` (`length`), `TypeList` (`selectionMode`), `TypeLang` (`type`: text/textarea).
-- Markdown (needs @uiw/react-md-editor): `import { TypeMdx, TypeMdv, TypeLangMd } from "shared-lib-web/markdown"`.
-  `TypeMdx` editor, `TypeLangMd` editor per language, `TypeMdv` viewer (`text` or `textByLanguage`).
-- Multi-language values (`TypeLang`, `TypeLangMd`) are `TranslationType` objects `{ "en-US": "...", "fr-FR": "..." }`; show them with `trans(value, fallback)` or `TypeMdv textByLanguage`.
-- Build each props object with a TOP-LEVEL builder function, not `useMemo(() => ...)`:
+## Export index
 
-```ts
-function buildEmailProps(control: Control<UserType>, t: TranslateFunction): TypeInputProps<UserType> {
-  return { control: control, name: "email", type: "email", label: t("user.email"), rules: userValidation.email };
-}
-```
+Every public export, by area. Exact props and signatures: `README.md`.
 
-- Submit: `const onSubmit = form.handleSubmit(handleUserSave);` with `handleUserSave` at top level.
+**Provider and hooks** — `SharedWebUiProvider` (`config`, `type`, `loadingFallback`; mounts toasts, progress bar, media
+popup, settings dialog), `useUi` (`t`, `locale`, `direction`, `theme`, `themeMode`, `isDarkTheme`, `isReady`,
+`languages`, `config`, `changeLanguage`, `changeTheme`, `toggleTheme`), `useCurrentPage`, `useQueryParam`,
+`ThemeProvider`, `TranslationProvider`, `UiContext`, `setAppConfig`, `readAppConfig`.
 
-## Click handlers that need a value
+**Pages** — `openPage`, `navigate`, `route`, `PageLink`, `isPageActive`, `readCurrentPage`, `readPageParam`,
+`readQueryParam`, `readQueryParams`, `setQueryParam`, `setQueryParams`, `removeQueryParam`, `buildPageHref`,
+`buildPagePath`, `buildQueryHref`, `buildQueryString`, `isPathPageMode`, `readPageFromLocation`, `toPagePath`,
+`toPageParamValue`.
 
-- `TypeButton dataValue={user.id} onPress={handleX}` → `readDataValue(event)`.
-- `TypeTable onRowClick={handleRowClick}` → `readRowKey(event)`.
-- `TypeDropdown onSelect={handleSelect}` → `readDataValue(event)`.
+**Session** — `startSession`, `endSession`, `restoreSession`, `isAuthenticatedSignal`, `authUserSignal`,
+`readAccessToken`, `readTokenKey`, `AUTH_USER_KEY`, `redirectToLogoutUrl`, `startSessionSync`, `handleSessionEvent`,
+`readCookie`, `readJwtToken`, `exchangeEnvToken`, `resetEnvTokenExchange`, `buildUserFromPayload`, `AUTH_JWT_TOKEN_ENV`.
 
-## Theme rules
+**Permissions** — `screenAccessSignal`, `canAccess`, `isAccessDenied`, `canAccessPath`, `findNavItemByPath`, `FULL_ACCESS`.
 
-- Use DaisyUI colours only (`bg-base-100/200/300`, `text-base-content`, `primary`, `error` …). Never `bg-white`, `text-gray-*`, `dark:` classes.
+**Menu / navigation** — `setMenu`, `setMenuLoading`, `clearMenu`, `setNavigation`, `setNavigationLoading`,
+`filterVisibleNavigation`, `changeNavigationMode`, `setMenuVisible`, `toggleMenuVisible`, `toggleSidebar`,
+`closeSidebar`, `toggleSidebarCollapsed`, `closeAllMenus`, `findNavTrail`, `isNavItemActive`, `isPathMatch`,
+`readNavLabel`, `toNavigation`, `toNavItems`, `toNavItem`, `readMenuRows`, `readMenuPermissions`, `flattenRootMenus`,
+`isRootMenu`, `unwrapRootMenu`, `sortActiveMenus`, `compareMenuPriority`.
 
-## Rules
+**Branches** — `setBranches`, `setBranch`, `clearBranch`, `readBranchId`, `branchIdSignal`, `branchNameSignal`,
+`branchesSignal`, `BranchSwitcher`, `readBranchName`, `DEFAULT_BRANCH_LABEL`, `toBranchOptions`, `findBranch`,
+`pickBranch`, `handleBranchSelect`.
 
-1. File names lowercase with `-` (`app-layout.tsx`, `user.form.ts`). No nested functions, no `abcd(xyz())`, no chained calls — run `npm run check:style` (see dff-code-style-skill.md).
-2. Create values before passing them to methods. No `method({ ... })`, `method(new Value())`, `method(buildValue())`,
-   or nested constructors/helpers. Name the object, array, class instance, result, and params before the call.
-3. No nested functions or callback hell. Use top-level handlers, `async` / `await`, `for...of`, and named callback
-   functions. No inline arrow callbacks or chained `.then()` callbacks.
-4. Named exports only. `.ts` = logic, `.tsx` = markup, same base name, import with extension.
-5. Use dff-util before writing any constant, regex, message key, helper or type.
-6. Full DaisyUI class names only (no `"btn-" + x`).
-7. Icons only through `TypeIcon` / icon name strings.
-8. Vite apps add `define: { global: "globalThis" }` (needed by dff-util).
+**Company / brand** — `companyDetailsSignal`, `setCompanyDetails`, `readCompanyDetails`, `readSavedCompanyDetails`,
+`readCompanyThemeName`, `DEFAULT_COMPANY_THEME`, `isCompanyPending`, `readAppNameLabel`, `readLogoUrl`, `AppBrand`.
 
-## Reference
+**Languages** — `changeLanguage`, `translate`, `trans`, `interpolate`, `lookupMessage`, `LanguageSwitcher`,
+`setLanguages`, `toLanguageOptions`, `toLanguageOption`, `readLanguageRows`, `readDefaultLanguageCode`,
+`resolveDirection`, `findLanguageOption`, `RTL_LANGUAGE_CODES`, `readBrowserLanguageCodes`, `matchLanguageCode`,
+`readBrowserLanguage`, `readDefaultLanguage`, `readFallbackLanguage`, `readStartLanguageCandidates`, `DEFAULT_LANGUAGE`,
+`loadLocaleMessages`, `unwrapLocaleModule`, `loadLocaleGroups`, `readLocaleFilePath`, `ROOT_LOCALE_GROUP`,
+`fillLocaleBundle`, `requestedLocalesSignal`, `LOCALE_WAIT_MS`, `findDeepLocaleKeys`, `MAX_KEY_PARTS`,
+`DEFAULT_UI_MESSAGES` (the `ui.*` keys to translate).
 
-`example/` in the shared-lib-web repository follows this skill
-(login, dashboard, users CRUD, components showcase, settings, 11 languages, all 35 DaisyUI themes + custom org-light/org-dark, both navigation modes).
+**Themes** — `changeTheme`, `toggleTheme`, `ThemeSwitcher`, `themeModeSignal`, `themeSignal`, `themePairSignal`,
+`isDarkThemeSignal`, `DAISYUI_THEME_PAIR`, `THEME_MODES`, `isThemeMode`, `readDefaultThemeMode`, `readInitialThemeMode`,
+`applySavedThemeMode`, `setCustomThemes`, `customThemesSignal`, `isThemeListReadySignal`, `readThemePair`,
+`findThemePair`, `applyThemePair`, `loadConfigTheme`, `followConfigTheme`, `buildCustomThemeCss`, `isValidCustomTheme`,
+`toCustomThemeList`, `unwrapThemesModule`.
 
-## TypeDataView
+**Layouts** (`shared-lib-web/layout`) — `AppLayout` (`headerEnd`, `headerMenu`, `headerMenuPosition`, `sidebarUser`,
+`sidebarFooter`, `showHeader`, `showSidebar`, `header`, `sidebar`, `footer`), `AsideLayout` (`sidebarUser`,
+`sidebarFooter`, `showSettings`, `showSidebar`, `sidebar`, `footer`), `AuthLayout`, `Header`, `Sidebar`, `SidebarNav`,
+`SidebarCollapseButton`, `MegaMenuBar`, `MegaMenuPanel`, `RailFlyout`, `RailTooltip`, `DRAWER_ID`,
+`DEFAULT_HEADER_MENU_POSITION`. Layout choice (main entry): `layoutChoiceSignal`, `changeLayoutChoice`,
+`applySavedLayoutChoice`, `toLayoutChoice`. Layout signals: `isDesktopSidebarSignal`, `isMenuVisibleSignal`,
+`isSidebarOpenSignal`, `isSidebarCollapsedSignal`, `isRailEverywhereSignal`, `isAsideLayoutSignal`,
+`isSmallScreenSignal`, `navigationModeSignal`, `isSettingsOpenSignal`.
 
-Install `@tanstack/react-table` and `@tanstack/react-virtual`. Define TanStack `ColumnDef<Row>[]` columns,
-usually in a top-level constant or a `useMemo` with `[]`. Use `rendering="client"` for local data and
-`rendering="server"` (the default) with `rowCount`, paging and sort/filter handlers for API data.
+**Page blocks** — `HeadLayout` (`title`, `actions`, `children`, `isBelowHeader`, `isFullWidth`), `ArticleLayout`
+(section: title / filters), `ContentLayout` (form or details card), `GridLayout` (table), `FloatLayout` (floating add button).
 
-```tsx
-const columns: ColumnDef<User>[] = [
-  { accessorKey: "name", header: "Name", size: 240 },
-  { accessorKey: "email", header: "Email" },
-  { accessorKey: "role", header: "Role", enableSorting: false },
-  { accessorKey: "age", header: "Age", meta: { className: "text-right" } },
-];
+**Form controls** (react-hook-form; common props `control`, `name`, `label`, `rules`, `error`, `hint`, `disabled`,
+`className`) — `TypeInput` (`type`, `placeholder`, `autoComplete`, `size`), `TypeTextArea` (`rows`), `TypeSelect`
+(`options`, `placeholder`), `TypeSwitch` (`isCheckbox`), `TypeCheckbox`, `TypeDate` (`isDateTime`, `min`, `max`),
+`TypeTime` (`granularity`), `TypeOtp` (`length`, `isLabelHidden`), `TypeList` (`options`, `selectionMode`),
+`TypeLang` (`type`, `isTranslatable`; value `{ "en-US": "..." }`), `TypeUpload` / `TypeUploadBox` (`fileType`,
+`maxSize`, `isMultiple`, `totalSize`, `onError` ...), `readUploadFiles`, `readOptionLabel`, `formatDateInputValue`.
+Markdown: `TypeMdx` (`height`, `preview`), `TypeLangMd` (`height`, `isTranslatable`), `TypeMdv` (`text`, `textByLanguage`).
 
-<TypeDataView data={users} columns={columns} rendering="client" initialState={{ sorting: [] }} height={400} />
-```
+**Buttons / icons / menus / filters** — `TypeButton` (`label`, `action`, `icon`, `onPress`, `type`, `form`,
+`dataValue`, `isLoading`, `isOutline`, `isIconOnly`, `isBlock`, `size`), `TypeIcon` (`name`, `size`, `title`,
+`onPress`), `TypeDropdown` (`label`, `items`, `onSelect`, `icon`, `isIconOnly`, `align`, `isTop`), `TypeSearch`
+(`name`, `label`, `value`, `onChange`, `onSearch`) + `readSearchText`, `TypeFilter` (`label`, `options`, `value`,
+`onChange`, `allLabel`), `readDataValue`, `joinClassNames`.
 
-Views:
+**Overlays** — `TypeModal` (`isOpen`, `onClose`, `title`, `footer`, `size`, `isCloseHidden`), `TypeDrawer`
+(`isOpen`, `onClose`, `title`, `subTitle`, `actions`, `side`, `size`), `TypeConfirm` (`isOpen`, `title`, `message`,
+`tone`, `isLoading`, `onConfirm`, `onCancel`), `OtpModal`, `openOtpModal`, `closeOtpModal`, `cancelOtpModal`,
+`otpSendCall`, `handleOtpResend`, `handleOtpVerify`, `stopOtpResendCountdown`, `formatOtpCountdown`, `readOtpConfig`,
+`readOtpLength`, `OTP_FORM_ID`, `DEFAULT_OTP_LENGTH`, `DEFAULT_OTP_RESEND_SECONDS`, `otpModalSignal`,
+`otpSessionSignal`, `otpIsSendingSignal`, `otpIsVerifyingSignal`, `otpResendSecondsSignal`.
 
-```tsx
-<TypeDataView layout="rows" data={rows} columns={columns} />                         // rows
-<TypeDataView layout="list" data={rows} columns={columns} />                         // list
-<TypeDataView layout="grid-column" data={rows} columns={columns} />                  // grid-column
-<TypeDataView layout="grid-row" lanes={3} data={rows} columns={columns} />
-<TypeDataView layout="masonry-row" lanes={3} data={rows} columns={columns} />
-<TypeDataView layout="masonry-column" lanes={2} data={rows} columns={columns} />
-```
+**Tables** — `TypeTable` (`rows`, `columns: TableColumn[]`, `rowKey`, `isLoading`, `emptyKey`, `onRowClick`) +
+`readRowKey`; `TypeDataView` (TanStack `ColumnDef` columns; `rendering` `"server"`/`"client"`; `layout` `rows` / `list`
+/ `grid-column` / `grid-row` / `masonry-row` / `masonry-column`; paging, sorting, filters, column menu, pinning,
+resizing, selection, `onEndReached`, `loading`, `labels`) + `TYPE_DATA_VIEW_LABELS`.
+
+**Media** — `TypeImage` (`src`, `alt`, `previewSrc`, `fit`, `width`, `height`), `TypeVideo` (`src`, `title`, `poster`,
+`isPreviewable`), `MediaViewer`, `openMediaPreview`, `closeMediaPreview`, `mediaPreviewSignal`, `buildMediaStyle`.
+
+**App parts / feedback** — `UserMenu` (`name`, `email`, `avatarUrl`, `items`, `onLogout`, `isInSidebar`,
+`showSettings`) + `readInitials`, `SettingsMenu` + `openSettings` / `closeSettings`, `ShowToast`, `removeToast`,
+`clearToasts`, `toastsSignal`, `ToastContainer`, `ShowProgress`, `TopProgress`, `progressSignal`, `ScrollToTop`,
+`scrollToTop`, `PageLoader`, `EmptyState` (`icon`, `titleKey`, `descriptionKey`, `action`), `PermissionDenied`,
+`PageNotFound`, `ComingSoon` (`titleKey`).
+
+**Skeletons** — `SkeletonShell`, `SkeletonAuthForm` (`fields`), `SkeletonPage`, `SkeletonForm` (`fields`,
+`showTextArea`, `showSubmit`), `SkeletonTable`, `SkeletonCards` (`count`), `SkeletonDashboard`, `SkeletonArticle`,
+`SkeletonChat`, `SkeletonMenu`, `SkeletonFloat`.
+
+**HTTP** — `AppHttp` (`Get`, `GetShared`, `Post`, `Put`, `Patch`, `Delete`, `Load`, `Media`, `DownloadFile`,
+`CloudUpload`, `uploadFile`, `withProgress`, `BaseUrl`, `FullUrl`, `setHeader`, `Headers`, `RawHeaders`),
+`uploadToSignedUrl`, `clearSharedGetCache`, `ensureFreshToken`, `jwtRegenerateCall`, `requestRegeneratedToken`,
+`readRegenerateUrl`, `sendSignoutRequest`, `readSignoutUrl`, `readHttpCredentials`, `API_BASE_URL_ENV`,
+`toAbsoluteUrl`, `isHttpUrl`, `joinUrl`, `readErrorMessage`, `unwrapData`, `encryptPayload`, `decryptResponse`,
+`isEncryptedEnvelope`.
+
+**Storage** — `AppStorage` (`getData`, `getText`, `setData`, `removeData`, `clearData`, `cleanLocalStorage`,
+`envData`), `readEnvData`, `readEnvPrefix`, `buildEnvPrefix`, `readAppStoragePrefix`, `readPrefixedKey`,
+`isLocalStorageKey`, `readLocalStorageKeys`. Keys: `TOKEN`, `AUTH_USER`, `SESSION_INFO`, `SCREEN_ACCESS`,
+`SCREEN_ACTION`, `NAV`, `TRANS`, `DIR`, `LANG`, `THEME`, `THEME_DATA`, `COMPANY_DETAILS`, `LAYOUT_CHOICE`, `MENU_MODE`,
+`SIDEBAR_COLLAPSED`, `REMEMBER_ME`, `OTP_ID`, `BRANCH_ID`, `BRANCH_NAME`, `REGEN_EXPIRES_AT`, `ACTIVE_SESSION_ID`,
+`StorageKeys`, `LOCAL_STORAGE_KEYS`, `DEFAULT_APP_STORAGE_PREFIX`, `ENV_NAME_START`, `PREFERENCE_EVENT`, `SESSION_EVENT`.
+
+**Utilities** — `toOptionTypes`, `readResponseRows`, `readCountryOptions`, `readTelCodeOptions`, `readTelCode`,
+`readLanguageOptions`, `parseSizeToBytes`, `formatBytes`, `sumFileSizes`, `normalizeFileTypes`, `isFileTypeAllowed`,
+`readFileExtension`, `readFileIconName`, `resolveLucideIcon`, `isLucideIcon`, `toLucideName`, `FALLBACK_ICON`,
+`readSessionId`, `resetSessionId`, `setLeaveGuard`, `SharedRegExp`, `goBackInHistory`, `reloadPage`,
+`handleDocumentEscape`, `isSignalSource`, `startPreferenceSync`, `applySavedPreference`.
+
+**Other signals** — `uiConfigSignal`, `appTypeSignal`, `currentPageSignal`, `queryParamsSignal`, `pathnameSignal`,
+`localeSignal`, `directionSignal`, `languagesSignal`, `translationSignal`, `fallbackTranslationSignal`,
+`isTranslationReadySignal`, `navigationSignal`, `navigationLoadingSignal`.
+
+**Types** — config: `UiConfig`, `LayoutConfig`, `HttpConfig`, `OtpConfig`, `AppType`, `PageMode`, `NavigationMode`,
+`ToastPosition`, `ConfigSignal`, `ValueSignal`; replies: `CompanyDetails`, `CompanySource`, `MenuAccessType`,
+`MenuResponseType`, `MenuSource`, `MenuOptions`, `LanguageRowType`, `LangResponseType`, `LangSource`, `BranchRowType`,
+`BranchResponseType`, `BranchSource`, `BranchOption`; session: `AuthUser`, `ScreenPermissions`, `ScreenAccessType`,
+`ScreenAction`; navigation: `NavItem`, `OpenPageOptions`, `QueryParamOptions`, `QueryParamValues`, `LayoutChoice`,
+`HeaderMenuPosition`; languages: `Direction`, `LanguageOption`, `LocaleMessages`, `LocaleModule`, `LocaleLoader`,
+`LocaleCodeLoader`, `LocaleBundle`, `LocaleFileLoader`, `LocaleGroupFiles`, `WritableLocaleBundleSignal`,
+`TranslationType`, `TranslationRecord`, `TranslateFunction`, `TranslateParams`; themes: `Theme`, `ThemeMode`,
+`ThemePairNames`, `ThemePair`, `ThemesLoader`, `CustomTheme`, `CustomThemeEntry`, `CustomThemeMap`, `CustomThemes`,
+`CustomThemesModule`; context: `UiContextValue`, `UiContextState`; feedback: `ToastItem`, `ToastType`; controls:
+`TypeFieldProps`, `ButtonAction`, `ControlSize`, `IconName`, `ModalSize`, `DrawerSide`, `DrawerSize`,
+`ListSelectionMode`, `LangInputType`, `TimeGranularity`, `TableColumn`, `TypeDataViewLayout`, `TypeDataViewLabels`;
+files / media: `UploadOptions`, `UploadValue`, `FileTypeRules`, `MediaPreview`, `MediaType`, `MediaFit`, `MediaSize`;
+OTP: `OtpOpenOptions`, `OtpVerifiedResult`, `OtpSession`, `OtpFormType`, `OtpModalState`; HTTP / storage:
+`HttpParams`, `HttpHeaders`, `StoredValue`, `EncryptedEnvelope`, and from dff-util `ResponseType`, `SearchType`,
+`OptionType`, `FileType`, `JsonValueType`, `KeyValueType`, `OrderType`, `PersonaType`, `PubSubEventType`,
+`RequestBodyType`, `RequestByCodeType`, `RequestByIdType`, `RequestByKeyType`, `RequestByNameType`,
+`RequestByTypeType`, `RequestParamType`, `RequestQueryType`, `SessionInfo`, `SessionUser`.
+
+**Component props types** — `SharedWebUiProviderProps`, `ThemeProviderProps`, `TranslationProviderProps`,
+`PageLinkProps`, `AppLayoutProps`, `AsideLayoutProps`, `AuthLayoutProps`, `HeaderProps`, `SidebarProps`,
+`SidebarNavProps`, `SidebarCollapseButtonProps`, `HeadLayoutProps`, `SectionLayoutProps`, `AppBrandProps`,
+`LanguageSwitcherProps`, `UserMenuProps`, `UserMenuItem`, `SettingsMenuProps`, `ScrollToTopProps`, `EmptyStateProps`,
+`ComingSoonProps`, `SkeletonFormProps`, `SkeletonCardsProps`, `SkeletonAuthFormProps`, `TypeIconProps`,
+`TypeInputProps`, `TypeTextAreaProps`, `TypeSelectProps`, `TypeSwitchProps`, `TypeCheckboxProps`, `TypeDateProps`,
+`TypeTimeProps`, `TypeOtpProps`, `TypeListProps`, `TypeLangProps`, `TypeSearchProps`, `TypeFilterProps`,
+`TypeUploadProps`, `TypeUploadBoxProps`, `TypeImageProps`, `TypeVideoProps`, `TypeButtonProps`, `TypeDropdownProps`,
+`TypeModalProps`, `TypeDrawerProps`, `TypeConfirmProps`, `TypeTableProps`, `TypeDataViewProps`, `TypeMdxProps`,
+`TypeMdvProps`, `TypeLangMdProps`. Type a builder's return with them: `function buildEmailProps(...): TypeInputProps<UserType>`.

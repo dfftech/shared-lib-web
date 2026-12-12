@@ -1,18 +1,23 @@
 ---
 name: react-web
 description: >
-  Pure React (Vite/CRA, no Next.js) + daisyUI frontend conventions: route
-  page ScreenAccess/Suspense, module page/list/form/view, hooks
-  (data/types/service/validation), AppHttp, Type* props via useMemo spread,
-  AgGrid lists, and modal edit flow. No file-based routing — same signals,
-  types, and daisyUI conventions as next-daisy.
+  Pure React (Vite, no Next.js) + daisyUI module conventions for apps on shared-lib-web: module
+  page/list/form/view, hooks (data/types/validation/service/service-http/service-load), AppHttp,
+  Type* props from top-level builder functions, TypeDataView lists, TypeDrawer edit flow with the
+  screen action in query params. No router — pages come from useCurrentPage(). Use with
+  shared-lib-web-skill.md (library usage) and dff-code-style-skill.md (code style).
 ---
 
-# React (Web) + daisyUI System Prompt
+# React (Web) + daisyUI module conventions
 
-Stack: React (Vite/CRA, plain React — no Next.js) · daisyUI/Tailwind · signals · AppHttp · `dff-util` · `types/*` · AgGrid
+Stack: React 19 (Vite, plain React — no Next.js) · daisyUI/Tailwind · signals · `shared-lib-web` · `dff-util`
 
-This skill is identical to the Next.js + daisyUI conventions for signals, `types/*`, and daisyUI usage. The only difference is the app shell: **no Next.js, no App Router, no file-based routing.** The route/page component is a plain React component mounted wherever the app wires up screens (a router of the project's choice, a switch/if, or direct render) — it is not a Next.js `page.tsx` and does not rely on file-based routing conventions.
+The app shell, controls, page blocks, skeletons, `AppHttp` and `AppStorage` come from `shared-lib-web` (see
+`shared-lib-web-skill.md`). This skill is about how a **module** (one feature screen) is organized. There is **no
+router**: `app.tsx` maps the current page (`useCurrentPage()`) to a module page component. No Next.js, no App Router,
+no file-based routing, no react-router-dom.
+
+Reference module: `example/src/modules/profiles/users/` (and the same in `example-basic/`).
 
 ---
 
@@ -21,32 +26,31 @@ This skill is identical to the Next.js + daisyUI conventions for signals, `types
 `.ts` = TypeScript only (no JSX). `.tsx` = view / HTML. Same basename as the matching `.tsx` (import `./{module}.list.ts`).
 
 ```
-app-{module}.tsx                      ← Suspense + ScreenAccess only (plain component, no file-based routing)
+app.tsx                               ← PAGES map (menu href → <ModulePage />) + permission check, once for all pages
 modules/{path}/
-├── {module}.page.tsx                 ← list + modal (no auth) — HTML
+├── {module}.page.tsx                 ← list + TypeDrawer (view / form) + TypeConfirm; applies the screen action
 ├── components/                       ← list + form + view + grid
-│   ├── {module}.list.ts              ← list TypeScript
+│   ├── {module}.list.ts              ← list TypeScript (filters, TypeDataView props, handlers)
 │   ├── {module}.list.tsx             ← list HTML
-│   ├── {module}.form.ts              ← form TypeScript (useMemo, handlers)
+│   ├── {module}.form.ts              ← form TypeScript (useForm, top-level prop builders, handlers)
 │   ├── {module}.form.tsx             ← form HTML
 │   ├── {module}.view.ts              ← view TypeScript
 │   ├── {module}.view.tsx             ← view HTML
-│   └── {module}.grid.ts              ← AgGrid columnDefs / datasource
-├── hooks/                            ← TypeScript
-│   ├── data.ts                       ← init / default values
-│   ├── types.ts                      ← all types
-│   ├── validation.ts                 ← form rules
-│   ├── service.ts                    ← popup/edit-mode/screen-action signals (not HTTP)
-│   ├── service-http.ts               ← all HTTP calls + their loading signals
-│   └── service-load.ts               ← all option/load calls + option/loading signals
-layouts/   → ArticleLayout, ContentLayout, FloatLayout, GridLayout
-skeleton/  → skeleton-article, skeleton-table, skeleton-float
-types/     → TypeButton, TypeInput, TypeSelect, TypeSwitch, … (ALWAYS use)
+│   └── {module}.grid.ts              ← TypeDataView ColumnDef columns / TypeTable columns + cell renderers
+└── hooks/                            ← TypeScript
+    ├── data.ts                       ← init / default values
+    ├── types.ts                      ← all types
+    ├── validation.ts                 ← form rules
+    ├── service.ts                    ← popup / edit-mode / screen-action signals (not HTTP)
+    ├── service-http.ts               ← all HTTP calls + their loading signals
+    └── service-load.ts               ← all option / load calls + option / loading signals
 ```
 
-**This structure is mandatory, not illustrative.** Before implementation, inspect the target module and the closest analogous module. Preserve existing paths, filenames, and separation of concerns; do not move, rename, flatten, delete, consolidate, or duplicate files unless explicitly requested. Types belong in `hooks/types.ts`, defaults in `hooks/data.ts`, validation in `hooks/validation.ts`, HTTP in `hooks/service-http.ts`, option loading in `hooks/service-load.ts`, UI state in `hooks/service.ts`, non-JSX component logic in matching `.ts` files, and JSX in matching `.tsx` files. Do not create alternate `services/`, `models/`, `utils/`, or component locations for these concerns.
+From `shared-lib-web` (ALWAYS use, never local copies): page blocks `HeadLayout`, `ArticleLayout`, `ContentLayout`,
+`GridLayout`, `FloatLayout`; skeletons `SkeletonPage`, `SkeletonForm`, `SkeletonTable` …; controls `TypeInput`,
+`TypeSelect`, `TypeSwitch`, `TypeButton`, `TypeDataView`, `TypeDrawer`, `TypeConfirm` …
 
-`app-{module}.tsx` is a plain mounted component, not a framework route file — do not add Next.js-only conventions (no `"use client"`, no file-based routing, no framework default-export routing requirement). Whatever router the project uses (react-router-dom, a manual switch, or none) renders this component directly; the component itself never contains routing logic.
+**This structure is mandatory, not illustrative.** Before implementation, inspect the target module and the closest analogous module. Preserve existing paths, filenames, and separation of concerns; do not move, rename, flatten, delete, consolidate, or duplicate files unless explicitly requested. Types belong in `hooks/types.ts`, defaults in `hooks/data.ts`, validation in `hooks/validation.ts`, HTTP in `hooks/service-http.ts`, option loading in `hooks/service-load.ts`, UI state in `hooks/service.ts`, non-JSX component logic in matching `.ts` files, and JSX in matching `.tsx` files. Do not create alternate `services/`, `models/`, `utils/`, or component locations for these concerns.
 
 ---
 
@@ -60,13 +64,16 @@ types/     → TypeButton, TypeInput, TypeSelect, TypeSwitch, … (ALWAYS use)
   `method(new Value())`, `method(buildValue())`, `method(await loadValue())`, and `method({ ... })` are prohibited.
 - Avoid callback hell. Prefer `async` / `await`, top-level callback names, `for...of`, and small named functions.
 - For React arrays, do not use `.map((item) => <Row />)`; build rows with a top-level `buildRows(items)` function
-  and a `for...of` loop. Do not use inline event arrows; use `dataValue` plus top-level handlers.
+  and a `for...of` loop. Do not use inline event arrows; use `dataValue` plus top-level handlers
+  (`readDataValue(event)`).
+- `useEffect` gets a top-level function and a constant dependency list: `useEffect(loadUserListOnMount, RUN_ONCE)`.
 
 ```ts
 // WRONG
 await saveUser({ id: id, name: readName() });
 items.map((item) => <UserRow user={item} />);
 loadUsers().then((users) => saveUsers(users).then(updateRows));
+useEffect(() => { applyScreenAction(); }, []);
 
 // RIGHT
 const name = readName();
@@ -75,85 +82,90 @@ const saved = await saveUser(body);
 const rows = buildUserRows(items);
 const users = await loadUsers();
 await saveUsers(users);
+const RUN_ONCE: never[] = [];
+useEffect(applyScreenAction, RUN_ONCE);
 ```
 
 ---
 
-## Route page (permission + skeleton)
+## Page entry (permission + skeleton)
 
-Auth/permission **only** here — never in module pages. This is a plain React component; mount it however the project wires up screens (route element, conditional render, etc.) — no file-based routing required.
+Auth and permission are checked **once, in `app.tsx`** — never in module pages. Each module page is one entry of the
+`PAGES` map; the key is the `href` of the backend menu item. `AppLayout` / `AsideLayout` already wrap the page in
+`Suspense` with `SkeletonPage`.
 
 ```tsx
-import { Suspense } from "react";
-import { ArticleLayout } from "@/layouts/article-layout";
-import { ContentLayout } from "@/layouts/content-layout";
-import { FloatLayout } from "@/layouts/float-layout";
-import { SkeletonArticle } from "@/skeleton/skeleton-article";
-import { SkeletonTable } from "@/skeleton/skeleton-table";
-import { SkeletonFloat } from "@/skeleton/skeleton-float";
-import { ScreenAccess } from "@/utils/services/app.event";
-import { PermissionDenied } from "@/components/permission-denied";
-import { UserPage } from "@/modules/profiles/users/user.page";
+// app.tsx
+import { PageNotFound, PermissionDenied, screenAccessSignal, useCurrentPage } from "shared-lib-web";
+import { UserPage } from "./modules/profiles/users/user.page.tsx";
 
-export function User() {
-  return (
-    <Suspense fallback={<SkeletonPage />}>
-      {ScreenAccess.value.read ? <UserPage /> : <PermissionDenied />}
-    </Suspense>
-  );
-}
+const PAGES: Record<string, ReactElement> = {
+  "/profiles": <UserPage />,
+};
+const notFound = <PageNotFound />;
 
-function SkeletonPage() {
-  return (
-    <>
-      <ArticleLayout><SkeletonArticle /></ArticleLayout>
-      <ContentLayout><SkeletonTable /></ContentLayout>
-      <FloatLayout><SkeletonFloat /></FloatLayout>
-    </>
-  );
-}
+// inside App():
+const page = useCurrentPage();
+const pageElement = PAGES[page] ?? notFound;
+<AppLayout headerEnd={userMenu}>
+  <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
+</AppLayout>
 ```
+
+In a **microfrontend** the module page is rendered as it is (no permission check): an MFE has no menu, so
+`screenAccessSignal` always allows there. The shell checks `read` before it mounts the MFE and shows `<PermissionDenied />`
+itself (`example-mfe/shell/src/mfe.ts`, `shell.tsx`).
 
 ---
 
-## Module page (list + side modal)
+## Module page (list + side drawer)
 
-ScreenAction **only here** — never in list / form / view. Read `AppStorage.Get(SCREEN_ACTION)`.
+The screen action lives **only here** — never in list / form / view. It is kept in the address bar as query params,
+so a refresh or a shared link reopens the same popup (no redirect, no storage).
 
-| Action | Result |
+| Address | Result |
 |--------|--------|
-| `{module}:list` | popup closed |
-| `{module}:view:{id}` | open view |
-| `{module}:form:{id}` | open form (edit) |
-| `{module}:form` (no `:{id}`) | open form (new / add) |
+| no `userId` / `mode` | drawer closed (list only) |
+| `?userId=42` or `?userId=42&mode=view` | open view |
+| `?userId=42&mode=edit` | open form (edit) |
+| `?mode=add` | open form (new / add) |
 
 ```tsx
 // user.page.tsx
 import { useEffect } from "react";
-import { useSignals } from "@preact/signals-react/runtime";
-import { applyScreenAction, editModeUpdate, userIsEditMode, userIsPopupOpen } from "./hooks/service";
-import { UserForm } from "./components/user.form";
-import { UserList } from "./components/user.list";
-import { UserView } from "./components/user.view";
+import { SkeletonForm, TypeConfirm, TypeDrawer, useUi } from "shared-lib-web";
+import { UserForm } from "./components/user.form.tsx";
+import { UserList } from "./components/user.list.tsx";
+import { UserView } from "./components/user.view.tsx";
+import {
+  SelectedUser, applyScreenAction, closeUserDeleteConfirm, closeUserPopup, handleUserDeleteConfirm,
+  userDeleteConfirmOpen, userIsEditMode, userIsPopupOpen,
+} from "./hooks/service.ts";
+import { userDeleteIsLoading } from "./hooks/service-http.ts";
+
+const RUN_ONCE: never[] = [];
 
 export function UserPage() {
-  useSignals();
-  useEffect(() => { applyScreenAction(); }, []);
+  const { t } = useUi();
+  useEffect(applyScreenAction, RUN_ONCE);
+  const selectedUser = SelectedUser.value;
+  const formElement = selectedUser ? <UserForm key={selectedUser.id || "new"} /> : <SkeletonForm />;
+  const titleKey = userIsEditMode.value ? "user.editTitle" : "user.viewTitle";
   return (
     <>
       <UserList />
-      {userIsPopupOpen.value && (
-        <div className="modal modal-open">
-          <div className="modal-backdrop" role="button" tabIndex={0}
-            onClick={() => editModeUpdate(undefined)}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && editModeUpdate(undefined)} />
-          <div className="modal-box fixed right-0 top-0 h-screen w-full max-w-4xl rounded-none p-0">
-            <div className="h-full overflow-y-auto p-6">
-              {userIsEditMode.value ? <UserForm /> : <UserView />}
-            </div>
-          </div>
-        </div>
-      )}
+      <TypeDrawer isOpen={userIsPopupOpen.value} title={t(titleKey)} subTitle={selectedUser?.email} onClose={closeUserPopup}>
+        {userIsEditMode.value ? formElement : <UserView />}
+      </TypeDrawer>
+      <TypeConfirm
+        isOpen={userDeleteConfirmOpen.value}
+        title={t("user.deleteTitle")}
+        message={t("user.deleteText")}
+        tone="error"
+        isLoading={userDeleteIsLoading.value}
+        onConfirm={handleUserDeleteConfirm}
+        onCancel={closeUserDeleteConfirm}
+      />
     </>
   );
 }
@@ -168,10 +180,13 @@ export function UserPage() {
 
 ```ts
 export const userInitValues: UserType = { id: "", name: "", email: "", /* … */ };
-export const getDefaultUser = (): UserType => ({ ...userInitValues });
+
+export function getDefaultUser(): UserType {
+  return { ...userInitValues };
+}
 ```
 
-### `dff-util` types / constants / keys / patterns
+### `dff-util` and `shared-lib-web` helpers first
 
 Use shared `dff-util` exports instead of local duplicates:
 
@@ -183,9 +198,11 @@ import {
   AppDaysBack,
   AppRandomString,
   AppUUID4,
+  CallCurrencyConvert,
+  CallLangText,
   ConstKeys,
   ConstValue,
-  CurrencyConvert,
+  Countries,
   DateAndTime,
   DateTime12HrFormat,
   DateTime24HrFormat,
@@ -194,14 +211,12 @@ import {
   EncodeBase64,
   EncodeURL,
   LangCountryCode,
-  LangText,
   QueryCond,
   RegExp,
   SafeDecode,
   SafeEncode,
   TimeAgo,
   TruncateText,
-  countries,
   languages,
   toCamelCase,
   toEntityMapper,
@@ -230,30 +245,31 @@ import type {
 } from "dff-util";
 ```
 
-- Request/response types: `ResponseType`, `SearchType`, `KeyValueType`, `RequestBodyType`, `RequestQueryType`, `RequestByIdType`
+- Request/response types: `ResponseType`, `SearchType`, `KeyValueType`, `RequestBodyType`, `RequestQueryType`, `RequestByIdType` (also re-exported by `shared-lib-web`)
 - File/options/domain types: `FileType`, `OptionType`, `CountryType`, `LanguageType`, `LangCountryType`, `LangDirType`, `OrderType`, `ThemeType`
 - Constants: `ConstValue.ASC`, `ConstValue.DESC`, `ConstValue.LTR`, `ConstValue.RTL`, `ConstValue.LIGHT`, `ConstValue.DARK`, `ConstValue.EMPTY`
 - Message keys: use `ConstKeys.*`; common validation keys are `REQUIRED`, `MIN_LENGTH_REQUIRED`, `MAX_LENGTH_EXCEED`, `INVALID_EMAIL`, `INVALID_PHONE`, `FIELD_MUST_BE_NUMERIC`, `FIELD_MUST_BE_ALPHABETIC`, `FIELD_MUST_BE_ALPHANUMERIC`, `PASSWORD_TOO_WEAK`, `INVALID_URL`, `FILE_TOO_LARGE`, `WENT_WRONG`
-- Patterns: use `RegExp.EMAIL`, `RegExp.DIGITS_ONLY`, `RegExp.ALPHABETS_ONLY`, `RegExp.ALPHA_NUMERIC`, `RegExp.URL`, `RegExp.PHONE_US`, `RegExp.STRONG_PASSWORD`, `RegExp.DATE_YYYY_MM_DD`, `RegExp.TIME_HH_MM`, `RegExp.ISO_DATETIME`, `RegExp.UUID_V4`, `RegExp.AMOUNT_DECIMAL`, `RegExp.PERCENTAGE`
-- Lists and locale helpers: use `countries`, `languages`, `LangCountryCode`, `LangText`, and `CurrencyConvert` for country/language/currency flows instead of hardcoded arrays or ad hoc locale maps
+- Patterns: use `RegExp.EMAIL`, `RegExp.DIGITS_ONLY`, `RegExp.ALPHABETS_ONLY`, `RegExp.ALPHA_NUMERIC`, `RegExp.URL`, `RegExp.PHONE_US`, `RegExp.STRONG_PASSWORD`, `RegExp.DATE_YYYY_MM_DD`, `RegExp.TIME_HH_MM`, `RegExp.ISO_DATETIME`, `RegExp.UUID_V4`, `RegExp.AMOUNT_DECIMAL`, `RegExp.PERCENTAGE`; `shared-lib-web` `SharedRegExp` adds `MOBILE_10`, `PERSON_NAME`, `ADDRESS_TEXT`, `UPPER_ALPHA_NUMERIC`
+- Lists and locale helpers: use `Countries`, `languages`, `LangCountryCode`, `CallLangText`, and `CallCurrencyConvert` for country/language/currency flows instead of hardcoded arrays or ad hoc locale maps
+- Option helpers from `shared-lib-web`: `readCountryOptions()`, `readTelCodeOptions()`, `readTelCode("IN")`, `readLanguageOptions()`, and `toOptionTypes(readResponseRows(reply))` for backend rows
 - Utility functions: use `AppUUID4`, `AppRandomString`, `AppCode`, `AppCodeByType`, `AppDaysBack`, `AppAddDays`, `TruncateText`, `DateTime24HrFormat`, `DateTime12HrFormat`, `DateAndTime`, `TimeAgo`, `EncodeBase64`, `DecodeBase64`, `EncodeURL`, `DecodeURL`, `SafeEncode`, `SafeDecode`, `QueryCond`
 - Case and mapper helpers: use `toCamelCase`, `toSnakeCase`, `toPascalCase`, `toUpperCase`, `toLowerCase`, `toViewMapper`, `toEntityMapper`, `toSchemaMapper` when converting API/entity/view shapes
 
-This stack requires the npm package **`dff-util`**. Before adding any type, method, conversion, mapper, constant, message key, pattern, static dataset, formatter, parser, or helper, inspect the installed package exports and the version declared by the target project. If an equivalent export exists, it **MUST** be imported directly. Local duplicates, copied implementations, pass-through wrappers, and hardcoded equivalents are prohibited. Create a local implementation only when no package equivalent exists and the behavior is module-specific.
+This stack requires the npm package **`dff-util`**. Before adding any type, method, conversion, mapper, constant, message key, pattern, static dataset, formatter, parser, or helper, inspect the installed package exports (of `dff-util` and `shared-lib-web`) and the version declared by the target project. If an equivalent export exists, it **MUST** be imported directly. Local duplicates, copied implementations, pass-through wrappers, and hardcoded equivalents are prohibited. Create a local implementation only when no package equivalent exists and the behavior is module-specific.
 
 This check is mandatory for all four of the following before writing anything new:
 - **Constants** — check `ConstValue` (and similar) in `dff-util` before declaring a local constant.
-- **Patterns** — check `RegExp.*` in `dff-util` before writing a local regex literal.
-- **Functions** — check `dff-util` methods/mappers (e.g. `toViewMapper`, `toEntityMapper`, date/encoding helpers) before writing a local helper function.
+- **Patterns** — check `RegExp.*` in `dff-util` and `SharedRegExp` in `shared-lib-web` before writing a local regex literal.
+- **Functions** — check `dff-util` methods/mappers (e.g. `toViewMapper`, `toEntityMapper`, date/encoding helpers) and `shared-lib-web` utilities before writing a local helper function.
 - **Keys and messages** — check `ConstKeys.*` in `dff-util` before adding a local message key or hardcoded string.
 
-Only create a local constant, pattern, function, key, or message when `dff-util` has no equivalent; keep the local addition module-specific and minimal.
+Only create a local constant, pattern, function, key, or message when neither package has an equivalent; keep the local addition module-specific and minimal.
 
-Do not create module-local copies of common messages, max length keys, regex patterns, country/language lists, request types, response envelope types, date/text helpers, encoding helpers, query parsers, or case/entity mappers. Keep using the project `AppHttp` wrapper for HTTP when it exists; use `dff-util` `Http` only in projects that do not provide an `AppHttp` wrapper or explicitly wrap it.
+Do not create module-local copies of common messages, max length keys, regex patterns, country/language lists, request types, response envelope types, date/text helpers, encoding helpers, query parsers, or case/entity mappers. HTTP always goes through `AppHttp` from `shared-lib-web`; never `dff-util` `Http`, `fetch` or axios directly.
 
 ### `hooks/validation.ts` — form rules only
 
-Messages **always** `ConstKeys.*`; patterns **always** `RegExp.*` when one exists — never raw strings or inline common regexes.
+Messages **always** `ConstKeys.*`; patterns **always** `RegExp.*` (or `SharedRegExp.*`) when one exists — never raw strings or inline common regexes.
 
 ```ts
 export const userValidation = {
@@ -282,323 +298,391 @@ export const userValidation = {
 
 ### `hooks/service-http.ts` — all HTTP calls
 
-`service-http.ts` contains **all HTTP calls and their loading signals** for the module: list, save, entity-by-id, status, delete, restore, export, upload, and any other API action. Do not put HTTP calls in `service.ts`, `service-load.ts`, components, list/form/view logic files, or page files.
+`service-http.ts` contains **all HTTP calls and their loading signals** for the module: list, save, entity-by-id, status, delete, restore, export, upload, and any other API action. Do not put HTTP calls in `service.ts`, `service-load.ts`, components, list/form/view logic files, or page files. Service URLs come from `MS_URLS` in the app's `config.ts`. Outside components translate with `translate()`, not `t()`.
 
 ```ts
 // hooks/service-http.ts
-export const userListIsLoading = signal(false);
+import { signal } from "@preact/signals-react";
+import { AppHttp, ShowToast, readErrorMessage, readResponseRows, uploadToSignedUrl, type FileType, type ResponseType, type SearchType } from "shared-lib-web";
+import { MS_URLS } from "../../../../config.ts";
+import type { UserType } from "./types.ts";
 
-export const userListCall = async (params: SearchType): Promise<ResponseType | undefined> => {
+export const userListIsLoading = signal(false);
+export const userRows = signal<UserType[]>([]);
+
+export async function userListCall(params: SearchType): Promise<void> {
   try {
     userListIsLoading.value = true;
-    const resp = await AppHttp.Get<ResponseType>(AppHttp.MsUrl.base + "/profile/search", params);
-    return { data: Array.isArray(resp?.data) ? resp.data : [], total: resp?.total || 0 };
-  } catch (error: any) {
-    const message = t(error?.error?.message || ConstKeys.WENT_WRONG);
+    const reply = await AppHttp.Get<ResponseType>(`${MS_URLS.main}/profile/search`, params);
+    userRows.value = readResponseRows(reply) as UserType[];
+  } catch (error) {
+    const message = readErrorMessage(error);
     ShowToast(message, "warning");
   } finally {
     userListIsLoading.value = false;
   }
-};
+}
 ```
 
 ```ts
 // hooks/service-http.ts
 export const userSaveIsLoading = signal(false);
 
-export const userSaveCall = async (params: RequestBodyType): Promise<ResponseType | undefined> => {
+export async function userSaveCall(params: UserType): Promise<UserType | undefined> {
   try {
     userSaveIsLoading.value = true;
-    return await AppHttp.Post(AppHttp.MsUrl.base + "/profile/save", params);
-  } catch (error: any) {
-    const message = t(error?.error?.message || ConstKeys.WENT_WRONG);
+    return await AppHttp.Post<UserType>(`${MS_URLS.main}/profile/save`, params);
+  } catch (error) {
+    const message = readErrorMessage(error);
     ShowToast(message, "warning");
+    return undefined;
   } finally {
     userSaveIsLoading.value = false;
   }
-};
+}
+```
+
+```ts
+// hooks/service-http.ts — file upload: ask the backend for signed URLs, then PUT the file
+export async function uploadUserFile(file: File): Promise<FileType> {
+  const body = { fileName: file.name };
+  const reply = await AppHttp.Post<{ data: { upload: string; download: string } }>(`${MS_URLS.util}/s3/upload-url`, body);
+  return await uploadToSignedUrl(file, reply.data.upload, reply.data.download);
+}
 ```
 
 ```ts
 // hooks/service-load.ts — all option/load calls and option/loading signals
-export const languagesIsLoading = signal(false);
-export const languagesOptions = signal<OptionType[]>([]);
+import { signal } from "@preact/signals-react";
+import { AppHttp, ShowToast, readCountryOptions, readErrorMessage, readLanguageOptions, readResponseRows, toOptionTypes, type OptionType } from "shared-lib-web";
 
-export const languagesLoadCall = () => {
-  try {
-    languagesIsLoading.value = true;
-    languagesOptions.value = languages.map((lang) => ({
-      label: lang.name,
-      value: lang.lang,
-      key: lang.lang,
-      lang: { locale: lang.locale, dir: lang.dir },
-    }));
-  } catch (error: any) {
-    const message = t(error?.error?.message || ConstKeys.WENT_WRONG);
-    ShowToast(message, "warning");
-    languagesOptions.value = [];
-  } finally {
-    languagesIsLoading.value = false;
-  }
-};
-```
-
-```ts
-// hooks/service-load.ts — use dff-util countries for static country lists
-export const countryIsLoading = signal(false);
+export const languageOptions = signal<OptionType[]>([]);
 export const countryOptions = signal<OptionType[]>([]);
-
-export const countryLoadCall = () => {
-  try {
-    countryIsLoading.value = true;
-    countryOptions.value = countries.map((country) => ({
-      label: country.name,
-      value: country.code,
-      key: country.code,
-      icon: country.flag,
-      lang: {
-        locale: country.locale,
-        currency: country.currency,
-        currencyCode: country.currencyCode,
-        telCode: String(country.telCode),
-      },
-    }));
-  } catch (error: any) {
-    const message = t(error?.error?.message || ConstKeys.WENT_WRONG);
-    ShowToast(message, "warning");
-    countryOptions.value = [];
-  } finally {
-    countryIsLoading.value = false;
-  }
-};
-```
-
-```ts
-// hooks/service-load.ts — AppHttp.Load for backend-controlled options
-export const roleIsLoading = signal(false);
 export const roleOptions = signal<OptionType[]>([]);
+export const roleIsLoading = signal(false);
 
-export const roleLoadCall = async (id = "ROLES", params?: any) => {
+/** Static lists from dff-util data. */
+export function languageLoadCall(): void {
+  languageOptions.value = readLanguageOptions();
+}
+
+export function countryLoadCall(): void {
+  countryOptions.value = readCountryOptions();
+}
+
+/** Backend-controlled options: GET `${config.http.loadUrl}/ROLES`. */
+export async function roleLoadCall(): Promise<void> {
   try {
     roleIsLoading.value = true;
-    const resp = await AppHttp.Load(id, params);
-    const rows = resp?.data && Array.isArray(resp.data) ? resp.data : Array.isArray(resp) ? resp : [];
-    roleOptions.value = rows.map((row: any) => ({
-      label: row.label, value: row.label, key: row.key, disabled: row.disabled || false,
-    }));
-  } catch (error: any) {
-    const message = t(error?.error?.message || ConstKeys.WENT_WRONG);
+    const reply = await AppHttp.Load("ROLES");
+    const rows = readResponseRows(reply);
+    roleOptions.value = toOptionTypes(rows);
+  } catch (error) {
+    const message = readErrorMessage(error);
     ShowToast(message, "warning");
     roleOptions.value = [];
   } finally {
     roleIsLoading.value = false;
   }
-};
+}
 ```
 
 ```ts
-// hooks/service.ts — popup/edit-mode/screen-action state only; no HTTP
-import { getDefaultUser } from "./data";
-import { AppStorage, SCREEN_ACTION } from "@/utils/services/app.storage";
+// hooks/service.ts — popup / edit-mode / screen-action state only; no HTTP calls of its own
+import { signal } from "@preact/signals-react";
+import { readQueryParams, setQueryParams } from "shared-lib-web";
+import { getDefaultUser } from "./data.ts";
+import { userByIdCall } from "./service-http.ts";
+import type { UserType } from "./types.ts";
 
+export const USER_ID_PARAM = "userId";
+export const USER_MODE_PARAM = "mode";
 export const userIsPopupOpen = signal(false);
 export const userIsEditMode = signal(false);
 export const userSelectedId = signal<string | undefined>(undefined);
 export const SelectedUser = signal<UserType | null>(null);
 
-export const applyScreenAction = () => {
-  const action = String(AppStorage.Get(SCREEN_ACTION) || "user:list");
-  const [, kind, id] = action.split(":");
-  if (!kind || kind === "list") {
-    editModeUpdate(undefined);
+/** Opens the popup that the address asks for: ?mode=add, ?userId=42(&mode=view) or ?userId=42&mode=edit. */
+export function applyScreenAction(): void {
+  const params = readQueryParams();
+  const id = params[USER_ID_PARAM];
+  const mode = params[USER_MODE_PARAM];
+  if (mode === "add") {
+    void editModeUpdate(undefined, "add");
     return;
   }
-  if (kind === "view") {
-    editModeUpdate(id || undefined);
-    return;
+  if (id) {
+    const editMode = mode === "edit" ? "edit" : undefined;
+    void editModeUpdate(id, editMode);
   }
-  if (kind === "form") {
-    if (!id) editModeUpdate(undefined, "add");
-    else editModeUpdate(id, "edit");
-  }
-};
+}
 
-export const editModeUpdate = async (id?: string, mode?: "edit" | "add") => {
+/** Opens or closes the drawer in view, edit or add mode, and keeps ?userId / ?mode in the address. */
+export async function editModeUpdate(id?: string, mode?: "edit" | "add"): Promise<void> {
   if (mode === "add") {
     SelectedUser.value = getDefaultUser();
     userSelectedId.value = undefined;
     userIsEditMode.value = true;
     userIsPopupOpen.value = true;
-    AppStorage.Set(SCREEN_ACTION, "user:form");
-  } else if (id) {
+    setQueryParams({ [USER_ID_PARAM]: undefined, [USER_MODE_PARAM]: "add" });
+    return;
+  }
+  if (id) {
     userSelectedId.value = id;
     userIsEditMode.value = mode === "edit";
     userIsPopupOpen.value = true;
-    AppStorage.Set(SCREEN_ACTION, mode === "edit" ? `user:form:${id}` : `user:view:${id}`);
-  } else {
-    userSelectedId.value = undefined;
-    userIsEditMode.value = false;
-    userIsPopupOpen.value = false;
-    AppStorage.Set(SCREEN_ACTION, "user:list");
+    SelectedUser.value = null;
+    const modeValue = mode === "edit" ? "edit" : "view";
+    setQueryParams({ [USER_ID_PARAM]: id, [USER_MODE_PARAM]: modeValue });
+    const user = await userByIdCall(id);
+    SelectedUser.value = user ?? null;
+    return;
   }
-};
-```
+  userSelectedId.value = undefined;
+  userIsEditMode.value = false;
+  userIsPopupOpen.value = false;
+  SelectedUser.value = null;
+  setQueryParams({ [USER_ID_PARAM]: undefined, [USER_MODE_PARAM]: undefined });
+}
 
-```ts
-// hooks/service-http.ts
-export const uploadFile = async (file: File): Promise<FileType> => {
-  const fileUploadUrl = await AppHttp.Post("/astropeace-util/s3/upload-url", {
-    fileName: file.name,
-  });
-  await AppHttp.CloudUpload(fileUploadUrl.data.upload, file);
-  return { url: fileUploadUrl.data.download, filename: file.name, mimetype: file.type };
-};
+/** Closes the drawer. Usable directly as a click handler. */
+export function closeUserPopup(): void {
+  void editModeUpdate(undefined);
+}
 ```
 
 Never use raw `fetch` / axios — only `AppHttp`.
 
 ---
 
-## Form / view — `useMemo` props + spread into Type*
+## Form / view — props from top-level builders, spread into Type*
 
 Logic in `components/{module}.form.ts` / `{module}.view.ts`. HTML in `components/{module}.form.tsx` / `{module}.view.tsx`. Same basename; `.tsx` imports `./{module}.form.ts`.
 
+Each control's props object comes from a **top-level builder function** typed with the control's props type
+(`TypeInputProps<T>`, `TypeSelectProps<T>`, `TypeButtonProps` …). No `useMemo(() => ({ ... }))`, no inline objects,
+no inline arrows. Submit with `form.handleSubmit(topLevelHandler)`.
+
 ```ts
 // components/user.form.ts — TypeScript only
-import { getDefaultUser, userInitValues } from "../hooks/data";
-import { userValidation } from "../hooks/validation";
-import { userSaveCall, userSaveIsLoading } from "../hooks/service-http";
-import { languagesOptions, countryOptions, roleOptions } from "../hooks/service-load";
+import { ShowToast, translate, useUi, type TranslateFunction, type TypeButtonProps, type TypeInputProps, type TypeSelectProps } from "shared-lib-web";
+import type { FormEventHandler } from "react";
+import { useForm, type Control } from "react-hook-form";
+import { getDefaultUser } from "../hooks/data.ts";
+import { SelectedUser, closeUserPopup, editModeUpdate } from "../hooks/service.ts";
+import { userSaveCall, userSaveIsLoading } from "../hooks/service-http.ts";
+import { roleOptions } from "../hooks/service-load.ts";
+import type { UserType } from "../hooks/types.ts";
+import { userValidation } from "../hooks/validation.ts";
 
-export function useUserForm() {
-  const { control, formState: { errors } } = useForm<UserType>({
-    defaultValues: getDefaultUser(), // userInitValues from hooks/data.ts
-  });
+export interface UserFormModel {
+  nameProps: TypeInputProps<UserType>;
+  roleProps: TypeSelectProps<UserType>;
+  saveProps: TypeButtonProps;
+  cancelProps: TypeButtonProps;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+}
 
-  const nameProps = useMemo(
-    () => ({
-      control,
-      name: "name",
-      label: t("name"),
-      rules: userValidation.name,
-      error: errors.name,
-      className: "w-full mb-3",
-    }),
-    [t, control, errors.name],
-  );
+export async function handleUserSave(values: UserType): Promise<void> {
+  const savedUser = await userSaveCall(values);
+  if (!savedUser) {
+    return;
+  }
+  const message = translate("user.saved");
+  ShowToast(message, "success");
+  await editModeUpdate(savedUser.id);
+}
 
-  const cancelProps = useMemo(
-    () => ({
-      action: "secondary" as const,
-      label: t("cancel"),
-      name: "CircleX" as const,
-      onPress: onCancel,
-    }),
-    [t],
-  );
+function buildNameProps(control: Control<UserType>, t: TranslateFunction): TypeInputProps<UserType> {
+  return { control: control, name: "name", label: t("user.name"), rules: userValidation.name };
+}
 
-  return { nameProps, cancelProps, defaultValues: userInitValues };
+function buildRoleProps(control: Control<UserType>, t: TranslateFunction): TypeSelectProps<UserType> {
+  return { control: control, name: "role", label: t("user.role"), options: roleOptions.value, rules: userValidation.role };
+}
+
+function buildSaveProps(t: TranslateFunction, isLoading: boolean): TypeButtonProps {
+  return { action: "primary", type: "submit", label: t("user.save"), icon: "Save", isLoading: isLoading };
+}
+
+function buildCancelProps(t: TranslateFunction): TypeButtonProps {
+  return { action: "ghost", label: t("user.cancel"), icon: "X", onPress: closeUserPopup };
+}
+
+export function useUserForm(): UserFormModel {
+  const { t } = useUi();
+  const defaultUser = getDefaultUser();
+  const defaultValues = SelectedUser.value ?? defaultUser;
+  const formOptions = { defaultValues: defaultValues };
+  const form = useForm<UserType>(formOptions);
+  const control = form.control;
+  const isSaving = userSaveIsLoading.value;
+  const onSubmit = form.handleSubmit(handleUserSave);
+  return {
+    nameProps: buildNameProps(control, t),
+    roleProps: buildRoleProps(control, t),
+    saveProps: buildSaveProps(t, isSaving),
+    cancelProps: buildCancelProps(t),
+    onSubmit: onSubmit,
+  };
 }
 ```
 
 ```tsx
 // components/user.form.tsx — view / HTML
+import { TypeButton, TypeInput, TypeSelect } from "shared-lib-web";
 import { useUserForm } from "./user.form.ts";
 
 export function UserForm() {
-  const { nameProps, telCodeProps, langProps, countryProps, roleProps, activeProps, cancelProps } = useUserForm();
+  const { nameProps, roleProps, saveProps, cancelProps, onSubmit } = useUserForm();
   return (
-    <ContentLayout>
-      <TypeInput {...nameProps} />
-      <TypeSelect {...telCodeProps} />
-      <TypeList {...langProps} />
-      <TypeSelect {...countryProps} />
-      <TypeSelect {...roleProps} />
-      <TypeSwitch {...activeProps} />
-      <TypeButton {...cancelProps} />
-    </ContentLayout>
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
+        <TypeInput {...nameProps} />
+        <TypeSelect {...roleProps} />
+      </div>
+      <div className="mt-2 flex justify-end gap-2">
+        <TypeButton {...cancelProps} />
+        <TypeButton {...saveProps} />
+      </div>
+    </form>
   );
 }
 ```
 
 Rules:
-- Always use `types/*` (`TypeInput`, `TypeSelect`, `TypeSwitch`, `TypeButton`, `TypeDate`, `TypeList`, …)
-- Dropdown options come from `hooks/service-load.ts` signals; use `dff-util` `countries` / `languages` for static country/language lists and `AppHttp.Load` only for backend-controlled option sets
-- Validation from `hooks/validation.ts` (`ConstKeys` messages and `RegExp` patterns only); defaults from `hooks/data.ts` (`userInitValues` / `getDefaultUser()`)
+- Always use the `shared-lib-web` controls (`TypeInput`, `TypeSelect`, `TypeSwitch`, `TypeButton`, `TypeDate`, `TypeList`, `TypeLang`, `TypeUpload`, …)
+- Dropdown options come from `hooks/service-load.ts` signals: `readCountryOptions()` / `readLanguageOptions()` / dff-util `Countries` / `languages` for static lists and `AppHttp.Load` + `toOptionTypes` for backend-controlled option sets
+- Validation from `hooks/validation.ts` (`ConstKeys` messages and `RegExp` / `SharedRegExp` patterns only); defaults from `hooks/data.ts` (`userInitValues` / `getDefaultUser()`)
 - Every HTTP action used by form/view/list is exported from `hooks/service-http.ts`; never put HTTP calls in components or `hooks/service.ts`.
+- A form shown in a drawer gets `key={user.id || "new"}` so `useForm` starts fresh for each user.
 
 ---
 
 ## List / grid page
 
-`components/{module}.list.ts` + `{module}.list.tsx`. Grid helpers in `components/{module}.grid.ts`.
+`components/{module}.list.ts` + `{module}.list.tsx`. Columns in `components/{module}.grid.ts`. Lists use
+**`TypeDataView`** (TanStack Table + Virtual) or the simpler `TypeTable` — never AG Grid.
 
 ```ts
-// components/user.list.ts — TypeScript only
-import { userListCall, userListIsLoading } from "../hooks/service-http";
-import { zodiacSignOptions } from "../hooks/service-load";
-import { editModeUpdate } from "../hooks/service";
+// components/user.grid.ts — TypeScript only: TanStack columns and cell renderers
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
+import { translate, type TranslateFunction } from "shared-lib-web";
+import type { UserType } from "../hooks/types.ts";
 
-export function useUserList() {
-  const searchProps = useMemo(
-    () => ({ name: "search", label: t("search"), onChange: onSearch }),
-    [t],
-  );
-  const zodiacSignProps = useMemo(
-    () => ({ name: "zodiac", label: t("zodiac"), options: zodiacSignOptions.value }),
-    [t, zodiacSignOptions.value],
-  );
-  const userStatusProps = useMemo(
-    () => ({ name: "status", label: t("status"), onChange: onStatus }),
-    [t],
-  );
-  const reloadProps = useMemo(
-    () => ({ action: "secondary" as const, label: t("reload"), onPress: onReload }),
-    [t],
-  );
-  return { searchProps, zodiacSignProps, userStatusProps, reloadProps, handleAction };
+export function renderUserRoleCell(context: CellContext<UserType, unknown>): string {
+  const roleKey = `roles.${context.row.original.role}`;
+  return translate(roleKey);
+}
+
+export function buildUserColumns(t: TranslateFunction): ColumnDef<UserType>[] {
+  return [
+    { accessorKey: "name", header: t("user.name"), size: 240 },
+    { accessorKey: "email", header: t("user.email") },
+    { accessorKey: "role", header: t("user.role"), cell: renderUserRoleCell },
+  ];
 }
 ```
 
 ```ts
-// components/user.grid.ts — TypeScript only
-export const columnDefs = (t: TFunction, handleAction: (row: UserType) => void) => [/* … */];
-export const getDataSource = () => ({ /* AgGrid IDatasource via userListCall */ });
-export const gridOptions = { /* … */ };
+// components/user.list.ts — TypeScript only
+import { useEffect, type ChangeEvent } from "react";
+import { useUi, type SearchType, type TypeButtonProps, type TypeDataViewProps, type TypeFilterProps, type TypeSearchProps } from "shared-lib-web";
+import { userListCall, userListIsLoading, userRows } from "../hooks/service-http.ts";
+import { roleLoadCall, roleOptions } from "../hooks/service-load.ts";
+import { editModeUpdate, userRoleFilter, userSearchText } from "../hooks/service.ts";
+import type { UserType } from "../hooks/types.ts";
+import { buildUserColumns } from "./user.grid.ts";
+
+const RUN_ONCE: never[] = [];
+
+export interface UserListModel {
+  titleText: string;
+  searchProps: TypeSearchProps;
+  roleFilterProps: TypeFilterProps;
+  addProps: TypeButtonProps;
+  dataViewProps: TypeDataViewProps<UserType>;
+}
+
+export function loadUserListOnMount(): void {
+  void roleLoadCall();
+  const searchParams: SearchType = { limit: 50, skip: 0 };
+  void userListCall(searchParams);
+}
+
+export function handleUserSearchChange(event: ChangeEvent<HTMLInputElement>): void {
+  userSearchText.value = event.currentTarget.value;
+}
+
+export function handleRoleFilterChange(event: ChangeEvent<HTMLSelectElement>): void {
+  userRoleFilter.value = event.currentTarget.value;
+}
+
+export function handleUserAddClick(): void {
+  void editModeUpdate(undefined, "add");
+}
+
+export function handleUserRowClick(user: UserType): void {
+  void editModeUpdate(user.id);
+}
+
+export function readUserRowId(user: UserType): string {
+  return user.id;
+}
+
+export function useUserList(): UserListModel {
+  const { t } = useUi();
+  useEffect(loadUserListOnMount, RUN_ONCE);
+  const columns = buildUserColumns(t);
+  return {
+    titleText: t("user.title"),
+    searchProps: { name: "search", label: t("ui.search"), value: userSearchText.value, onChange: handleUserSearchChange },
+    roleFilterProps: { label: t("user.role"), options: roleOptions.value, value: userRoleFilter.value, onChange: handleRoleFilterChange },
+    addProps: { action: "primary", size: "lg", label: t("user.add"), icon: "Plus", isIconOnly: true, className: "btn-circle shadow-lg", onPress: handleUserAddClick },
+    dataViewProps: {
+      data: userRows.value,
+      columns: columns,
+      getRowId: readUserRowId,
+      rendering: "client",
+      height: "auto",
+      loading: userListIsLoading.value,
+      onRowClick: handleUserRowClick,
+      initialState: { sorting: [] },
+    },
+  };
+}
 ```
 
 ```tsx
 // components/user.list.tsx — HTML
+import { FloatLayout, HeadLayout, TypeButton, TypeDataView, TypeFilter, TypeSearch } from "shared-lib-web";
 import { useUserList } from "./user.list.ts";
-import { columnDefs, getDataSource } from "./user.grid.ts";
 
 export function UserList() {
-  const { searchProps, zodiacSignProps, userStatusProps, reloadProps, handleAction } = useUserList();
-  return (
+  const { titleText, searchProps, roleFilterProps, addProps, dataViewProps } = useUserList();
+  const headerActions = (
     <>
-      <ArticleLayout>
-        <aside className="flex justify-between gap-2">
-          <h2 className="text-2xl font-bold text-primary">{t("users")}</h2>
-          <div className="flex gap-4">
-            <TypeSearch {...searchProps} />
-            <TypeSelect {...zodiacSignProps} />
-            <TypeSwitch {...userStatusProps} />
-          </div>
-        </aside>
-      </ArticleLayout>
-      <GridLayout>
-        <AgGridReact ref={gridRef} columnDefs={columnDefs(t, handleAction)} datasource={getDataSource()} />
-      </GridLayout>
-      <FloatLayout>
-        <TypeButton {...reloadProps} />
-      </FloatLayout>
+      <TypeSearch {...searchProps} />
+      <TypeFilter {...roleFilterProps} />
     </>
+  );
+  return (
+    <div className="flex flex-col">
+      <HeadLayout title={titleText} actions={headerActions} />
+      <div className="mt-4">
+        <TypeDataView {...dataViewProps} />
+      </div>
+      <FloatLayout>
+        <TypeButton {...addProps} />
+      </FloatLayout>
+    </div>
   );
 }
 ```
 
-- Open row → `editModeUpdate`
-- Status/edit actions call service methods (`userStatusCall`, etc.)
+- Server paging / sorting: leave `rendering` as `"server"` and pass `rowCount`, `pagination` + `onPaginationChange`, `sorting` + `onSortingChange` (see the README `TypeDataView` section).
+- Open row → `editModeUpdate(id)` (`onRowClick` gets the row object).
+- Row action buttons carry the id in `dataValue` and call service methods (`userStatusCall`, etc.) from top-level handlers.
 
 ---
 
@@ -608,47 +692,74 @@ export function UserList() {
 
 ```ts
 // components/user.view.ts — TypeScript only
-import { editModeUpdate, userSelectedId } from "../hooks/service";
+import { canAccess, useUi, type TranslateFunction, type TypeButtonProps } from "shared-lib-web";
+import { SelectedUser, editModeUpdate, openUserDeleteConfirm, userSelectedId } from "../hooks/service.ts";
+import type { UserType } from "../hooks/types.ts";
+
+export interface UserDetailRow {
+  label: string;
+  value: string;
+}
+
+export function handleUserEditClick(): void {
+  const userId = userSelectedId.value;
+  void editModeUpdate(userId, "edit");
+}
+
+export function buildUserDetails(user: UserType | null, t: TranslateFunction): UserDetailRow[] {
+  if (!user) {
+    return [];
+  }
+  return [
+    { label: t("user.name"), value: user.name },
+    { label: t("user.email"), value: user.email },
+  ];
+}
 
 export function useUserView() {
-  const cancelProps = useMemo(
-    () => ({ action: "secondary" as const, label: t("cancel"), name: "CircleX" as const, onPress: onCancel }),
-    [t],
-  );
-  const editActionProps = useMemo(
-    () => ({
-      action: "primary" as const,
-      label: t("edit"),
-      disabled: !ScreenAccess.value.update,
-      onPress: () => editModeUpdate(userSelectedId.value, "edit"),
-    }),
-    [t],
-  );
-  return { cancelProps, editActionProps };
+  const { t } = useUi();
+  const user = SelectedUser.value;
+  const canUpdate = canAccess("update");
+  const editProps: TypeButtonProps = { action: "primary", label: t("user.edit"), icon: "Pencil", disabled: !canUpdate, onPress: handleUserEditClick };
+  const deleteProps: TypeButtonProps = { action: "error", isOutline: true, label: t("user.delete"), icon: "Trash2", onPress: openUserDeleteConfirm };
+  const details = buildUserDetails(user, t);
+  return { isLoading: user === null, details, editProps, deleteProps, canDelete: canAccess("delete") };
 }
 ```
 
 ```tsx
 // components/user.view.tsx — HTML
-import { useUserView } from "./user.view.ts";
+import { SkeletonForm, TypeButton } from "shared-lib-web";
+import type { ReactElement } from "react";
+import { useUserView, type UserDetailRow } from "./user.view.ts";
+
+function buildDetailElements(details: UserDetailRow[]): ReactElement[] {
+  const elements: ReactElement[] = [];
+  for (const detail of details) {
+    const element = (
+      <div key={detail.label} className="flex flex-col gap-1 border-b border-base-300 py-2">
+        <dt className="text-sm opacity-60">{detail.label}</dt>
+        <dd className="font-medium">{detail.value || "—"}</dd>
+      </div>
+    );
+    elements.push(element);
+  }
+  return elements;
+}
 
 export function UserView() {
-  const { cancelProps, editActionProps } = useUserView();
+  const { isLoading, details, editProps, deleteProps, canDelete } = useUserView();
+  const detailElements = buildDetailElements(details);
+  if (isLoading) {
+    return <SkeletonForm fields={8} showTextArea={false} showSubmit={false} />;
+  }
   return (
-    <section className="w-full">
-      <ArticleLayout>
-        <div className="flex justify-between gap-4">
-          <h3>{t("userView")}</h3>
-          <TypeButton {...cancelProps} />
-        </div>
-      </ArticleLayout>
-      <ContentLayout>
-        {!SelectedUser.value ? (
-          <div className="skeleton h-40 w-full rounded-lg" />
-        ) : (
-          <TypeButton {...editActionProps} />
-        )}
-      </ContentLayout>
+    <section className="flex flex-col gap-4">
+      <dl>{detailElements}</dl>
+      <div className="flex justify-end gap-2">
+        {canDelete ? <TypeButton {...deleteProps} /> : null}
+        <TypeButton {...editProps} />
+      </div>
     </section>
   );
 }
@@ -663,47 +774,48 @@ Never pass a function call directly as an argument to another function call (no 
 ```ts
 // WRONG — nested call inside another call
 abcd(xyz());
-editModeUpdate(String(AppStorage.Get(SCREEN_ACTION)));
+editModeUpdate(readQueryParam("userId"));
 
 // CORRECT — intermediate variable first, then pass it
 const mnt = xyz();
 abcd(mnt);
 
-const action = String(AppStorage.Get(SCREEN_ACTION));
-editModeUpdate(action);
+const userId = readQueryParam("userId");
+editModeUpdate(userId);
 ```
 
-This applies everywhere — `hooks/*.ts`, `components/*.ts`/`.tsx`, and `src/pages/*` route components. One call per statement, each result named, no exceptions.
+This applies everywhere — `hooks/*.ts`, `components/*.ts`/`.tsx`, module pages and `app.tsx`. One call per statement, each result named, no exceptions.
 
 ## Critical rules
 
 | # | Rule |
 |---|------|
-| 1 | Route page: Suspense + Skeleton + `ScreenAccess.value.read`; plain React component, no file-based routing, no Next.js conventions |
-| 2 | No auth / no `SCREEN_ACTION` inside list / form / view |
-| 3 | `{module}.page` only: `AppStorage.Get(SCREEN_ACTION)` → `{module}:list` / `{module}:view:{id}` / `{module}:form:{id}` / `{module}:form` |
+| 1 | Page entry: one `PAGES` entry in `app.tsx` (key = menu href); permission checked there with `screenAccessSignal.value.read` → `<PermissionDenied />`; the layout's `Suspense` shows `SkeletonPage`. No router, no Next.js conventions |
+| 2 | No auth / no screen-action handling inside list / form / view |
+| 3 | `{module}.page` only: `applyScreenAction()` reads `?userId` / `?mode` (`view` / `edit` / `add`) with `readQueryParams()`; `editModeUpdate` writes them with `setQueryParams()` |
 | 4 | Every module has `hooks/{data,types,validation,service,service-http,service-load}.ts` |
 | 5 | `service-http.ts` contains all HTTP actions and loading signals; `service-load.ts` contains all load/option calls and option/loading signals; `service.ts` contains popup/edit-mode/screen-action state only |
-| 6 | Dropdowns via `service-load.ts` option signals: `dff-util` `countries` / `languages` for static country/language lists; `AppHttp.Load` for backend-controlled options |
-| 7 | List/save/status/delete/upload/etc. via `service-http.ts` with `AppHttp.Get` / `Post` and `dff-util` request/response types |
-| 8 | UI controls always from `types/` — props via `useMemo` + `{...props}` |
-| 9 | ContentLayout JSX stays simple: `<TypeInput {...emailProps} />` |
-| 10 | List uses ArticleLayout + GridLayout + FloatLayout |
-| 11 | List/form/view/grid live under `components/` — `.ts` logic, `.tsx` HTML, same basename |
-| 12 | Form/view use ArticleLayout + ContentLayout |
-| 13 | Named exports only (`export function X`). Always `import { X }`. No `export default` / `import X from` — anywhere, including route pages (no Next.js `page.tsx` default-export requirement) |
-| 14 | Before adding a constant, pattern, function, key, or message, check `dff-util` first (`ConstValue`, `RegExp.*`, mapper/helper functions, `ConstKeys.*`); reuse shared constants, messages, patterns, request/response types, files/options/domain types, countries, languages, locale/currency helpers, date/text helpers, encoding helpers, `QueryCond`, and case/entity mappers; do not duplicate them locally |
+| 6 | Dropdowns via `service-load.ts` option signals: `readCountryOptions()` / `readLanguageOptions()` (or dff-util `Countries` / `languages`) for static lists; `AppHttp.Load` + `toOptionTypes` for backend-controlled options |
+| 7 | List/save/status/delete/upload/etc. via `service-http.ts` with `AppHttp.Get` / `Post` / `Put` / `Delete` / `uploadToSignedUrl`, `MS_URLS` from `config.ts`, and `dff-util` request/response types; errors → `readErrorMessage(error)` + `ShowToast` |
+| 8 | UI controls always from `shared-lib-web` — props from top-level builder functions typed with `*Props`, then `{...props}`; never `useMemo` props |
+| 9 | Form JSX stays simple: `<TypeInput {...emailProps} />` |
+| 10 | List uses `HeadLayout` (title, `TypeSearch`, `TypeFilter`) + `TypeDataView` (or `TypeTable` in `GridLayout`) + `FloatLayout` add button; never AG Grid |
+| 11 | List/form/view/grid live under `components/` — `.ts` logic, `.tsx` HTML, same basename, imports with extensions |
+| 12 | View / form open in a `TypeDrawer` from the module page; delete asks with `TypeConfirm tone="error"` |
+| 13 | Named exports only (`export function X`). Always `import { X }`. No `export default` / `import X from` — anywhere |
+| 14 | Before adding a constant, pattern, function, key, or message, check `dff-util` and `shared-lib-web` first (`ConstValue`, `RegExp.*`, `SharedRegExp`, mapper/helper functions, `ConstKeys.*`); do not duplicate them locally |
 | 15 | No nested function calls as arguments (no `abcd(xyz())`); assign to an intermediate variable first, then pass it (`const mnt = xyz(); abcd(mnt);`) |
-| 16 | No Next.js, no App Router, no file-based routing — the route/page component is plain React mounted by whatever router (or none) the project uses |
+| 16 | No Next.js, no App Router, no file-based routing, no react-router-dom — pages come from `useCurrentPage()` and change with `openPage()` / `PageLink` |
 
 ---
 
 ## Checklist
 
 1. `hooks/types.ts` · `data.ts` · `validation.ts` · `service.ts` · `service-http.ts` · `service-load.ts`
-2. `{module}.page.tsx` — ScreenAction (`{module}:list` / `{module}:view:{id}` / `{module}:form:{id}` / `{module}:form`) + modal
-3. `components/{module}.list.ts` + `{module}.list.tsx` — AgGrid + filter props
-4. `components/{module}.form.ts` + `{module}.form.tsx` — useMemo props → Type* spreads
-5. `components/{module}.view.ts` + `{module}.view.tsx` — read-only + edit actions
-6. `components/{module}.grid.ts` — columnDefs / datasource
-7. `app-{module}.tsx` — Suspense + ScreenAccess (plain component, no file-based routing)
+2. `{module}.page.tsx` — `applyScreenAction` on mount (`?userId` / `?mode`) + `TypeDrawer` (view / form) + `TypeConfirm`
+3. `components/{module}.list.ts` + `{module}.list.tsx` — `HeadLayout` filters + `TypeDataView` + `FloatLayout` add button
+4. `components/{module}.form.ts` + `{module}.form.tsx` — top-level prop builders → Type* spreads, `form.handleSubmit(handler)`
+5. `components/{module}.view.ts` + `{module}.view.tsx` — read-only details + edit / delete actions (`canAccess`)
+6. `components/{module}.grid.ts` — `ColumnDef` columns and cell renderers
+7. `app.tsx` — one `PAGES` entry (key = menu href); the backend menu has the matching item
+8. `npm run check:style` prints `Code style OK`
