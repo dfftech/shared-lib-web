@@ -427,6 +427,7 @@ export { SkeletonTable } from "./skeleton/skeleton-table.tsx";
 export { SkeletonFloat } from "./skeleton/skeleton-float.tsx";
 export { SkeletonMenu } from "./skeleton/skeleton-menu.tsx";
 export { SkeletonPage } from "./skeleton/skeleton-page.tsx";
+export { SkeletonShell } from "./skeleton/skeleton-shell.tsx";
 export { SkeletonForm, type SkeletonFormProps } from "./skeleton/skeleton-form.tsx";
 export { SkeletonCards, type SkeletonCardsProps } from "./skeleton/skeleton-cards.tsx";
 export { SkeletonDashboard } from "./skeleton/skeleton-dashboard.tsx";

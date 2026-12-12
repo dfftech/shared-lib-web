@@ -550,7 +550,7 @@ keeps its own value under `LAYOUT_CHOICE` is not overwritten.
 | App parts | `AppBrand`, `UserMenu`, `UserDetailsModal`, `LanguageSwitcher`, `ThemeSwitcher`, `BranchSwitcher`, `SettingsMenu`, `ToastContainer`, `TopProgress`, `ScrollToTop`, `PageLoader` |
 | Pages / states | `PermissionDenied`, `PageNotFound`, `ComingSoon`, `EmptyState` |
 | Page blocks | `HeadLayout`, `ArticleLayout`, `ContentLayout`, `GridLayout`, `FloatLayout` |
-| Skeletons | `SkeletonPage`, `SkeletonArticle`, `SkeletonTable`, `SkeletonForm`, `SkeletonCards`, `SkeletonDashboard`, `SkeletonChat`, `SkeletonMenu`, `SkeletonFloat`, `SkeletonAuthForm` |
+| Skeletons | `SkeletonPage`, `SkeletonShell`, `SkeletonArticle`, `SkeletonTable`, `SkeletonForm`, `SkeletonCards`, `SkeletonDashboard`, `SkeletonChat`, `SkeletonMenu`, `SkeletonFloat`, `SkeletonAuthForm` |
 | `shared-lib-web/layout` | `AppLayout`, `AsideLayout`, `AuthLayout`, `Header` (`HeaderMenuPosition`), `Sidebar`, `SidebarNav`, `SidebarCollapseButton`, `MegaMenuBar`, `MegaMenuPanel`, `RailFlyout`, `RailTooltip`, `DRAWER_ID` |
 | `shared-lib-web/markdown` | `TypeMdx` (editor), `TypeMdv` (viewer), `TypeLangMd` (editor per language) |
 
@@ -575,6 +575,10 @@ keeps its own value under `LAYOUT_CHOICE` is not overwritten.
 | `size` | `"sm"`, `"md"` (default), `"lg"`, `"xl"`, `"2xl"`, `"4xl"`, `"full"` |
 | `footer` | buttons at the bottom |
 | `isCloseHidden` | hides the ✕; Escape and a backdrop click still close |
+
+### Skeletons — `SkeletonShell`
+`SkeletonShell` is the whole signed-in screen (sidebar with brand and menu rows, top bar, page). Use it as the start-up
+fallback of a shell: `<SharedWebUiProvider loadingFallback={<SkeletonShell />}>`.
 
 ### Skeletons — `SkeletonAuthForm`
 `SkeletonAuthForm` is a whole sign-in screen: the hero on the left (logo, title, chips) and the form card on the right
