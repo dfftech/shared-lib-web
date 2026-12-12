@@ -92,23 +92,35 @@ useEffect(applyScreenAction, RUN_ONCE);
 
 Auth and permission are checked **once, in `app.tsx`** — never in module pages. Each module page is one entry of the
 `PAGES` map; the key is the `href` of the backend menu item. `AppLayout` / `AsideLayout` already wrap the page in
-`Suspense` with `SkeletonPage`.
+`Suspense` with `SkeletonPage`. Permissions come from the menu (`navSignal`), so show `SkeletonPage` while it loads
+(`navigationLoadingSignal`): without a menu every page is allowed.
 
 ```tsx
 // app.tsx
-import { PageNotFound, PermissionDenied, screenAccessSignal, useCurrentPage } from "shared-lib-web";
+import { PageNotFound, PermissionDenied, SkeletonPage, navigationLoadingSignal, screenAccessSignal, useCurrentPage } from "shared-lib-web";
 import { UserPage } from "./modules/profiles/users/user.page.tsx";
 
 const PAGES: Record<string, ReactElement> = {
   "/profiles": <UserPage />,
 };
 const notFound = <PageNotFound />;
+const denied = <PermissionDenied />;
+const pageLoading = <SkeletonPage />;
+
+/** Skeleton while the menu loads, PermissionDenied without read permission, else the page. */
+function readAllowedPage(pageElement: ReactElement): ReactElement {
+  if (navigationLoadingSignal.value) {
+    return pageLoading;
+  }
+  return screenAccessSignal.value.read ? pageElement : denied;
+}
 
 // inside App():
 const page = useCurrentPage();
 const pageElement = PAGES[page] ?? notFound;
+const allowedPage = readAllowedPage(pageElement);
 <AppLayout headerEnd={userMenu}>
-  <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
+  <Fragment key={page}>{allowedPage}</Fragment>
 </AppLayout>
 ```
 
@@ -790,7 +802,7 @@ This applies everywhere — `hooks/*.ts`, `components/*.ts`/`.tsx`, module pages
 
 | # | Rule |
 |---|------|
-| 1 | Page entry: one `PAGES` entry in `app.tsx` (key = menu href); permission checked there with `screenAccessSignal.value.read` → `<PermissionDenied />`; the layout's `Suspense` shows `SkeletonPage`. No router, no Next.js conventions |
+| 1 | Page entry: one `PAGES` entry in `app.tsx` (key = menu href); `SkeletonPage` while `navigationLoadingSignal` is true, then `screenAccessSignal.value.read` → `<PermissionDenied />`; the layout's `Suspense` shows `SkeletonPage`. No router, no Next.js conventions |
 | 2 | No auth / no screen-action handling inside list / form / view |
 | 3 | `{module}.page` only: `applyScreenAction()` reads `?userId` / `?mode` (`view` / `edit` / `add`) with `readQueryParams()`; `editModeUpdate` writes them with `setQueryParams()` |
 | 4 | Every module has `hooks/{data,types,validation,service,service-http,service-load}.ts` |

@@ -219,7 +219,7 @@ The keys of `PAGES` are the `href`s of the backend menu.
 ```tsx
 import { useSignals } from "@preact/signals-react/runtime";
 import { Fragment, type ReactElement } from "react";
-import { PageNotFound, PermissionDenied, UserMenu, authUserSignal, endSession, isAuthenticatedSignal, screenAccessSignal, useCurrentPage } from "shared-lib-web";
+import { PageNotFound, PermissionDenied, SkeletonPage, UserMenu, authUserSignal, endSession, isAuthenticatedSignal, navigationLoadingSignal, screenAccessSignal, useCurrentPage } from "shared-lib-web";
 import { AppLayout, AuthLayout } from "shared-lib-web/layout";
 
 const PAGES: Record<string, ReactElement> = {
@@ -228,9 +228,18 @@ const PAGES: Record<string, ReactElement> = {
 };
 const notFound = <PageNotFound />;
 const denied = <PermissionDenied />;
+const pageLoading = <SkeletonPage />;
 
 function handleLogout(): void {
   endSession();
+}
+
+/** Skeleton while the menu loads (without a menu every page is allowed), denied without read permission, else the page. */
+function readAllowedPage(pageElement: ReactElement): ReactElement {
+  if (navigationLoadingSignal.value) {
+    return pageLoading;
+  }
+  return screenAccessSignal.value.read ? pageElement : denied;
 }
 
 export function App() {
@@ -241,10 +250,11 @@ export function App() {
   }
   const user = authUserSignal.value;
   const pageElement = PAGES[page] ?? notFound;
+  const allowedPage = readAllowedPage(pageElement);
   const userMenu = <UserMenu name={user?.name ?? ""} email={user?.email} onLogout={handleLogout} />;
   return (
     <AppLayout headerEnd={userMenu}>
-      <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : denied}</Fragment>
+      <Fragment key={page}>{allowedPage}</Fragment>
     </AppLayout>
   );
 }
@@ -482,13 +492,26 @@ authUserSignal.value;               // AuthUser { id, email, name, mobile, pic, 
 | `startSessionSync()`, `handleSessionEvent(event)` | Sign in / out across library copies (shell + MFEs). Started by the provider. |
 | `readCookie(name)`, `readJwtToken()` | Read a cookie; the JWT used for `Authorization`. |
 
-**Token from `window.env`.** When `window.env.REACT_APP_<KEY>_AUTH_JWT_TOKEN` is set and no session is saved, the provider
-sends it once to `http.regenerateUrl` and starts the session with the new token's claims. Related exports:
-`exchangeEnvToken()` (run by the provider), `resetEnvTokenExchange()` (tests), `buildUserFromPayload(claims)` (claims →
-`AuthUser`), `AUTH_JWT_TOKEN_ENV` (`"AUTH_JWT_TOKEN"`).
+**Token from `window.env`.** When `window.env.REACT_APP_<KEY>_AUTH_JWT_TOKEN` is set, the provider signs the user in
+with it at load time, once per page (shell and MFEs together):
+
+1. **The token is decoded at once.** `authUserSignal` is its user (`id` from `id` / `userId` / `sub`, `email`, `name`,
+   `mobile`, `pic`, `persona`, `roles`), and the user details are saved in storage (sessionStorage): `AUTH_USER` = the
+   user, `SESSION_INFO` = all claims. A different user saved earlier is replaced.
+2. **The token is exchanged.** It is sent to `http.regenerateUrl`; the server sets the new token in the cookie, and the
+   session starts again with the new token's claims. Requests made meanwhile wait. Skipped when the same user is already
+   signed in (a refresh in the same tab). If it fails, the user is signed out.
+3. **The menu follows the user.** Load the menu with the user's `persona` / `roles`; `screenAccessSignal` comes from that
+   menu (see [8](#8-permissions)).
+
+The token itself is never saved. Without `http.regenerateUrl` the user is still signed in from the token, but the token
+is not exchanged (a warning is logged). A token that is not a JWT is logged and not used. After a log out, the same
+page does not sign in from the token again. Related exports: `exchangeEnvToken()` (run by the provider),
+`resetEnvTokenExchange()` (tests), `buildUserFromPayload(claims)` (claims → `AuthUser`), `AUTH_JWT_TOKEN_ENV`
+(`"AUTH_JWT_TOKEN"`).
 
 ```js
-window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // config.http.regenerateUrl must be set
+window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // and config.http.regenerateUrl, so the token is exchanged
 ```
 
 ---
@@ -496,10 +519,20 @@ window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // config.http.regener
 ## 8. Permissions
 
 Each menu item carries `{ read, create, update, delete }` (missing = `true`). The current page's permissions are in
-`screenAccessSignal`; pages that are not in the menu get `FULL_ACCESS`.
+`screenAccessSignal`; pages that are not in the menu get `FULL_ACCESS`. They come only from the menu signal you pass as
+`config.menuNavigation` (for example `navSignal`) and the current page — never from storage. While the menu is not
+loaded yet (or is empty) every page gets `FULL_ACCESS`, so show a skeleton while `navigationLoadingSignal` is `true`
+and check `read` after that — otherwise a page the user may not read shows (and starts its requests) until the menu
+arrives. This matters most with `AUTH_JWT_TOKEN`, where the user is signed in before the menu is loaded.
 
 ```tsx
-{screenAccessSignal.value.read ? <UserPage /> : <PermissionDenied />}
+// app.tsx: skeleton while the menu loads, then the read check
+function readAllowedPage(pageElement: ReactElement): ReactElement {
+  if (navigationLoadingSignal.value) {
+    return <SkeletonPage />;
+  }
+  return screenAccessSignal.value.read ? pageElement : <PermissionDenied />;
+}
 
 const canSave = canAccess("update");
 <TypeButton label={t("save")} type="submit" disabled={!canSave} />
@@ -1302,8 +1335,14 @@ Read storage inside functions, not at module load (the prefix comes from the con
 | `isLocalStorageKey(key)`, `readLocalStorageKeys()` | Which keys are preferences. |
 
 **Keys.** Preferences (localStorage): `LANG`, `THEME`, `THEME_DATA`, `COMPANY_DETAILS`, `LAYOUT_CHOICE`, `MENU_MODE`,
-`SIDEBAR_COLLAPSED`, `REMEMBER_ME`. Session (sessionStorage): `TOKEN`, `AUTH_USER`, `SESSION_INFO`, `SCREEN_ACCESS`,
-`SCREEN_ACTION`, `NAV`, `TRANS`, `DIR`, `OTP_ID`, `BRANCH_ID`, `BRANCH_NAME`, `REGEN_EXPIRES_AT`, `ACTIVE_SESSION_ID`.
+`SIDEBAR_COLLAPSED`, `REMEMBER_ME`. Session (sessionStorage): `AUTH_USER`, `SESSION_INFO`, `BRANCH_ID`, `BRANCH_NAME`,
+`ACTIVE_SESSION_ID`. `TOKEN` is the default token key: it only names the token cookie (`"<APPNAMEKEY>-TOKEN"`); the token
+is never saved in storage.
+
+**Not used by the library:** `SCREEN_ACCESS`, `SCREEN_ACTION`, `NAV` (and `TRANS`, `DIR`, `OTP_ID`, `REGEN_EXPIRES_AT`).
+They are exported as names only; the library never reads or writes them. Screen access comes from the menu signal
+(`config.menuNavigation`, see [8](#8-permissions)), the menu from that signal, and a module's screen action from the
+query params (`?userId=42&mode=edit`).
 All keys in one object: `StorageKeys`; the localStorage list: `LOCAL_STORAGE_KEYS`. Other constants:
 `DEFAULT_APP_STORAGE_PREFIX` (`"UI"`), `ENV_NAME_START` (`"REACT_APP_"`), `PREFERENCE_EVENT` and `SESSION_EVENT`
 (window events used to keep library copies in sync).

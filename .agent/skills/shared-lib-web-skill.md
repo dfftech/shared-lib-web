@@ -64,9 +64,18 @@ public/env.js                      window.env = { REACT_APP_<KEY>_API_BASE_URL: 
 `app.tsx` pattern:
 
 ```tsx
+/** Skeleton while the menu loads (no menu = every page allowed), PermissionDenied without read, else the page. */
+function readAllowedPage(pageElement: ReactElement): ReactElement {
+  if (navigationLoadingSignal.value) {
+    return pageLoading;                        // const pageLoading = <SkeletonPage />;
+  }
+  return screenAccessSignal.value.read ? pageElement : denied;   // const denied = <PermissionDenied />;
+}
+
 const pageElement = PAGES[page] ?? notFound;   // PAGES keys = backend menu hrefs
+const allowedPage = readAllowedPage(pageElement);
 <AppLayout headerEnd={userMenu} sidebarUser={sidebarUserMenu}>
-  <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
+  <Fragment key={page}>{allowedPage}</Fragment>
 </AppLayout>
 ```
 
@@ -80,7 +89,8 @@ const pageElement = PAGES[page] ?? notFound;   // PAGES keys = backend menu href
 | Call the API | `await AppHttp.Get<Reply>(\`${MS_URLS.main}/x\`, params)`, `Post(url, body)`, `Put(url, id, body)`, `Patch(url, body)`, `Delete(url, id)`, `Load("COUNTRY")`, `GetShared(url)` (same data for everyone). Errors: `readErrorMessage(error)`. |
 | Show a message | `ShowToast(text, "success" \| "error" \| "warning" \| "info")`. |
 | Sign in / out | After the login API: `startSession(user, isRemembered)`. Log out: `endSession()`. State: `isAuthenticatedSignal`, `authUserSignal`. |
-| Check permissions | Page: `screenAccessSignal.value.read ? page : <PermissionDenied />`. Button: `canAccess("update")`. Handler: `if (isAccessDenied("delete")) return;`. |
+| Sign in from `window.env` | Set `REACT_APP_<KEY>_AUTH_JWT_TOKEN` (and `http.regenerateUrl`). The provider decodes it at once: `authUserSignal` = its user, saved as `AUTH_USER` (user) + `SESSION_INFO` (all claims) in sessionStorage; then exchanges it at `regenerateUrl` (sign out on failure). Write no code for it; load the menu from `authUserSignal` (`persona`, `roles`). |
+| Check permissions | Page (in `app.tsx`): `<SkeletonPage />` while `navigationLoadingSignal.value`, then `screenAccessSignal.value.read ? page : <PermissionDenied />`. Button: `canAccess("update")`. Handler: `if (isAccessDenied("delete")) return;`. Permissions come only from the `config.menuNavigation` signal (e.g. `navSignal`) and the current page, never from storage; all allowed until the menu is loaded. |
 | Menu | `menuSignal.value = reply` after sign in (`null` first = skeleton, `[]` on error). Hide it: `setMenuVisible(false)`. |
 | Branches | `branchSignal.value = reply` after sign in, before the menu. Selected: `branchIdSignal`; requests send `x-branch-id`. |
 | Brand | `companySignal.value = reply` (`appName`, logos, `faviconUrl`, `theme`, `locales`). `isAppNameHidden: true` = logo only. |
@@ -215,10 +225,13 @@ resizing, selection, `onEndReached`, `loading`, `labels`) + `TYPE_DATA_VIEW_LABE
 
 **Storage** — `AppStorage` (`getData`, `getText`, `setData`, `removeData`, `clearData`, `cleanLocalStorage`,
 `envData`), `readEnvData`, `readEnvPrefix`, `buildEnvPrefix`, `readAppStoragePrefix`, `readPrefixedKey`,
-`isLocalStorageKey`, `readLocalStorageKeys`. Keys: `TOKEN`, `AUTH_USER`, `SESSION_INFO`, `SCREEN_ACCESS`,
-`SCREEN_ACTION`, `NAV`, `TRANS`, `DIR`, `LANG`, `THEME`, `THEME_DATA`, `COMPANY_DETAILS`, `LAYOUT_CHOICE`, `MENU_MODE`,
-`SIDEBAR_COLLAPSED`, `REMEMBER_ME`, `OTP_ID`, `BRANCH_ID`, `BRANCH_NAME`, `REGEN_EXPIRES_AT`, `ACTIVE_SESSION_ID`,
-`StorageKeys`, `LOCAL_STORAGE_KEYS`, `DEFAULT_APP_STORAGE_PREFIX`, `ENV_NAME_START`, `PREFERENCE_EVENT`, `SESSION_EVENT`.
+`isLocalStorageKey`, `readLocalStorageKeys`. Keys used by the library: `AUTH_USER`, `SESSION_INFO`, `LANG`, `THEME`,
+`THEME_DATA`, `COMPANY_DETAILS`, `LAYOUT_CHOICE`, `MENU_MODE`, `SIDEBAR_COLLAPSED`, `REMEMBER_ME`, `BRANCH_ID`,
+`BRANCH_NAME`, `ACTIVE_SESSION_ID`; `TOKEN` only names the token cookie (the token is never in storage). Exported but
+**never read or written by the library** — do not use them for permissions, menu or screen actions: `SCREEN_ACCESS`,
+`SCREEN_ACTION`, `NAV`, `TRANS`, `DIR`, `OTP_ID`, `REGEN_EXPIRES_AT` (screen access = `screenAccessSignal` from the menu
+signal; screen action = query params). Also: `StorageKeys`, `LOCAL_STORAGE_KEYS`, `DEFAULT_APP_STORAGE_PREFIX`,
+`ENV_NAME_START`, `PREFERENCE_EVENT`, `SESSION_EVENT`.
 
 **Utilities** — `toOptionTypes`, `readResponseRows`, `readCountryOptions`, `readTelCodeOptions`, `readTelCode`,
 `readLanguageOptions`, `parseSizeToBytes`, `formatBytes`, `sumFileSizes`, `normalizeFileTypes`, `isFileTypeAllowed`,

@@ -2,23 +2,32 @@
 // The AppStorage key names shared by every app (the same names the apps used in utils/services/app.storage.ts).
 // AppStorage adds config.appNameKey as prefix: LANG -> "ORG-LANG".
 //
-//   import { AppStorage, TOKEN, BRANCH_ID } from "shared-lib-web";
+//   import { AppStorage, AUTH_USER, BRANCH_ID } from "shared-lib-web";
 //   AppStorage.setData(BRANCH_ID, branchId);
-//   const token = AppStorage.getData(TOKEN);
+//   const user = AppStorage.getData(AUTH_USER);
+//
+// Not used by the library (exported names only): SCREEN_ACCESS, SCREEN_ACTION, NAV, TRANS, DIR, OTP_ID,
+// REGEN_EXPIRES_AT. Screen access comes from the menu signal (screen-access.ts), never from storage.
 
-/** Access token (sessionStorage). */
+/** Default token key: names the token cookie ("<APPNAMEKEY>-TOKEN" / "TOKEN"). The token is never saved in storage. */
 export const TOKEN = "TOKEN";
 /** Random id of this browser tab (sessionStorage); AppHttp sends it as the x-session-id header. */
 export const ACTIVE_SESSION_ID = "ACTIVE_SESSION_ID";
 /** Signed-in user saved by startSession(). */
 export const AUTH_USER = "AUTH_USER";
+/** All claims of the decoded token (window.env AUTH_JWT_TOKEN / regenerated token). */
 export const SESSION_INFO = "SESSION_INFO";
+/** Not used by the library (a name only; it never reads or writes it). Screen access is screenAccessSignal, worked out from the menu signal and the current page. */
 export const SCREEN_ACCESS = "SCREEN_ACCESS";
+/** Not used by the library (a name only; it never reads or writes it). A module's screen action lives in the query params (?userId=42&mode=edit). */
 export const SCREEN_ACTION = "SCREEN_ACTION";
+/** Not used by the library (a name only; it never reads or writes it). The menu comes from config.menuNavigation (a signal) or setMenu(). */
 export const NAV = "NAV";
 /** "true" when the user ticked "remember me" on the login form (localStorage, kept on log out). */
 export const REMEMBER_ME = "REMEMBER_ME";
+/** Not used by the library (a name only; it never reads or writes it). */
 export const TRANS = "TRANS";
+/** Not used by the library (a name only; it never reads or writes it). */
 export const DIR = "DIR";
 /** Language the user picked (localStorage, kept on log out). */
 export const LANG = "LANG";
@@ -40,11 +49,12 @@ export const LAYOUT_CHOICE = "LAYOUT_CHOICE";
 export const MENU_MODE = "MENU_MODE";
 /** "true" when the sidebar is collapsed to the icon rail (localStorage, kept on log out). */
 export const SIDEBAR_COLLAPSED = "SIDEBAR_COLLAPSED";
+/** Not used by the library (a name only; it never reads or writes it). */
 export const OTP_ID = "OTP_ID";
 /** Selected branch; AppHttp sends it as the x-branch-id header. */
 export const BRANCH_ID = "BRANCH_ID";
 export const BRANCH_NAME = "BRANCH_NAME";
-/** Absolute cutoff (ISO) after which the JWT can no longer be regenerated. */
+/** Not used by the library (a name only; it never reads or writes it). */
 export const REGEN_EXPIRES_AT = "REGEN_EXPIRES_AT";
 
 /** All key names in one object: StorageKeys.TOKEN, StorageKeys.LANG ... */

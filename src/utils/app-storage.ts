@@ -1,10 +1,10 @@
 // app-storage.ts
 // Prefixed browser storage for app data (token, session info, branch, preferences ...).
-// The key names are the shared constants from storage-keys.ts (TOKEN, LANG, THEME, BRANCH_ID ...).
+// The key names are the shared constants from storage-keys.ts (AUTH_USER, LANG, THEME, BRANCH_ID ...).
 //
 //   AppStorage.setData(BRANCH_ID, id);                 // sessionStorage  "ORG-BRANCH_ID"
 //   AppStorage.setData(THEME, "org-dark");             // localStorage    "ORG-THEME" (a preference key)
-//   const token = AppStorage.getData(TOKEN);
+//   const user = AppStorage.getData(AUTH_USER);
 //   AppStorage.removeData(BRANCH_ID);                  // removed from both storages
 //   AppStorage.clearData();                            // log out: keeps LANG, THEME, MENU_MODE ...
 //   const apiUrl = AppStorage.envData("API_BASE_URL"); // window.env.REACT_APP_ORG_API_BASE_URL
@@ -12,7 +12,7 @@
 // Prefix: config.appNameKey ("ORG" -> "ORG-TOKEN"). Objects are saved as JSON.
 // Where a value goes depends ONLY on the key:
 //   localStorage   LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME
-//   sessionStorage everything else (TOKEN, AUTH_USER, SESSION_INFO, NAV, TRANS, DIR, BRANCH_ID ...)
+//   sessionStorage everything else (AUTH_USER, SESSION_INFO, BRANCH_ID, BRANCH_NAME ...)
 
 import { ConstValue } from "dff-util";
 import { readAppConfig } from "./app-config.ts";

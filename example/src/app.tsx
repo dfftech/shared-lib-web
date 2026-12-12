@@ -10,6 +10,7 @@
 import {
   ComingSoon,
   isDesktopSidebarSignal,
+  navigationLoadingSignal,
   PageNotFound,
   PermissionDenied,
   screenAccessSignal,
@@ -42,6 +43,7 @@ const pageFallback = <SkeletonPage />;
 const loginFallback = <SkeletonAuthForm />;
 const comingSoon = <ComingSoon />;
 const notFound = <PageNotFound />;
+const permissionDenied = <PermissionDenied />;
 
 /** The component for each page value. The keys are the hrefs of the backend menu (nav/admin-nav.ts). */
 const PAGE_ELEMENTS: Record<string, ReactElement> = {
@@ -66,6 +68,17 @@ function readPageElement(page: string): ReactElement {
   return PAGE_ELEMENTS[page] ?? notFound;
 }
 
+/**
+ * What the current page shows: a skeleton while the menu loads (its permissions are not known yet, and without a menu
+ * every page is allowed), PermissionDenied when the page's menu item has permissions.read false, else the page.
+ */
+function readAllowedPage(pageElement: ReactElement): ReactElement {
+  if (navigationLoadingSignal.value) {
+    return pageFallback;
+  }
+  return screenAccessSignal.value.read ? pageElement : permissionDenied;
+}
+
 export function App() {
   useSignals();
   const page = useCurrentPage();
@@ -79,11 +92,12 @@ export function App() {
     );
   }
   const pageElement = readPageElement(page);
+  const allowedPage = readAllowedPage(pageElement);
   // The own header menu (layout/top-menu.ts): not in "megamenu" mode, where it would replace the mega menu bar.
   const headerMenu = readIsTopMenuShown() ? topMenu : undefined;
   const content = (
     <Suspense fallback={pageFallback}>
-      <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
+      <Fragment key={page}>{allowedPage}</Fragment>
     </Suspense>
   );
   // The app shell is optional: the ready-made AppLayout, or a layout this project builds from single parts.
