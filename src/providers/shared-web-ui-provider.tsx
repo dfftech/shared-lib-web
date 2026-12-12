@@ -6,7 +6,7 @@
 //   </SharedWebUiProvider>
 //
 // Menu, languages and branches come from the backend through config loaders (the provider calls them itself):
-//   loadSupportLanguages, loadBranches, loadMenuNavigation  (like loadThemes)
+//   companyDetails, supportLanguages, branches, menuNavigation  (signals the app fills)
 //   lang on start; branch and nav after sign in (removed on sign out). Type "mfe" calls only lang.
 // By hand (no loaders): setLanguages(reply), setBranches(reply), setMenu(reply).
 //
@@ -34,7 +34,7 @@ import { TranslationProvider } from "./translation-provider.tsx";
 import { registerUiConfig } from "./register-config.ts";
 
 export interface SharedWebUiProviderProps {
-  /** The app configuration (usually imported from config.ts). Backend loaders: loadSupportLanguages, loadBranches, loadMenuNavigation. */
+  /** The app configuration (usually imported from config.ts). Backend data: companyDetails (required), supportLanguages, branches, menuNavigation (signals). */
   config: UiConfig;
   /**
    * What the app is: "spa" (default), "shell" (hosts microfrontends; pages are paths by default) or "mfe"

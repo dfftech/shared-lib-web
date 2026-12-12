@@ -67,7 +67,7 @@ export interface MenuResponseType {
 /** Menus as the backend sends them: the full reply or only the list. */
 export type MenuSource = MenuResponseType | MenuAccessType[];
 
-/** How backend menus become navigation items (config.navOptions). */
+/** How backend menus become navigation items (setMenu options). */
 export interface MenuOptions {
   /**
    * Ids of container groups whose children move to the top level (for example ["ADMIN_ROOT"]).
@@ -86,6 +86,9 @@ export interface LanguageRowType {
   /** The code as sor /load/LANG sends it: { "key": "en-US", "label": "English", "locale": "English", "disabled": false }. */
   key?: string;
   id?: string;
+  /** Language and country parts of the code ("en" / "US"); informational. */
+  lang?: string;
+  country?: string;
   /** Name shown in the switcher (usually in that language, "Français"). */
   name?: string;
   label?: string;

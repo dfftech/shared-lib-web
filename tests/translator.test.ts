@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { fallbackTranslationSignal, findDeepLocaleKeys, interpolate, lookupMessage, resolveDirection, translate, translationSignal } from "../src/index.ts";
-import { testConfig } from "./test-config.ts";
+import { testLanguages } from "./test-config.ts";
 
 function testLookupNestedAndFlatKeys(): void {
   const messages = { nav: { users: "Users" }, "flat.key": "Flat", REQUIRED: "Needed" };
@@ -34,7 +34,7 @@ function testFallbackOrder(): void {
 }
 
 function testDirection(): void {
-  const languages = testConfig.languages ?? [];
+  const languages = testLanguages;
   expect(resolveDirection("ar", languages)).toBe("rtl");
   expect(resolveDirection("he", languages)).toBe("rtl");
   expect(resolveDirection("fa", languages)).toBe("rtl");
@@ -46,12 +46,7 @@ function testDirection(): void {
 }
 
 function testDirectionOverride(): void {
-  const configLanguages = testConfig.languages ?? [];
-  const loader = configLanguages[0]?.load;
-  if (!loader) {
-    throw new Error("missing loader");
-  }
-  const languages = [{ code: "ar", label: "Arabic (LTR test)", direction: "ltr" as const, load: loader }];
+  const languages = [{ code: "ar", label: "Arabic (LTR test)", direction: "ltr" as const }];
   expect(resolveDirection("ar", languages)).toBe("ltr");
 }
 

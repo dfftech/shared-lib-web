@@ -4,7 +4,7 @@
 //   const languages = toLanguageOptions(langResponse);   // { data: [...], meta } or the plain list
 //   const defaultCode = readDefaultLanguageCode(langResponse);
 //
-// Usually you do not call this yourself: config.loadSupportLanguages or setLanguages() do it.
+// Usually you do not call this yourself: config.supportLanguages or setLanguages() do it.
 
 import { ConstValue } from "dff-util";
 import type { LangSource, LanguageRowType } from "../interfaces/app-types.ts";
@@ -68,7 +68,7 @@ export function readActiveLanguageRows(source: LangSource | null | undefined): L
   return activeRows;
 }
 
-/** Converts one backend language into a LanguageOption (texts load with config.loadLocale). */
+/** Converts one backend language into a LanguageOption (texts load with config.locale). */
 export function toLanguageOption(row: LanguageRowType): LanguageOption {
   const languageCode = readLanguageRowCode(row);
   const label = readLanguageRowLabel(row, languageCode);

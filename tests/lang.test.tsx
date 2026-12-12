@@ -16,6 +16,7 @@ import {
   type LocaleModule,
   type UiConfig,
 } from "../src/index.ts";
+import { signal } from "@preact/signals-react";
 
 const LANGUAGE_KEY = "LANG-LANG";
 
@@ -25,7 +26,7 @@ const MESSAGES_BY_CODE: Record<string, LocaleModule> = {
   "ar-SA": { default: { greeting: "مرحبا" } },
 };
 
-/** config.loadLocale: in an app this is import(`./locales/${code}.json`). */
+/** config.locale: in an app this is import(`./locales/${code}.json`). */
 function loadLocale(languageCode: string): Promise<LocaleModule> {
   const localeModule = MESSAGES_BY_CODE[languageCode];
   if (!localeModule) {
@@ -37,9 +38,9 @@ function loadLocale(languageCode: string): Promise<LocaleModule> {
 function buildLangConfig(): UiConfig {
   return {
     appNameKey: "LANG",
-    appName: "app.name",
+    companyDetails: signal({ appName: "app.name" }),
     defaultLanguage: "en-US",
-    loadLocale: loadLocale,
+    locale: loadLocale,
   };
 }
 

@@ -14,6 +14,8 @@ import {
   type UiConfig,
 } from "../src/index.ts";
 import { AppLayout } from "../src/layout.ts";
+import { signal } from "@preact/signals-react";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
 function loadLocale(languageCode: string): Promise<LocaleModule> {
   const messages = { app: { name: `App ${languageCode}` }, page: { text: "Null inputs page" } };
@@ -23,9 +25,9 @@ function loadLocale(languageCode: string): Promise<LocaleModule> {
 /** No languages, no navigation in the config: everything comes (or not) from the null inputs. */
 const nullConfig: UiConfig = {
   appNameKey: "NULLS",
-  appName: "app.name",
+  companyDetails: signal({ appName: "app.name" }),
   defaultLanguage: "en-US",
-  loadLocale: loadLocale,
+  locale: loadLocale,
   layout: { headerSettings: "menu" },
 };
 
@@ -83,7 +85,7 @@ describe("Null inputs", function describeNullInputs() {
 
 /** The smallest config: no defaultLanguage, no languages, no loadLocale, no lang input. */
 const minimalConfig: UiConfig = {
-  appNameKey: "MIN",
+  appNameKey: "MIN", companyDetails: emptyCompanyDetails,
 };
 
 function MinimalApp() {

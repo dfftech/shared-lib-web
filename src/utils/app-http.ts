@@ -13,13 +13,13 @@
 //   Base URL: window.env.REACT_APP_<APPNAMEKEY>_API_BASE_URL (AppStorage.envData("API_BASE_URL")) wins over
 //   config.http.baseUrl, so one build can run against several backends.
 //
-//   Service URLs (MsUrl) are NOT part of AppHttp: each project keeps them in its own config.ts.
+//   Service URLs (MS_URLS) are NOT part of AppHttp: each project keeps them in its own config.ts.
 //
 //   Every method takes a full URL or a path: a URL that starts with http:// or https:// is used as it is,
 //   anything else is appended to the base URL ("/profile/search" -> "<baseUrl>/profile/search").
 //
 //   // hooks/service-http.ts
-//   const listUrl = `${MsUrl.main}/profile/search`;
+//   const listUrl = `${MS_URLS.main}/profile/search`;
 //   const response = await AppHttp.Get(listUrl, params);
 //   const saved = await AppHttp.Post(saveUrl, body);
 //   AppHttp.setHeader("x-custom", value);
@@ -27,10 +27,10 @@
 //   // JWT regenerate: set http.regenerateUrl. Before every request: JwtValid(token) false -> GET regenerateUrl once
 //   // (shared page-wide in readSharedGetCache) -> new token ({ token } or { data: { token } }) saved in sessionStorage;
 //   // an error or no token -> endSession() (log out, goes to http.logoutUrl).
-//   http: { baseUrl, logoutUrl: "/login", regenerateUrl: `${MsUrl.utils}/jwt-regenerate` }
+//   http: { baseUrl, logoutUrl: "/login", regenerateUrl: `${MS_URLS.sor}/jwt-regenerate` }
 //
 //   // file upload to a signed URL
-//   const signed = await AppHttp.Post(`${MsUrl.utils}/s3/upload-url`, { fileName: file.name });
+//   const signed = await AppHttp.Post(`${MS_URLS.util}/s3/upload-url`, { fileName: file.name });
 //   const uploaded = await uploadToSignedUrl(file, signed.data.upload, signed.data.download);
 //   // uploaded = { filename, mimetype, url }
 
@@ -370,7 +370,7 @@ export class AppHttp {
    * GET once per page, shared by every copy of the library (shell + microfrontends): the same URL + params while a
    * request is running or after it answered gives the same promise — no second call. For data that is the same for
    * everyone on the page (languages, themes, texts, company details), not for user data. A failed request is not kept.
-   *   const reply = await AppHttp.GetShared(`${MsUrl.sor}/load/LANG`, { active: true });
+   *   const reply = await AppHttp.GetShared(`${MS_URLS.sor}/load/LANG`, { active: true });
    */
   static GetShared<TResult = unknown>(url: string, params: HttpParams = {}): Promise<TResult> {
     const fullUrl = AppHttp.FullUrl(url);
@@ -458,7 +458,7 @@ export class AppHttp {
    * The URL rule of every method applies (a path gets the base URL), and the same headers are sent (token,
    * x-session-id, x-branch-id, http.headers, setHeader values; no Content-Type). No progress bar: pages often load
    * many media files at once.
-   *   const blob = await AppHttp.Media(`${MsUrl.utils}/files/${id}`);
+   *   const blob = await AppHttp.Media(`${MS_URLS.util}/files/${id}`);
    *   const objectUrl = URL.createObjectURL(blob);   // <img src={objectUrl}>; URL.revokeObjectURL(objectUrl) later
    */
   static async Media(url: string, params?: HttpParams): Promise<Blob> {

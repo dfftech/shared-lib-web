@@ -1,5 +1,5 @@
 // signal-source.ts
-// Config values that can be a signal (loadLocale, loadThemes, loadSupportLanguages, loadBranches, loadMenuNavigation).
+// Config values that can be a signal (locale, theme, companyDetails, supportLanguages, branches, menuNavigation).
 // A signal is recognised by its shape (value, peek, subscribe), so a signal from another copy of the signals package
 // (each microfrontend bundles its own) works too.
 

@@ -15,10 +15,10 @@ export interface ComingSoonProps {
 
 export function ComingSoon(props: ComingSoonProps) {
   const { titleKey = "ui.comingSoon" } = props;
-  const { config, t } = useUi();
+  const { t } = useUi();
   const isDarkTheme = isDarkThemeSignal.value;
   const companyDetails = companyDetailsSignal.value;
-  const logoUrl = readLogoUrl(config, isDarkTheme, companyDetails);
+  const logoUrl = readLogoUrl(isDarkTheme, companyDetails);
   const titleText = t(titleKey);
   const bodyText = t("ui.comingSoonText");
 

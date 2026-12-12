@@ -4,7 +4,7 @@
 //   changeTheme("dark");   -> themeModeSignal "dark", <html data-theme="org-dark"> (or "dark"), saved to localStorage
 //   toggleTheme();         -> light <-> dark
 //
-// The pair comes from the company theme (CompanyDetails.theme) + the theme JSON (config.loadTheme), see
+// The pair comes from the company theme (CompanyDetails.theme) + the theme JSON (config.theme), see
 // custom-themes.ts; without them the DaisyUI "light" / "dark" are used.
 // First visit (nothing saved): the browser preference (prefers-color-scheme: dark -> "dark", otherwise "light").
 // The <html> attribute is written by state/document-sync.ts.

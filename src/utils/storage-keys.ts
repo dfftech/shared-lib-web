@@ -29,6 +29,11 @@ export const THEME = "THEME";
  * gives a new pair, shown at once on the next load until the fresh JSON arrives.
  */
 export const THEME_DATA = "THEME_DATA";
+/**
+ * The company details { appName, companyName, ..., locales } (localStorage, kept on log out): saved by setCompanyDetails
+ * whenever details arrive. A microfrontend reads them with readSavedCompanyDetails() and calls the API only when none are saved.
+ */
+export const COMPANY_DETAILS = "COMPANY_DETAILS";
 /** Which app layout the user picked, for apps that offer a choice (localStorage, kept on log out). */
 export const LAYOUT_CHOICE = "LAYOUT_CHOICE";
 /** Menu mode the user picked: "sidebar" or "megamenu" (localStorage, kept on log out). */
@@ -57,6 +62,7 @@ export const StorageKeys = {
   LANG: LANG,
   THEME: THEME,
   THEME_DATA: THEME_DATA,
+  COMPANY_DETAILS: COMPANY_DETAILS,
   LAYOUT_CHOICE: LAYOUT_CHOICE,
   MENU_MODE: MENU_MODE,
   SIDEBAR_COLLAPSED: SIDEBAR_COLLAPSED,
@@ -69,9 +75,8 @@ export const StorageKeys = {
 /**
  * The ONLY keys kept in localStorage (preferences; they survive log out and AppStorage.clearData keeps them).
  * Every other key (TOKEN, AUTH_USER, NAV, TRANS, BRANCH_ID ...) lives in sessionStorage.
- * A project adds its own preference keys with config.localStorageKeys.
  */
-export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, THEME_DATA, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME];
+export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, THEME_DATA, COMPANY_DETAILS, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME];
 
 /**
  * Window event fired by AppStorage.setData when a localStorage preference is saved (detail = { key }).

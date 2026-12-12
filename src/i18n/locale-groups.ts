@@ -7,7 +7,7 @@
 //
 //   // config.ts (Vite: import.meta.glob is lazy, only the files of the language in use are downloaded)
 //   const localeFiles = import.meta.glob("./locales/*/*.json");
-//   loadLocale: loadLocaleGroups.bind(null, localeFiles)
+//   locale: loadLocaleGroups.bind(null, localeFiles)
 //
 // Several folders can be merged ({ ...sharedFiles, ...ownFiles }): the same group in two folders is merged,
 // the later file wins per key. Each file is flat, so the "group.key" rule (one sublevel) holds by itself.
@@ -58,7 +58,7 @@ function addGroupMessages(messages: LocaleMessages, group: string, groupMessages
 }
 
 /**
- * Loads all group files of one language (in parallel) and returns one messages object, ready for loadLocale.
+ * Loads all group files of one language (in parallel) and returns one messages object, ready for config.locale.
  * Throws when the language has no files, so the next language is tried (browser language -> en-US).
  */
 export async function loadLocaleGroups(files: LocaleGroupFiles, languageCode: string): Promise<LocaleMessages> {

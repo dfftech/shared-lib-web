@@ -22,7 +22,7 @@ function stopThemeOnUnmount(): void {
   themeStops.length = 0;
 }
 /**
- * Applies the saved light / dark mode and the saved theme pair (THEME_DATA), starts syncing <html> attributes, loads / follows config.loadTheme and keeps
+ * Applies the saved light / dark mode and the saved theme pair (THEME_DATA), starts syncing <html> attributes, loads / follows config.theme and keeps
  * the theme pair in step with the company theme (applyThemePair runs again when either changes).
  */
 export function initializeThemeOnMount(): () => void {

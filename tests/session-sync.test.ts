@@ -12,6 +12,7 @@ import {
   setAppConfig,
   startSessionSync,
 } from "../src/index.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
 /** What another copy of the library does on sign in / out: save (or clear) the storage, then fire the event. */
 function fireOtherCopy(isSignedIn: boolean): void {
@@ -26,7 +27,7 @@ describe("session sync between library copies", () => {
   });
 
   it("a sign in in another copy signs this copy in; a sign out signs it out", () => {
-    setAppConfig({ appNameKey: "SYNCTEST" });
+    setAppConfig({ appNameKey: "SYNCTEST", companyDetails: emptyCompanyDetails });
     startSessionSync();
     expect(isAuthenticatedSignal.value).toBe(false);
     AppStorage.setData(TOKEN, "token-from-auth-mfe");

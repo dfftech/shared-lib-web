@@ -9,7 +9,8 @@
 import { effect } from "@preact/signals-react";
 import { SharedWebUiProvider, isAsideLayoutSignal, layoutChoiceSignal } from "shared-lib-web";
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
-import { config, startConfigData } from "./config.ts";
+import { startConfigData } from "./app-init/app-init.service.ts";
+import { config } from "./config.ts";
 
 export interface MfePageProps {
   /** true when single-spa mounted it inside the shell (the shell's <main> gives the padding). */

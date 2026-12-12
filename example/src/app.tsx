@@ -11,14 +11,15 @@ import {
   ComingSoon,
   isDesktopSidebarSignal,
   PageNotFound,
-  RequireAccess,
+  PermissionDenied,
+  screenAccessSignal,
   SkeletonAuthForm,
   SkeletonPage,
   useCurrentPage,
 } from "shared-lib-web";
 import { useSignals } from "@preact/signals-react/runtime";
 import { AppLayout, AsideLayout, AuthLayout } from "shared-lib-web/layout";
-import { Suspense, type ReactElement } from "react";
+import { Fragment, Suspense, type ReactElement } from "react";
 import { layoutChoiceSignal } from "./layout/layout-choice.ts";
 import { MainLayout } from "./layout/main-layout.tsx";
 import { readIsTopMenuShown, TOP_MENU_POSITION } from "./layout/top-menu.ts";
@@ -82,7 +83,7 @@ export function App() {
   const headerMenu = readIsTopMenuShown() ? topMenu : undefined;
   const content = (
     <Suspense fallback={pageFallback}>
-      <RequireAccess key={page}>{pageElement}</RequireAccess>
+      <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
     </Suspense>
   );
   // The app shell is optional: the ready-made AppLayout, or a layout this project builds from single parts.

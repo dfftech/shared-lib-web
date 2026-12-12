@@ -1,9 +1,9 @@
 // locale-signal.ts
-// config.loadLocale as a SIGNAL: a bundle of texts per language code, filled by the app.
+// config.locale as a SIGNAL: a bundle of texts per language code, filled by the app.
 //
 //   const localeSignal = signal<LocaleBundle | null>(null);       // { "en-US": {...}, "fr-FR": {...} }
 //   (the app's own signal — not the library's localeSignal, which holds the current language code)
-//   loadLocale: localeSignal,
+//   locale: localeSignal,
 //
 // The library asks for a language by adding its code to requestedLocalesSignal and waits until the bundle has it
 // (null for a code = that language has no texts: the next language is tried). The app fills the bundle:
@@ -72,7 +72,7 @@ function settlePendingLocales(bundle: LocaleBundle | null): void {
     if (messages) {
       pending.resolve(messages);
     } else {
-      const missingError = new Error(`shared-lib-web: no texts for ${code} in the loadLocale signal`);
+      const missingError = new Error(`shared-lib-web: no texts for ${code} in the locale signal`);
       pending.reject(missingError);
     }
   }
@@ -95,7 +95,7 @@ function rejectLateLocale(code: string): void {
     return;
   }
   pendingLocales.delete(code);
-  const timeoutError = new Error(`shared-lib-web: the loadLocale signal did not answer ${code} in time`);
+  const timeoutError = new Error(`shared-lib-web: the locale signal did not answer ${code} in time`);
   pending.reject(timeoutError);
 }
 
@@ -107,7 +107,7 @@ function requestLocale(code: string): void {
   }
 }
 
-/** The texts of one language from a loadLocale signal: now when the bundle has them, else after the app adds them. */
+/** The texts of one language from a locale signal: now when the bundle has them, else after the app adds them. */
 export function waitForSignalLocale(source: ValueSignal<LocaleBundle | null>, code: string): Promise<LocaleModule> {
   const bundle = source.peek();
   const readyMessages = bundle?.[code];
@@ -115,7 +115,7 @@ export function waitForSignalLocale(source: ValueSignal<LocaleBundle | null>, co
     return Promise.resolve(readyMessages);
   }
   if (bundle && code in bundle) {
-    const missingError = new Error(`shared-lib-web: no texts for ${code} in the loadLocale signal`);
+    const missingError = new Error(`shared-lib-web: no texts for ${code} in the locale signal`);
     return Promise.reject(missingError);
   }
   followBundleSource(source);
@@ -164,7 +164,7 @@ function followRequestedLocales(target: WritableLocaleBundleSignal, loader: Loca
 }
 
 /**
- * Fills a loadLocale signal: every language the library asks for is loaded with your loader (for example
+ * Fills a locale signal: every language the library asks for is loaded with your loader (for example
  * loadLocaleGroups.bind(null, localeFiles)) and added to the bundle. Returns the stop function (for useEffect).
  */
 export function fillLocaleBundle(target: WritableLocaleBundleSignal, loader: LocaleCodeLoader): () => void {

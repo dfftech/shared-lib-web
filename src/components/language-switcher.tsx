@@ -1,5 +1,5 @@
 // language-switcher.tsx
-// Dropdown that lists the languages (config.languages or the lang reply) and switches the language.
+// Dropdown that lists the languages (config.supportLanguages or the lang reply) and switches the language.
 // Hidden while there is no list (or only one language).
 //   <LanguageSwitcher />              -> 🌐 EN          (compact: header)
 //   <LanguageSwitcher isFullName />   -> 🌐 English     (login / AuthLayout: the user may not know the codes)

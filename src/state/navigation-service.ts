@@ -89,7 +89,7 @@ export function readInitialNavigationMode(config: UiConfig): NavigationMode {
 
 /** Sets navigation items, mode and collapsed state from the config and localStorage. */
 export function initializeNavigation(config: UiConfig): void {
-  navigationSignal.value = config.navigation ?? [];
+  navigationSignal.value = [];
   navigationModeSignal.value = readInitialNavigationMode(config);
   const storedCollapsed = AppStorage.getText(SIDEBAR_COLLAPSED);
   const isCollapsible = config.layout?.isSidebarCollapsible ?? true;

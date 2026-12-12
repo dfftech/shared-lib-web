@@ -46,7 +46,7 @@ export interface ThemePairNames {
 }
 /** The DaisyUI themes, used when there is no company theme. */
 export const DAISYUI_THEME_PAIR: ThemePairNames = { light: "light", dark: "dark" };
-/** The active light / dark data-theme names (set from the company theme + config.loadTheme). */
+/** The active light / dark data-theme names (set from the company theme + config.theme). */
 export const themePairSignal = signal<ThemePairNames>(DAISYUI_THEME_PAIR);
 function readTheme(): Theme {
   const pair = themePairSignal.value;
@@ -56,7 +56,7 @@ function readTheme(): Theme {
 /** The data-theme on <html>: the light or dark name of the active pair ("org-dark", or "dark"). */
 export const themeSignal = computed(readTheme);
 
-/** The company details (config.loadCompanyDetails or setCompanyDetails); null = not here yet (config values are used). */
+/** The company details (config.companyDetails or setCompanyDetails); null = not here yet (no app name and no logo meanwhile). */
 export const companyDetailsSignal = signal<CompanyDetails | null>(null);
 
 /** Messages of the current language. */

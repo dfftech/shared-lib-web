@@ -2,6 +2,7 @@
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { AppHttp, AppStorage, AUTH_USER, readCookie, readJwtToken, SESSION_INFO, setAppConfig, TOKEN } from "../src/index.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 const COOKIE_EXPIRED = "Thu, 01 Jan 1970 00:00:00 GMT";
 function setCookie(name: string, value: string): void {
   const encodedValue = encodeURIComponent(value);
@@ -26,7 +27,7 @@ describe("Token from a cookie", () => {
     expect(readCookie("missing")).toBe("");
   });
   it("uses the <APPNAMEKEY>-TOKEN cookie, then the TOKEN cookie", () => {
-    setAppConfig({ appNameKey: "COOKIETEST" });
+    setAppConfig({ appNameKey: "COOKIETEST", companyDetails: emptyCompanyDetails });
     AppStorage.setData(AUTH_USER, { id: "u1" });
     setCookie("TOKEN", "plain-cookie-token");
     expect(readJwtToken()).toBe("plain-cookie-token");
@@ -34,14 +35,14 @@ describe("Token from a cookie", () => {
     expect(readJwtToken()).toBe("prefixed-cookie-token");
   });
   it("prefers the cookie over the stored token", () => {
-    setAppConfig({ appNameKey: "COOKIETEST" });
+    setAppConfig({ appNameKey: "COOKIETEST", companyDetails: emptyCompanyDetails });
     AppStorage.setData(TOKEN, "session-token");
     AppStorage.setData(AUTH_USER, { id: "u1" });
     setCookie("COOKIETEST-TOKEN", "cookie-token");
     expect(readJwtToken()).toBe("cookie-token");
   });
   it("reads the cookie only with AUTH_USER or SESSION_INFO; never a sessionStorage TOKEN", () => {
-    setAppConfig({ appNameKey: "COOKIETEST" });
+    setAppConfig({ appNameKey: "COOKIETEST", companyDetails: emptyCompanyDetails });
     AppStorage.setData(TOKEN, "session-token");
     setCookie("COOKIETEST-TOKEN", "cookie-token");
     expect(readJwtToken()).toBe("");
@@ -54,7 +55,7 @@ describe("Token from a cookie", () => {
     expect(readJwtToken()).toBe("");
   });
   it("uses config.http.tokenCookie and sends it as Authorization", () => {
-    setAppConfig({ appNameKey: "COOKIETEST", http: { tokenCookie: "auth_token" } });
+    setAppConfig({ appNameKey: "COOKIETEST", companyDetails: emptyCompanyDetails, http: { tokenCookie: "auth_token" } });
     AppStorage.setData(SESSION_INFO, { sub: "u1" });
     setCookie("TOKEN", "ignored");
     setCookie("auth_token", "named-cookie-token");

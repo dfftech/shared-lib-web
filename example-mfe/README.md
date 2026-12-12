@@ -43,7 +43,7 @@ markup (`.tsx`) in files with the same name, props for the `Type*` controls buil
 ```
 src/
 ├── main.tsx · dev.tsx · config.ts · mfe-page.tsx · mfe-lifecycles.ts   start-up (MFEs) / shell.tsx · mfe.ts · session.ts (shell)
-├── app-{module}.tsx                MFE root: MfePage + Suspense + RequireAccess (auth: no access check)
+├── app-{module}.tsx                MFE root: MfePage + Suspense + screenAccessSignal check (auth: no access check)
 └── modules/{module}/
     ├── {module}.page.tsx           the page (loads the option lists)
     ├── components/
@@ -146,7 +146,7 @@ The address follows the session (`followSignInAddress` in `shell/src/session.ts`
 | Signed in after a log out (or nothing was asked for) | `/dashboard` |
 | Opened `/auth` or `/` while already signed in | `/dashboard` |
 
-The auth MFE also sets `loadCompanyDetails`, so its login page shows the brand (logo, app name, favicon).
+The auth MFE also sets `companyDetails`, so its login page shows the brand (logo, app name, favicon).
 
 ## Runtime settings: `public/env.js`
 
@@ -179,7 +179,7 @@ window.envMfe = [
 
 ## Session → menu (a signal)
 
-`shell/src/session.ts` has `navSignal`, passed in the config as `loadMenuNavigation: navSignal`; the provider shows
+`shell/src/session.ts` has `navSignal`, passed in the config as `menuNavigation: navSignal`; the provider shows
 every new value at once (`null` = menu skeleton). `startMenuSync()` (started in `shell.tsx`) fills it:
 
 - start: the provider restores `ORG-TOKEN` / `ORG-AUTH_USER` from sessionStorage → signed in → menu request
@@ -193,31 +193,34 @@ build with its own Docker context:
 
 | File | shell | auth | forms | profile |
 | --- | --- | --- | --- | --- |
-| `src/config.ts` (app key `ORG`, `MsUrl` main / sor / utils, signals: `localeSignal`, `themesSignal`, `supportLangSignal`) | ✓ (+ shell parts, `navSignal`, `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) |
+| `src/config.ts` (app key `ORG`, `MS_URLS` (api, events, main, reports, sor, tms, util)) + `src/app-init/` (signals: `localeSignal`, `themesSignal`, `supportLangSignal`, `companySignal`, and the service that fills them) | ✓ (+ shell parts, `navSignal`, `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) |
 | `public/env.js` (`window.env`: `REACT_APP_ORG_API_BASE_URL` …, loaded by `index.html`) | ✓ (used by every MFE inside the shell) | ✓ (alone) | ✓ (alone) | ✓ (alone) |
 | `src/mfe-page.tsx`, `src/mfe-lifecycles.ts` | – | ✓ | ✓ | ✓ |
 
-From **sor** (`MsUrl.sor` → `/api/org-sor`, the real service — no fake backend): `/company-details`, `/load/LANG?active=true`,
+From **sor** (`MS_URLS.sor` → `<API_BASE_URL>/org-sor`, the real service — no fake backend): `/company-details` (its `locales` are the supported languages),
 `/content-load?query=theme.<company theme>`, `/content-load?query=locales.<code>`, `POST /auth-signin` (auth MFE). From **utils**
-(`MsUrl.utils` → `/api/org-util`): `/authorization/<persona>?roles=<roles>` (the shell's menu).
+(`MS_URLS.util` → `<API_BASE_URL>/org-util`): `/authorization/<persona>?roles=<roles>` (the shell's menu).
 Inside the shell an MFE asks the shell's `/api`, so sor's locale content must hold the shell groups and every MFE group.
 
 Keep the common parts the same in every project: `appNameKey` (`ORG`, so all read the same `ORG-THEME` / `ORG-LANG` /
 `ORG-LAYOUT_CHOICE`).
 
-**Everything loaded is a signal** in every config: `loadLocale: localeSignal` (texts per language, filled with
-`fillLocaleBundle`), `loadTheme: themesSignal` (sor `/content-load?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
-`loadSupportLanguages: supportLangSignal`, and `loadCompanyDetails: companySignal` (the shell: the brand — no appName /
+**Everything loaded is a signal** in every config: `locale: localeSignal` (texts per language, filled with
+`fillLocaleBundle`), `theme: themesSignal` (sor `/content-load?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
+and `companyDetails: companySignal` (the shell: the brand — no appName /
 logos in its config; every MFE: its theme name). The theme name is `theme`, else `tenant`, else `"default"`
 (`readCompanyThemeName`, `DEFAULT_COMPANY_THEME` on a failed request); the theme JSON is requested for that name. The
-shell fills them in `session.ts`, each MFE in `startConfigData()` (`config.ts`, started by `mfe-page.tsx`).
+shell fills them in `session.ts`, each MFE in `startConfigData()` (`src/app-init/app-init.service.ts`, started by `mfe-page.tsx`; the signals are in `src/app-init/app-init-signals.ts`).
 
 **No double loading:** the shell and every MFE load the languages, themes, texts and company details with
 `AppHttp.GetShared(...)`. It shares one request per URL + params between all library copies on the page, so when the
 shell already loaded (or is loading) them, an MFE uses that reply instead of calling again; alone it calls itself.
 
-**Languages** (`supportLangSignal`) come from
-sor `/load/LANG?active=true` (the shell in `session.ts`, each MFE in `startConfigData()`). Inside the shell the MFE asks
+**Languages** come from the `locales` of the company details (`{ "data": { "appName", "companyName", "logoUrl", "faviconUrl", "tenant", "locales": [{ "id": "en-US", "name": "English", "dir": "ltr", "active": true }, ...] } }`):
+`setCompanyDetails` (run by the provider for every `companyDetails` value) turns them into the language list, so there is no language request.
+**Saved details (MFE only):** `setCompanyDetails` saves the details in localStorage (`ORG-COMPANY_DETAILS`) and the library saves the theme pair
+(`ORG-THEME_DATA`). The shell and the spa always call the API; an MFE (`app-init.service.ts`) uses `readSavedCompanyDetails()` and
+`readThemePair()` first and calls sor only for what is missing (for example when it runs alone). Inside the shell the MFE asks
 the shell's site (`/api` is relative to the page); alone it asks its own site's `/api`.
 
 **Layout choice** (app / aside) lives in the library: `layoutChoiceSignal` and `changeLayoutChoice()`. The shell's
@@ -231,7 +234,7 @@ only for the languages the library asks for:
 ```ts
 async function loadTexts(languageCode: string): Promise<LocaleModule> {
   const query = `locales.${languageCode}`;
-  const reply = await AppHttp.Get(`${MsUrl.sor}/content-load`, { query: query });
+  const reply = await AppHttp.Get(`${MS_URLS.sor}/content-load`, { query: query });
   const messages = readContent(reply, query);
   return messages as LocaleModule;
 }

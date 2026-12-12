@@ -11,7 +11,7 @@
 //
 // Prefix: config.appNameKey ("ORG" -> "ORG-TOKEN"). Objects are saved as JSON.
 // Where a value goes depends ONLY on the key:
-//   localStorage   LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME (+ config.localStorageKeys)
+//   localStorage   LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME
 //   sessionStorage everything else (TOKEN, AUTH_USER, SESSION_INFO, NAV, TRANS, DIR, BRANCH_ID ...)
 
 import { ConstValue } from "dff-util";
@@ -65,11 +65,9 @@ export function readPrefixedKey(key: string): string {
   return `${prefix}${ConstValue.HYPHEN}${key}`;
 }
 
-/** The keys kept in localStorage: the library preferences plus config.localStorageKeys. */
+/** The keys kept in localStorage: the library preferences. */
 export function readLocalStorageKeys(): string[] {
-  const config = readAppConfig();
-  const projectKeys = config?.localStorageKeys ?? [];
-  return [...LOCAL_STORAGE_KEYS, ...projectKeys];
+  return [...LOCAL_STORAGE_KEYS];
 }
 
 /** true when the key lives in localStorage (a preference); every other key is in sessionStorage. */
@@ -174,8 +172,7 @@ function readKeptPrefixedKeys(keepKeys: string[]): string[] {
 
 /**
  * Log out: removes every value with the app prefix from both storages.
- * Keeps the preferences (LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME and
- * config.localStorageKeys) and the keys passed in keepKeys.
+ * Keeps the preferences (LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME) and the keys passed in keepKeys.
  */
 function clearData(keepKeys: string[] = []): void {
   const storages = [readStorage(true), readStorage(false)];

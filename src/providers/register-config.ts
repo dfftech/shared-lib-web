@@ -21,7 +21,7 @@ export function registerUiConfig(config: UiConfig): void {
   }
   setAppConfig(config);
   uiConfigSignal.value = config;
-  languagesSignal.value = config.languages ?? [];
+  languagesSignal.value = [];
   forgetAppliedLanguages();
   initializeNavigation(config);
   forgetAppliedMenu();

@@ -1,7 +1,7 @@
 // logo.ts
-// Picks the logo for the current theme. Company details (loadCompanyDetails / setCompanyDetails) win over the config.
+// Picks the logo for the current theme. The logo comes from the company details (config.companyDetails / setCompanyDetails).
 
-import type { CompanyDetails, UiConfig } from "../interfaces/ui-config.ts";
+import type { CompanyDetails } from "../interfaces/ui-config.ts";
 
 /** The company logo for the theme: logoDarkUrl on dark themes (when set), else logoUrl. */
 function readCompanyLogoUrl(details: CompanyDetails | null | undefined, isDarkTheme: boolean): string | undefined {
@@ -11,17 +11,7 @@ function readCompanyLogoUrl(details: CompanyDetails | null | undefined, isDarkTh
   return details?.logoUrl;
 }
 
-/**
- * The logo URL. Dark themes: company logoDarkUrl, company logoUrl, config.logoDarkUrl, config.logoUrl.
- * Light themes: company logoUrl, config.logoUrl.
- */
-export function readLogoUrl(config: UiConfig, isDarkTheme: boolean, details?: CompanyDetails | null): string | undefined {
-  const companyLogoUrl = readCompanyLogoUrl(details, isDarkTheme);
-  if (companyLogoUrl) {
-    return companyLogoUrl;
-  }
-  if (isDarkTheme && config.logoDarkUrl) {
-    return config.logoDarkUrl;
-  }
-  return config.logoUrl;
+/** The logo URL: dark themes use company logoDarkUrl, else logoUrl; light themes use logoUrl. undefined = no logo. */
+export function readLogoUrl(isDarkTheme: boolean, details?: CompanyDetails | null): string | undefined {
+  return readCompanyLogoUrl(details, isDarkTheme);
 }

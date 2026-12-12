@@ -25,9 +25,8 @@ import {
 } from "../src/index.ts";
 import { AppLayout } from "../src/layout.ts";
 import type { ReactElement } from "react";
-import { testConfig } from "./test-config.ts";
+import { testConfig, testNavigation } from "./test-config.ts";
 
-const testNavigation = testConfig.navigation ?? [];
 
 function UsersPage() {
   return <h1>Users page content</h1>;

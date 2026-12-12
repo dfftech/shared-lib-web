@@ -26,10 +26,10 @@ src/
 ├── nav/nav.service.ts  navSignal (null) + loadNav() after login: navSignal.value = await AppHttp.Get(menuUrl)
 ├── lang/lang.service.ts langSignal (null) + loadLanguages() at start: langSignal.value = await AppHttp.Get(languagesUrl)
 ├── app.tsx             ONE component: AuthLayout when signed out; signed in: AppLayout (or the project's own layout) + the component for useCurrentPage()
-│                       from a PAGE_ELEMENTS map (keys = menu hrefs), wrapped in Suspense + <RequireAccess key={page}>
-├── config.ts           UiConfig: appNameKey (key / ENV_BASE_NAME), loadCompanyDetails (brand), defaultLanguage (optional, default "en-US"), loadLocale, loadThemes, themes, darkThemes, layout, http (NO menu, NO language list, NO router, NO storage)
+│                       from a PAGE_ELEMENTS map (keys = menu hrefs), wrapped in Suspense + screenAccessSignal check (key={page})
+├── config.ts           UiConfig: appNameKey (key / ENV_BASE_NAME), companyDetails (brand), defaultLanguage (optional, default "en-US"), locale, loadThemes, themes, darkThemes, layout, http (NO menu, NO language list, NO router, NO storage)
 ├── index.css           @import "tailwindcss"; @import "shared-lib-web/styles.css"; @plugin "daisyui" {...}
-├── locales/{code}.json one JSON per language code: en-US.json, ar-SA.json (loaded by config.loadLocale)
+├── locales/{code}.json one JSON per language code: en-US.json, ar-SA.json (loaded by config.locale)
 └── modules/...         see react-web-skill.md
 ```
 
@@ -37,24 +37,24 @@ src/
 
 - No `languages` in config.ts: the list comes from the backend as `lang` (same pattern as `nav`): `null` first
   (`defaultLanguage` is shown), then the reply `{ data: [{ code: "en-US", name, flag?, direction?, isDefault? }] }`.
-  Texts: `loadLocale(code)` = TOP-LEVEL function returning ``import(`./locales/${code}.json`)``. RTL is automatic for ar, he, fa, ur.
+  Texts: `locale` = TOP-LEVEL function `locale(code)` returning ``import(`./locales/${code}.json`)``. RTL is automatic for ar, he, fa, ur.
   Codes are always full: "en-US", files `en-US.json`, `nameLang`/TypeLang keys "en-US". Without the prop: `setLanguages(reply)`.
 - `themes` + `darkThemes`: DaisyUI theme names; enable each in `@plugin "daisyui"`.
 - Custom themes JSON (`loadThemes` / `customThemes`): an object keyed by theme name —
   `{ "org-dark": { "isDark": true, "name": "org-dark", "variables": { "color-primary": "oklch(...)", ... } }, "org-light": {...} }`.
-- Brand: `loadCompanyDetails` (function / URL / signal) → `{ appName, companyName, faviconUrl, logoUrl, logoDarkUrl }`.
-  No `appName` / `logoUrl` / `logoDarkUrl` in config.ts (they are only a static fallback for apps without company details).
+- Brand: `companyDetails` (REQUIRED, a signal the app fills; null = not here yet) → `{ appName, companyName, faviconUrl, logoUrl, logoDarkUrl }`.
+  No `appName` / `logoUrl` / `logoDarkUrl` in config.ts: they come only from the company details (no appName: `appNameKey`; no logo: none).
   appName = label + tab title, faviconUrl = tab icon, logoDarkUrl on dark themes (else logoUrl), companyName = logo alt
   (`companyDetailsSignal` to show it elsewhere). By hand: `setCompanyDetails(reply)`.
 - `layout`: `{ menuMode: "sidebar" | "megamenu", isSidebarCollapsible, showMenu }`.
-- No `navigation` in config.ts: the menu comes from the backend through `nav` (below). (`navigation: NavItem[]` exists only for apps with a fixed menu.)
+- No `navigation` in config.ts: the menu is the signal `menuNavigation` (below).
   `icon` is a lucide name string. `permissions: { read, create, update, delete }`; `read: false` hides the item.
   Adding a page = menu entry in the backend + one entry in PAGE_ELEMENTS in app.tsx (key = menu href).
 - Menus from the backend are a SECOND config, `nav`, separate from config.ts:
   `<SharedWebUiProvider config={config} nav={menuResponse}>` with the reply as it is (`{ data, meta }` or the list).
-  `nav` undefined = `config.navigation`; `null` = menu skeleton (usual first value; set the reply when the API answers, `[]` on error). Without the prop: `setMenuLoading()` → `setMenu(reply)`; `clearMenu()` on logout.
+  `null` = menu skeleton (usual first value; set the reply when the API answers, `[]` on error). Without the prop: `setMenuLoading()` → `setMenu(reply)`; `clearMenu()` on logout.
   The Root group (`ADMIN_ROOT`) is flattened, items sorted by `priority`, icons like `layout-dashboard` fixed, flat
-  `read/create/update/delete` become permissions. Options in `config.navOptions` (`rootMenuIds`, `isRootFlattened`).
+  `read/create/update/delete` become permissions. Options: the second argument of `setMenu(reply, { rootMenuIds, isRootFlattened })`.
 - `layout.headerSettings`: `"inline"` switchers or `"menu"` (⚙ settings dialog). `layout.toastPosition`, `layout.showScrollToTop`.
 - No router. The current page is `?page=<menu href>` (`layout.pageParam`, default "page"; `homePath` when missing). Menu clicks only change the query parameter (History API, no redirect, no reload).
 
@@ -76,15 +76,15 @@ const { locale, theme, direction, t, changeLanguage, changeTheme, languages, the
 - Query params (no redirect): `setQueryParam("userId", id)`, `setQueryParams({ userId, mode })`, `removeQueryParam("userId")`,
   `readQueryParam("userId")` in handlers, `useQueryParam("userId")` in components (re-renders; do not add useSignals/useUi on top).
   Keep drawer/popup state in the URL this way (refresh and shared links reopen it) instead of localStorage.
-- Permissions: `<RequireAccess>` around pages, `canAccess("update")` for buttons.
+- Permissions: `screenAccessSignal.value.read ? <Page /> : <PermissionDenied />` for pages, `canAccess("update")` for buttons.
 - Backend translations: `trans(record.nameLang, record.name)`.
 - Storage: only `AppStorage` + the key constants from shared-lib-web (never an own app.storage.ts):
   `AppStorage.setData(BRANCH_ID, id)`, `AppStorage.getData(TOKEN)`, `AppStorage.getText(THEME)`, `AppStorage.removeData(BRANCH_ID)`,
   `AppStorage.clearData()` (keeps the preferences), `AppStorage.envData("API_BASE_URL")`.
   Storage is picked by the key only: localStorage = LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME
-  (+ `config.localStorageKeys`); everything else (TOKEN, AUTH_USER, NAV, TRANS, BRANCH_ID …) is sessionStorage.
+  (fixed list, no config key); everything else (TOKEN, AUTH_USER, NAV, TRANS, BRANCH_ID …) is sessionStorage.
   `config.appNameKey` ("ORG") is the key prefix (ORG-TOKEN, ORG-LANG …) and the window.env base
-  (REACT_APP_ORG_API_BASE_URL); `config.appName` is only the label, shown with t(config.appName). No storage / languageKey / themeKey config.
+  (REACT_APP_ORG_API_BASE_URL); the app label comes from `companyDetails.appName` (shown with t()), else `appNameKey`. No storage / languageKey / themeKey config.
   Read storage inside functions, not at module load (the prefix comes from the config registered by the provider).
 - HTTP: only `AppHttp` from shared-lib-web (config `http: { baseUrl, logoutUrl, tokenKey?, headers?, loadUrl?, showProgress? }`; never an own app.http.ts); every request gets
   `Authorization: Bearer <TOKEN>`, `x-session-id`, `x-branch-id` (AppStorage BRANCH_ID, "" when none) and the progress bar.
@@ -95,8 +95,8 @@ const { locale, theme, direction, t, changeLanguage, changeTheme, languages, the
   `AppHttp.Load<OptionResponse>("COUNTRY")`, or `AppHttp.GetShared<LanguageResponse>(url)`. The generic is the
   compile-time result type (`unknown` by default); it does not convert or validate runtime data.
   Service URLs are PROJECT level, NOT in AppHttp: the app's config.ts exports
-  `MsUrl = { api: `${API_BASE_URL}/xxx-api`, main, sor, events, tms, utils }` with
-  `API_BASE_URL = toAbsoluteUrl(readEnvData(APP_NAME_KEY, "API_BASE_URL") ?? default)`; call `AppHttp.Get(`${MsUrl.main}/...`)`.
+  `MS_URLS = { api, events, main, reports, sor, tms, util }` (each `window.env REACT_APP_<KEY>_MS_<NAME>_URL`, else `${API_BASE_URL}/<prefix>-<service>`) with
+  `API_BASE_URL = toAbsoluteUrl(readEnvData(APP_NAME_KEY, "API_BASE_URL") ?? default)`; call `AppHttp.Get(`${MS_URLS.main}/...`)`.
   AppHttp / AppStorage read the plain config (no signals); before the provider call `setAppConfig(config)`.
 - Login state: `startSession(token, user, isRemembered)`, `endSession(keepKeys)` (goes to `http.logoutUrl`), `authUserSignal`, `isAuthenticatedSignal`.
 - Backend option rows: `const rows = readResponseRows(response); options.value = toOptionTypes(rows);`.

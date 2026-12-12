@@ -1,6 +1,6 @@
 // type.lang-md.tsx
 // TypeLangMd: multi-language markdown field connected to react-hook-form.
-// The form value is { en: "...", fr: "...", ... }, one markdown text per language in config.languages.
+// The form value is { en: "...", fr: "...", ... }, one markdown text per language in config.supportLanguages.
 // The current language comes first; "rules" apply to it. Other languages have a translate button.
 // Import from "shared-lib-web/markdown".
 //

@@ -15,8 +15,9 @@ import {
   type UiConfig,
 } from "../src/index.ts";
 import { AppLayout, AsideLayout } from "../src/layout.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
-const config: UiConfig = { appNameKey: "LAYOUTTEST" };
+const config: UiConfig = { appNameKey: "LAYOUTTEST", companyDetails: emptyCompanyDetails };
 
 function SwitchableShell() {
   useSignals();

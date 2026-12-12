@@ -24,6 +24,7 @@ import {
 } from "../src/index.ts";
 import { AppLayout } from "../src/layout.ts";
 import { TEST_JWT_1, TEST_JWT_2, TEST_JWT_3, testConfig } from "./test-config.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
 const receivedRequests: Array<{ url: string; headers: Record<string, string>; credentials?: RequestCredentials }> = [];
 
@@ -169,7 +170,7 @@ async function testStorageKeysAndLogout(): Promise<void> {
 const relativeHttpConfig: UiConfig = {
   ...testConfig,
   appNameKey: "RELATIVE",
-  appName: undefined,
+  companyDetails: emptyCompanyDetails,
   http: { baseUrl: "/api/" },
 };
 

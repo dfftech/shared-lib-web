@@ -1,5 +1,6 @@
 // Shared test config: two LTR and one RTL language, loaders return plain objects.
-import type { LocaleModule, UiConfig } from "../src/index";
+import { signal } from "@preact/signals-react";
+import { toNavigation, type LocaleModule, type MenuAccessType, type UiConfig } from "../src/index";
 
 /** Valid test JWTs (no exp: JwtValid is true, so AppHttp does not regenerate). */
 export const TEST_JWT_1 = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1MSJ9.sig";
@@ -26,25 +27,45 @@ function loadArabic(): Promise<LocaleModule> {
   return Promise.resolve({ default: messages });
 }
 
+/** config.locale: one loader per test language code. */
+function loadLocale(languageCode: string): Promise<LocaleModule> {
+  if (languageCode === "en") {
+    return loadEnglish();
+  }
+  if (languageCode === "fr") {
+    return loadFrench();
+  }
+  if (languageCode === "ar") {
+    return loadArabic();
+  }
+  return Promise.reject(new Error(`no locale for ${languageCode}`));
+}
+/** The languages of the config.supportLanguages signal (backend rows). */
+export const testLanguages = [
+  { code: "en", label: "English" },
+  { code: "fr", label: "Français" },
+  { code: "ar", label: "العربية" },
+];
+/** The menu of the config.menuNavigation signal (backend rows). */
+export const testMenu: MenuAccessType[] = [
+  { id: "home", name: "nav.home", href: "/" },
+  {
+    id: "group",
+    name: "nav.group",
+    children: [
+      { id: "users", name: "nav.users", description: "nav.usersText", href: "/group/users", icon: "Users" },
+      { id: "secret", name: "nav.secret", href: "/group/secret", permissions: { read: false } },
+    ],
+  },
+  { id: "settings", name: "nav.settings", href: "/settings", permissions: { read: true, delete: false } },
+];
+/** The menu as navigation items. */
+export const testNavigation = toNavigation(testMenu);
 export const testConfig: UiConfig = {
   appNameKey: "TEST",
-  appName: "app.name",
+  companyDetails: signal({ appName: "app.name" }),
   defaultLanguage: "en",
-  languages: [
-    { code: "en", label: "English", load: loadEnglish },
-    { code: "fr", label: "Français", load: loadFrench },
-    { code: "ar", label: "العربية", load: loadArabic },
-  ],
-  navigation: [
-    { id: "home", labelKey: "nav.home", path: "/" },
-    {
-      id: "group",
-      labelKey: "nav.group",
-      children: [
-        { id: "users", labelKey: "nav.users", descriptionKey: "nav.usersText", path: "/group/users", icon: "Users" },
-        { id: "secret", labelKey: "nav.secret", path: "/group/secret", permissions: { read: false } },
-      ],
-    },
-    { id: "settings", labelKey: "nav.settings", path: "/settings", permissions: { read: true, delete: false } },
-  ],
+  supportLanguages: signal(testLanguages),
+  locale: loadLocale,
+  menuNavigation: signal(testMenu),
 };

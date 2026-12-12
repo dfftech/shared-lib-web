@@ -1,5 +1,5 @@
 // custom-themes.ts
-// The company theme pair: CompanyDetails.theme ("org") + the theme JSON of config.loadTheme
+// The company theme pair: CompanyDetails.theme ("org") + the theme JSON of config.theme
 // (for example sor /content-load?query=theme.org, requested with the company theme name):
 //
 //   [{ "name": "org-dark",  "isDark": true,  "variables": { "color-base-100": "oklch(13% 0.028 261.692)", ... } },
@@ -36,9 +36,9 @@ const SAFE_VARIABLE = /^(--)?[a-z0-9][a-z0-9-]*$/i;
 const UNSAFE_VALUE = /[;{}<>"\\]/;
 const VARIABLE_PREFIX = "--";
 const LOG_PREFIX = "shared-lib-web:";
-/** The theme JSON (config.loadTheme or setCustomThemes) as a list. */
+/** The theme JSON (config.theme or setCustomThemes) as a list. */
 export const customThemesSignal = signal<CustomTheme[]>([]);
-/** false while config.loadTheme has not answered (no error is logged for a missing pair meanwhile). */
+/** false while config.theme has not answered (no error is logged for a missing pair meanwhile). */
 export const isThemeListReadySignal = signal<boolean>(false);
 /** The light and the dark theme of the company theme. */
 export interface ThemePair {
@@ -358,11 +358,11 @@ export function setCustomThemes(themes?: CustomThemesModule | null): void {
   customThemesSignal.value = unwrapThemesModule(themes);
   isThemeListReadySignal.value = true;
 }
-/** Configs whose loadTheme already ran (StrictMode mounts twice). */
+/** Configs whose theme already ran (StrictMode mounts twice). */
 const loadedConfigs = new WeakSet<UiConfig>();
-/** Runs config.loadTheme (a function) once per config. An error is logged and the DaisyUI pair is used. */
+/** Runs config.theme (a function) once per config. An error is logged and the DaisyUI pair is used. */
 export async function loadConfigTheme(config: UiConfig): Promise<void> {
-  const loadTheme = config.loadTheme;
+  const loadTheme = config.theme;
   if (!loadTheme) {
     isThemeListReadySignal.value = true;
     return;
@@ -380,11 +380,11 @@ export async function loadConfigTheme(config: UiConfig): Promise<void> {
       setCustomThemes(themesModule);
     }
   } catch (error) {
-    console.error(`${LOG_PREFIX} could not load the theme JSON (config.loadTheme); using DaisyUI light / dark.`, error);
+    console.error(`${LOG_PREFIX} could not load the theme JSON (config.theme); using DaisyUI light / dark.`, error);
     setCustomThemes([]);
   }
 }
-/** One value of a loadTheme signal: null = not here yet; anything else replaces the theme JSON. */
+/** One value of a theme signal: null = not here yet; anything else replaces the theme JSON. */
 function applyThemesFromSignal(config: UiConfig, themesModule: CustomThemesModule | null): void {
   const isConfigActive = uiConfigSignal.peek() === config;
   if (!themesModule || !isConfigActive) {
@@ -392,9 +392,9 @@ function applyThemesFromSignal(config: UiConfig, themesModule: CustomThemesModul
   }
   setCustomThemes(themesModule);
 }
-/** Follows config.loadTheme when it is a signal. Returns the stop function (nothing to stop otherwise). */
+/** Follows config.theme when it is a signal. Returns the stop function (nothing to stop otherwise). */
 export function followConfigTheme(config: UiConfig): () => void {
-  const themesSource = config.loadTheme;
+  const themesSource = config.theme;
   if (!isSignalSource(themesSource)) {
     return stopNothing;
   }

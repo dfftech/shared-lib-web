@@ -4,9 +4,9 @@
 //   - signed in:  AppLayout, and inside it the component for the current page (?page=profiles -> "/profiles")
 
 import { useSignals } from "@preact/signals-react/runtime";
-import { ComingSoon, isDesktopSidebarSignal, layoutChoiceSignal, PageNotFound, RequireAccess, SkeletonAuthForm, SkeletonPage, useCurrentPage } from "shared-lib-web";
+import { ComingSoon, isDesktopSidebarSignal, layoutChoiceSignal, PageNotFound, PermissionDenied, screenAccessSignal, SkeletonAuthForm, SkeletonPage, useCurrentPage } from "shared-lib-web";
 import { AppLayout, AsideLayout, AuthLayout } from "shared-lib-web/layout";
-import { Suspense, type ReactElement } from "react";
+import { Fragment, Suspense, type ReactElement } from "react";
 import { HeaderUser } from "./modules/auth/login/components/header-user.tsx";
 import { isLoggedIn } from "./modules/auth/login/hooks/service.ts";
 import { LoginPage } from "./modules/auth/login/login.page.tsx";
@@ -62,7 +62,7 @@ export function App() {
     return (
       <AsideLayout sidebarUser={sidebarUser} showSettings>
         <Suspense fallback={pageFallback}>
-          <RequireAccess key={page}>{pageElement}</RequireAccess>
+          <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
         </Suspense>
       </AsideLayout>
     );
@@ -70,7 +70,7 @@ export function App() {
   return (
     <AppLayout headerEnd={appHeaderEnd} sidebarUser={sidebarUser}>
       <Suspense fallback={pageFallback}>
-        <RequireAccess key={page}>{pageElement}</RequireAccess>
+        <Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment>
       </Suspense>
     </AppLayout>
   );

@@ -2,6 +2,7 @@
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { AppStorage, AUTH_USER, endSession, setAppConfig } from "../src/index.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
 type SentRequest = { url: string; init: RequestInit };
 
@@ -26,7 +27,7 @@ function removeTokenCookie(): void {
   document.cookie = "SIGNOUTTEST-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
 }
 function signIn(signoutUrl: string | undefined): void {
-  setAppConfig({ appNameKey: "SIGNOUTTEST", http: { baseUrl: "https://api.test/api", signoutUrl } });
+  setAppConfig({ appNameKey: "SIGNOUTTEST", companyDetails: emptyCompanyDetails, http: { baseUrl: "https://api.test/api", signoutUrl } });
   globalThis.fetch = recordFetch as typeof fetch;
   AppStorage.setData(AUTH_USER, { id: "u1" });
   setTokenCookie("old.jwt.token");

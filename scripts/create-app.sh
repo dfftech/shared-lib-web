@@ -204,7 +204,7 @@ cat > src/theme/org-themes.json <<'EOF'
 }
 EOF
 
-# Company details (brand): config.loadCompanyDetails reads this file. Add "logoUrl", "logoDarkUrl", "faviconUrl" when you have them.
+# Company details (brand): config.companyDetails (a signal filled in src/config.ts) reads this file. Add "logoUrl", "logoDarkUrl", "faviconUrl" when you have them.
 cat > public/company-details.json <<EOF
 {
   "appName": "$APP_NAME",
@@ -219,35 +219,39 @@ cat > src/vite-env.d.ts <<'EOF'
 EOF
 
 cat > src/config.ts <<EOF
-// config.ts — app settings and the menu.
+// config.ts — app settings and the menu. Backend data are signals the app fills (null = not here yet).
+import { signal } from "@preact/signals-react";
 import type { CustomThemesModule, UiConfig } from "shared-lib-web";
-
 /** The theme JSON (theme/org-themes.json): the light + dark theme of the company theme, loaded lazily. */
 function loadTheme(): Promise<CustomThemesModule> {
   return import("./theme/org-themes.json");
 }
-
-/** The company details (app name, company name, favicon, logos): public/company-details.json — replace with your API. */
-async function loadCompanyDetails(): Promise<unknown> {
-  const response = await fetch("/company-details.json");
-  return response.json();
+/** The company details (app name, company name, favicon, logos): REQUIRED. Filled from public/company-details.json — replace with your API. */
+const companySignal = signal<unknown>(null);
+async function fillCompanyDetails(): Promise<void> {
+  try {
+    const response = await fetch("/company-details.json");
+    companySignal.value = await response.json();
+  } catch {
+    companySignal.value = {}; // on an error the app label is appNameKey and there is no logo
+  }
 }
-
+void fillCompanyDetails();
+/** A fixed menu (backend rows). With a backend and a login set navSignal.value to the menu reply after sign in (null = skeleton). */
+const navSignal = signal<unknown>([
+  { id: "home", name: "Home", href: "/", icon: "House" },
+  { id: "users", name: "Users", href: "/users", icon: "Users" },
+]);
 export const config: UiConfig = {
   appNameKey: "$APP_KEY", // storage keys: $APP_KEY-THEME, $APP_KEY-LANG ...
-  // The brand (appName, logoUrl, logoDarkUrl, faviconUrl, companyName, theme) comes from the company details, not this config.
-  loadCompanyDetails: loadCompanyDetails,
+  // The brand (appName, logoUrl, logoDarkUrl, faviconUrl, companyName, theme) comes only from the company details.
+  companyDetails: companySignal,
   // Theme: the light / dark pair of the company theme ("theme" in the company details) from loadTheme, by isDark.
   // No company theme, or not in the JSON: DaisyUI light / dark.
-  loadTheme: loadTheme,
+  theme: loadTheme,
   homePath: "/",
   layout: { menuMode: "sidebar", isSidebarCollapsible: true, headerSettings: "menu" },
-  // A fixed menu. With a backend and a login use  loadMenuNavigation: () => AppHttp.Get("/app-api/menu-access")  instead
-  // (the provider calls it after sign in; also loadSupportLanguages and loadBranches).
-  navigation: [
-    { id: "home", labelKey: "Home", path: "/", icon: "House" },
-    { id: "users", labelKey: "Users", path: "/users", icon: "Users" },
-  ],
+  menuNavigation: navSignal,
 };
 EOF
 

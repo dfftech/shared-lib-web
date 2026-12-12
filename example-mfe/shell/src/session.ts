@@ -1,7 +1,6 @@
 // session.ts — sign in / out and the data of the config signals (config.ts):
 //   localeSignal the texts of the languages the library asks for (sor /content-load?query=locales.<code>: shell + MFE groups)
 //   themesSignal the theme JSON: light + dark of the company theme (sor /content-load?query=theme.<company theme>), loaded once on start
-//   supportLangSignal  the languages, loaded once on start
 //   companySignal the company details (app name, company name, favicon, logo), loaded once on start
 //   navSignal   the menu, loaded when a user is signed in (also after a refresh), null again on sign out
 // startAppInit() is started once in shell.tsx (after the provider saved the config, which AppHttp reads).
@@ -22,17 +21,16 @@ import {
   readJwtToken,
   type CompanySource,
   type CustomThemesModule,
-  type LangSource,
   type LocaleModule,
   type MenuSource,
 } from 'shared-lib-web';
-import { companySignal, localeSignal, MsUrl, navSignal, supportLangSignal, themesSignal } from './config.ts';
+import { companySignal, localeSignal, MS_URLS, navSignal, themesSignal } from './config.ts';
 import { findAuthRoute } from './mfe.ts';
 
 /** The texts of one language: sor /content-load?query=locales.<code> (the groups inside: { "ui": {...}, "nav": {...} }). */
 async function loadTexts(languageCode: string): Promise<LocaleModule> {
   const query = `locales.${languageCode}`;
-  const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: query });
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
   const messages = readContent(reply, query);
   return messages as LocaleModule;
 }
@@ -59,7 +57,7 @@ async function loadThemeFile(themeName: string): Promise<void> {
   }
   const query = `theme.${themeName}`;
   try {
-    const reply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: query });
+    const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
     const themes = readContent(reply, query) as CustomThemesModule | null;
     themesSignal.value = themes ?? [];
   } catch {
@@ -86,30 +84,13 @@ async function loadCompany(): Promise<void> {
   }
   isCompanyRequested = true;
   try {
-    const reply = await AppHttp.GetShared(`${MsUrl.sor}/company-details`);
+    const reply = await AppHttp.GetShared(`${MS_URLS.sor}/company-details`);
     companySignal.value = reply as CompanySource;
     const themeName = readThemeName(reply);
     await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
     await loadThemeFile(DEFAULT_COMPANY_THEME);
-  }
-}
-
-/** true once the languages were requested (one request, also with StrictMode). */
-let isLanguageRequested = false;
-
-/** GET the languages once. On an error the default language stays. */
-async function loadLanguages(): Promise<void> {
-  if (isLanguageRequested) {
-    return;
-  }
-  isLanguageRequested = true;
-  try {
-    const reply = await AppHttp.GetShared(`${MsUrl.sor}/load/LANG`, { active: true });
-    supportLangSignal.value = reply as LangSource;
-  } catch {
-    supportLangSignal.value = null;
   }
 }
 
@@ -125,7 +106,7 @@ async function loadNav(): Promise<void> {
     const persona = user?.persona ?? DEFAULT_PERSONA;
     const roles = user?.roles ?? DEFAULT_ROLES;
     const roleText = roles.join(",");
-    const reply = await AppHttp.Get(`${MsUrl.utils}/authorization/${persona}`, { roles: roleText });
+    const reply = await AppHttp.Get(`${MS_URLS.util}/authorization/${persona}`, { roles: roleText });
     navSignal.value = reply as MenuSource;
   } catch {
     navSignal.value = [];
@@ -219,7 +200,6 @@ function followSignedInHome(): void {
 
 /** For useEffect in shell.tsx: texts, themes and languages now, the menu with every sign in / out. Returns the cleanup. */
 export function startAppInit(): () => void {
-  void loadLanguages();
   // The theme JSON is loaded after the company details (it needs their "theme").
   void loadCompany();
   const stopTexts = fillLocaleBundle(localeSignal, loadTexts);

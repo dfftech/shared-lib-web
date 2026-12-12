@@ -1,11 +1,11 @@
 // language-service.ts
 // Languages that come from the backend at runtime, separate from config.ts (like the menu: nav).
 //
-//   config.loadSupportLanguages: "/app-api/languages"    // the provider calls it on start
+//   config.supportLanguages: langSignal                   // a signal the app fills (null = no list yet)
 //   setLanguages(langResponse);                                 // or call it yourself
 //
 // langResponse is the backend reply { data: [...], meta } or only the list.
-// Texts load from config.loadLocale(code): locales/en-US.json, locales/ar-SA.json ...
+// Texts load from config.locale(code): locales/en-US.json, locales/ar-SA.json ...
 // When the reply arrives: the current language stays if it is in the list (and the user picked it),
 // otherwise: the language marked isDefault, else config.defaultLanguage, else the browser / system language,
 // else "en-US" (when listed), else the first one.
@@ -68,8 +68,8 @@ export function setLanguages(source: LangSource): void {
 }
 
 /**
- * Used by the config loaders (and tests). Applies the value only when it changed.
- *   undefined / null -> keep config.languages (or no list yet); texts of config.defaultLanguage still load
+ * Used for config.supportLanguages (and tests). Applies the value only when it changed.
+ *   undefined / null -> no list yet; texts of config.defaultLanguage still load
  *   reply / list     -> show it (a new reply replaces the list)
  */
 export function registerLanguages(source: LangSource | null | undefined): void {

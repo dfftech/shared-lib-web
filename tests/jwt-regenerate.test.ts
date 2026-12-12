@@ -2,6 +2,7 @@
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { AppHttp, AppStorage, AUTH_USER, endSession, ensureFreshToken, readJwtToken, setAppConfig } from "../src/index.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
 const originalFetch = globalThis.fetch;
 const requestedUrls: string[] = [];
@@ -46,7 +47,7 @@ async function regenerateFetch(input: string | URL | Request): Promise<Response>
 }
 
 function useRegenerateConfig(): void {
-  setAppConfig({ appNameKey: "JWTTEST", http: { baseUrl: "https://api.test/api", regenerateUrl: "/org-util/jwt-regenerate" } });
+  setAppConfig({ appNameKey: "JWTTEST", companyDetails: emptyCompanyDetails, http: { baseUrl: "https://api.test/api", regenerateUrl: "/org-util/jwt-regenerate" } });
   globalThis.fetch = regenerateFetch as typeof fetch;
   // readJwtToken reads the cookie only when AUTH_USER (or SESSION_INFO) is saved too.
   AppStorage.setData(AUTH_USER, { id: "u1" });
@@ -90,7 +91,7 @@ describe("JWT regenerate", () => {
   });
 
   it("an invalid token with an empty regenerateUrl throws at the call", async () => {
-    setAppConfig({ appNameKey: "JWTTEST", http: { baseUrl: "https://api.test/api" } });
+    setAppConfig({ appNameKey: "JWTTEST", companyDetails: emptyCompanyDetails, http: { baseUrl: "https://api.test/api" } });
     globalThis.fetch = regenerateFetch as typeof fetch;
     AppStorage.setData(AUTH_USER, { id: "u1" });
     setTokenCookie(NEW_TOKEN);

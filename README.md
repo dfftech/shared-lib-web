@@ -243,23 +243,25 @@ the rows with skeleton placeholders.
 ```ts
 import { loadLocaleGroups, type UiConfig } from "shared-lib-web";
 
-export const MsUrl = { main: "/org-api", sor: "/org-sor", utils: "/org-util" };
+export const MS_URLS = { main: "https://api.example.com/api/org-main", sor: "https://api.example.com/api/org-sor", util: "https://api.example.com/api/org-util" };   // see example/src/config.ts
 const localeFiles = import.meta.glob("./locales/*/*.json");
+// signals: const companySignal = signal<unknown>(null); ... then set them with the backend replies (see example/src/app-init)
 
 export const config: UiConfig = {
   appNameKey: "ORG",                                   // storage ORG-TOKEN, env REACT_APP_ORG_API_BASE_URL
   isAppNameHidden: false,                             // true = logo only (no app name next to it)
-  loadLocale: loadLocaleGroups.bind(null, localeFiles),
-  loadSupportLanguages: `${MsUrl.sor}/load/LANG`,
-  loadCompanyDetails: `${MsUrl.sor}/company-details`,  // { appName, logoUrl, ..., theme: "org" }
-  loadTheme: loadTheme,                                  // the theme JSON, see "Theme" below
-  loadBranches: `${MsUrl.main}/branches`,
-  loadMenuNavigation: `${MsUrl.utils}/menu-access`,
+  locale: loadLocaleGroups.bind(null, localeFiles),  // texts: a function (code) => import(...), or a signal
+  // Backend data are SIGNALS the app fills (null = not here yet); the library never calls the backend itself.
+  companyDetails: companySignal,        // REQUIRED. { appName, logoUrl, logoDarkUrl, faviconUrl, theme: "org" } (no appName / logo in config)
+  // The languages are the "locales" of the company details (no languages key needed); supportLanguages: signal is optional.
+  theme: themesSignal,                  // the theme JSON, see "Theme" below
+  branches: branchSignal,               // after sign in, before the menu (x-branch-id)
+  menuNavigation: navSignal,            // after sign in; null = menu skeleton, [] = empty menu
   layout: { menuMode: "sidebar", isSidebarCollapsible: true },
   http: {
     baseUrl: "https://api.example.com/api",
     logoutUrl: "/login",
-    regenerateUrl: `${MsUrl.utils}/jwt-regenerate`,   // optional: auto JWT regenerate
+    regenerateUrl: `${MS_URLS.sor}/jwt-regenerate`,   // optional: auto JWT regenerate
   },
 };
 ```
@@ -272,15 +274,15 @@ The brand (`AppBrand`) in the header, the sidebar and `AuthLayout` shows the log
 ### Theme (light / dark)
 The user picks **Light** or **Dark** (settings dialog, `ThemeSwitcher` toggle, `changeTheme("dark")`); it is saved as
 `<APPNAMEKEY>-THEME` = `"light"` / `"dark"`. First visit: the browser preference.
-Which light / dark theme is shown comes from the company theme name and the theme JSON of `config.loadTheme`
+Which light / dark theme is shown comes from the company theme name and the theme JSON of `config.theme`
 (a function or a signal; the examples GET `sor /content-load?query=theme.<name>` after the company details).
 The name is `readCompanyThemeName(details)`: the company details `theme` (for example `"org"`), else `tenant`, else
 `DEFAULT_COMPANY_THEME` (`"default"`):
 ```ts
 // after GET sor/company-details (on an error: loadThemeFile(DEFAULT_COMPANY_THEME))
 const themeName = readCompanyThemeName(readCompanyDetails(companyReply));  // "org" | tenant | "default"
-const themeReply = await AppHttp.GetShared(`${MsUrl.sor}/content-load`, { query: `theme.${themeName}` });
-themesSignal.value = readContent(themeReply, `theme.${themeName}`) ?? [];   // config.loadTheme: themesSignal
+const themeReply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: `theme.${themeName}` });
+themesSignal.value = readContent(themeReply, `theme.${themeName}`) ?? [];   // config.theme: themesSignal
 ```
 ```json
 [{ "name": "org-dark",  "isDark": true,  "variables": { "color-base-100": "oklch(13% 0.028 261.692)", "...": "..." } },
@@ -315,11 +317,11 @@ export function Root() {
 
 export function App() {
   const page = useCurrentPage();
-  if (!isAuthenticatedSignal.value) {   // import { isAuthenticatedSignal, RequireAccess } from "shared-lib-web"
+  if (!isAuthenticatedSignal.value) {   // import { isAuthenticatedSignal, PermissionDenied, screenAccessSignal } from "shared-lib-web"
     return <AuthLayout><LoginPage /></AuthLayout>;
   }
   const pageElement = PAGES[page] ?? <PageNotFound />;
-  return <AppLayout><RequireAccess key={page}>{pageElement}</RequireAccess></AppLayout>;
+  return <AppLayout><Fragment key={page}>{screenAccessSignal.value.read ? pageElement : <PermissionDenied />}</Fragment></AppLayout>;
 }
 ```
 
@@ -338,11 +340,11 @@ with every MFE on the page.
 
 ```tsx
 <SharedWebUiProvider type="mfe" config={mfeConfig}>
-  <RequireAccess><FormsPage /></RequireAccess>
+  {screenAccessSignal.value.read ? <FormsPage /> : <PermissionDenied />}
 </SharedWebUiProvider>
 ```
 
-No menu, no `loadBranches` / `loadMenuNavigation`. Theme, language, session and token come from the shell.
+No menu, no `branches` / `menuNavigation`. Theme, language, session and token come from the shell.
 See `example-mfe/`.
 
 ## Header menu
@@ -366,15 +368,15 @@ mega menu bar.
 ## HTTP — `AppHttp`
 
 ```ts
-const rows = await AppHttp.Get(`${MsUrl.main}/profile/search`, { page: 1 });
-const saved = await AppHttp.Post(`${MsUrl.main}/profile`, body);
-await AppHttp.Put(`${MsUrl.main}/profile`, id, body);
-await AppHttp.Delete(`${MsUrl.main}/profile`, id);
-await AppHttp.Patch(`${MsUrl.main}/profile`, body);
-const langs = await AppHttp.GetShared(`${MsUrl.sor}/load/LANG`);   // once per page (shell + MFEs)
+const rows = await AppHttp.Get(`${MS_URLS.main}/profile/search`, { page: 1 });
+const saved = await AppHttp.Post(`${MS_URLS.main}/profile`, body);
+await AppHttp.Put(`${MS_URLS.main}/profile`, id, body);
+await AppHttp.Delete(`${MS_URLS.main}/profile`, id);
+await AppHttp.Patch(`${MS_URLS.main}/profile`, body);
+const langs = await AppHttp.GetShared(`${MS_URLS.sor}/load/LANG`);   // once per page (shell + MFEs)
 const options = await AppHttp.Load("COUNTRY");                     // GET `${http.loadUrl}/COUNTRY`
-const blob = await AppHttp.Media(`${MsUrl.utils}/files/${id}`);
-await AppHttp.DownloadFile(`${MsUrl.utils}/report`, {}, "report.pdf");
+const blob = await AppHttp.Media(`${MS_URLS.util}/files/${id}`);
+await AppHttp.DownloadFile(`${MS_URLS.util}/report`, {}, "report.pdf");
 await AppHttp.CloudUpload(signedUrl, file);
 const file = await uploadToSignedUrl(file, uploadUrl, downloadUrl);
 AppHttp.setHeader("x-custom", "value");
@@ -409,16 +411,16 @@ interface UserResponse {
 }
 
 const response = await AppHttp.Get<UserResponse>(
-  `${MsUrl.main}/profile/search`,
+  `${MS_URLS.main}/profile/search`,
   { page: 1 },
 );
 
 const rows: UserRow[] = response.data;
-const saved = await AppHttp.Post<UserRow>(`${MsUrl.main}/profile/save`, body);
-const updated = await AppHttp.Put<UserRow>(`${MsUrl.main}/profile/save`, id, body);
-await AppHttp.Delete<ResponseType>(`${MsUrl.main}/profile`, id);
+const saved = await AppHttp.Post<UserRow>(`${MS_URLS.main}/profile/save`, body);
+const updated = await AppHttp.Put<UserRow>(`${MS_URLS.main}/profile/save`, id, body);
+await AppHttp.Delete<ResponseType>(`${MS_URLS.main}/profile`, id);
 const loaded = await AppHttp.Load<UserResponse>("COUNTRY");
-const shared = await AppHttp.GetShared<UserResponse>(`${MsUrl.sor}/load/LANG`);
+const shared = await AppHttp.GetShared<UserResponse>(`${MS_URLS.sor}/load/LANG`);
 ```
 
 Use the existing envelope types when they match the backend:
@@ -498,7 +500,7 @@ for the shell and every MFE. Requests started meanwhile wait for it. A failed re
 empty `regenerateUrl` is logged (`console.error`) and the app goes on signed out.
 ```js
 window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
-// config.ts: http: { regenerateUrl: `${MsUrl.utils}/jwt-regenerate` }
+// config.ts: http: { regenerateUrl: `${MS_URLS.sor}/jwt-regenerate` }
 ```
 ## Provider and hooks
 | Export | Use |
@@ -546,7 +548,7 @@ keeps its own value under `LAYOUT_CHOICE` is not overwritten.
 | Form controls (react-hook-form) | `TypeInput`, `TypeTextArea`, `TypeSelect`, `TypeSwitch`, `TypeCheckbox`, `TypeDate`, `TypeTime`, `TypeOtp`, `TypeList`, `TypeLang`, `TypeSearch`, `TypeFilter`, `TypeUpload`, `TypeUploadBox` |
 | Actions / overlays | `TypeButton`, `TypeDropdown`, `TypeModal`, `TypeDrawer`, `TypeConfirm`, `OtpModal`, `TypeTable`, `TypeDataView`, `TypeIcon`, `TypeImage`, `TypeVideo`, `MediaViewer` |
 | App parts | `AppBrand`, `UserMenu`, `UserDetailsModal`, `LanguageSwitcher`, `ThemeSwitcher`, `BranchSwitcher`, `SettingsMenu`, `ToastContainer`, `TopProgress`, `ScrollToTop`, `PageLoader` |
-| Pages / states | `RequireAccess`, `PermissionDenied`, `PageNotFound`, `ComingSoon`, `EmptyState` |
+| Pages / states | `PermissionDenied`, `PageNotFound`, `ComingSoon`, `EmptyState` |
 | Page blocks | `HeadLayout`, `ArticleLayout`, `ContentLayout`, `GridLayout`, `FloatLayout` |
 | Skeletons | `SkeletonPage`, `SkeletonArticle`, `SkeletonTable`, `SkeletonForm`, `SkeletonCards`, `SkeletonDashboard`, `SkeletonChat`, `SkeletonMenu`, `SkeletonFloat`, `SkeletonAuthForm` |
 | `shared-lib-web/layout` | `AppLayout`, `AsideLayout`, `AuthLayout`, `Header` (`HeaderMenuPosition`), `Sidebar`, `SidebarNav`, `SidebarCollapseButton`, `MegaMenuBar`, `MegaMenuPanel`, `RailFlyout`, `RailTooltip`, `DRAWER_ID` |
@@ -612,8 +614,8 @@ Light / Dark and sign out. Layout and navigation are off by default.
 http: {
   baseUrl: API_BASE_URL,
   otp: {
-    sendUrl: `${MsUrl.sor}/otp-send`,     // POST { userid }          -> { data: { message, oid, uid } }
-    verifyUrl: `${MsUrl.sor}/otp-verify`, // POST { otp, oid, uid }   -> { data: { message, oid, uid } }
+    sendUrl: `${MS_URLS.sor}/otp-send`,     // POST { userid }          -> { data: { message, oid, uid } }
+    verifyUrl: `${MS_URLS.sor}/otp-verify`, // POST { otp, oid, uid }   -> { data: { message, oid, uid } }
     resendSeconds: 180,                   // optional, default 180
     length: 6,                            // optional, default 6
   },

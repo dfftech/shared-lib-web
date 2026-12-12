@@ -1,30 +1,24 @@
 // menu-service.ts
 // Menus that come from the backend at runtime, separate from config.ts.
 //
-//   config.loadMenuNavigation: "/app-api/menu-access"   // the provider calls it after sign in
+//   config.menuNavigation: menuSignal                    // a signal the app fills (null = skeleton, reply = the menu)
 //   setMenu(menuResponse);                                      // or call it yourself, for example after login
 //   setMenuLoading();                                           // sidebar shows a skeleton until setMenu()
 //
-// menuResponse is the backend reply { data: [...], meta } or only the list. Options come from config.navOptions.
+// menuResponse is the backend reply { data: [...], meta } or only the list. Options (rootMenuIds, isRootFlattened) are the second argument of setMenu().
 
 import type { MenuOptions, MenuSource } from "../interfaces/app-types.ts";
 import { toNavigation } from "../utils/menu-util.ts";
 import { setNavigation, setNavigationLoading } from "./navigation-service.ts";
-import { uiConfigSignal } from "./signals.ts";
 
 /** The menu reply last applied by registerMenu (undefined = none yet). */
 let appliedMenuSource: MenuSource | null | undefined = undefined;
 
-/** Reads the menu options from config.navOptions. */
-export function readMenuOptions(): MenuOptions {
-  const config = uiConfigSignal.peek();
-  return config?.navOptions ?? {};
-}
 
 /** Shows the backend menu: converts the reply into navigation items and hides the menu skeleton. */
 export function setMenu(source: MenuSource, options?: MenuOptions): void {
   appliedMenuSource = source;
-  const menuOptions = options ?? readMenuOptions();
+  const menuOptions = options ?? {};
   const navItems = toNavigation(source, menuOptions);
   setNavigation(navItems);
   setNavigationLoading(false);
@@ -44,8 +38,8 @@ export function clearMenu(): void {
 }
 
 /**
- * Used by the config loaders (and tests). Applies the value only when it changed.
- *   undefined     -> use config.navigation
+ * Used for config.menuNavigation (and tests). Applies the value only when it changed.
+ *   undefined     -> nothing yet
  *   null          -> still loading: menu skeleton (typical first value before the API answers)
  *   reply / list  -> show it (a new reply object later replaces the menu)
  * Tip: on an API error pass [] (empty menu) instead of leaving null, or the skeleton stays.

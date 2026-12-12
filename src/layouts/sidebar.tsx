@@ -1,5 +1,5 @@
 // sidebar.tsx
-// Left navigation built from the navigation items (config.navigation or setNavigation()).
+// Left navigation built from the navigation items (config.menuNavigation, setMenu() or setNavigation()).
 // - Small screens: slides in as a DaisyUI drawer with labels.
 // - Desktop, collapsed: an icon rail; groups open a flyout (rail-flyout.tsx).
 // - Items with permissions.read === false are hidden.

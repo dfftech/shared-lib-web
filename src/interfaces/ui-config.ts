@@ -5,7 +5,7 @@
 
 import type { LangDirType } from "dff-util";
 import type { IconName } from "../types/type.icon.ts";
-import type { MenuOptions } from "./app-types.ts";
+import type { LanguageRowType } from "./app-types.ts";
 
 /** Text direction. "ltr" = left to right, "rtl" = right to left. Same type as dff-util. */
 export type Direction = LangDirType;
@@ -15,7 +15,7 @@ export type Theme = string;
 /** What the user picks (settings, ThemeSwitcher) and what is saved as THEME: the light or the dark theme. */
 export type ThemeMode = "light" | "dark";
 /**
- * One theme of the theme JSON (config.loadTheme):
+ * One theme of the theme JSON (config.theme):
  *   { "name": "org-light", "isDark": false, "variables": { "color-primary": "oklch(55.8% 0.154 249.1)" } }
  * The JSON holds a light and a dark theme per company theme; isDark tells them apart, so both may even share one
  * name ("org"). The library writes them as [data-theme="org-light"] and [data-theme="org-dark"].
@@ -33,7 +33,7 @@ export interface CustomTheme {
    */
   variables: Record<string, string>;
 }
-/** Texts per language code for a loadLocale signal: { "en-US": {...}, "fr-FR": {...} }; null = no texts. */
+/** Texts per language code for a locale signal: { "en-US": {...}, "fr-FR": {...} }; null = no texts. */
 export type LocaleBundle = Record<string, LocaleMessages | null>;
 
 /** One entry of a CustomThemeMap: "name" may be left out (the key is the name). */
@@ -50,30 +50,32 @@ export type CustomThemesModule = CustomThemes | { default: CustomThemes };
  */
 export type ThemesLoader = () => Promise<CustomThemesModule>;
 /**
- * Company / brand details from the backend (config.loadCompanyDetails or setCompanyDetails):
- *   { "appName": "YourAppName", "companyName": "YourBrandName",
- *     "faviconUrl": "https://www.w3.org/favicon.ico", "logoUrl": "https://www.w3.org/Icons/w3c_home.png",
- *     "logoDarkUrl": "https://www.w3.org/Icons/w3c_home.png" }
- * Every field is optional; a missing field keeps the config value (appName, logoUrl / logoDarkUrl).
+ * Company / brand details from the backend (config.companyDetails or setCompanyDetails), the reply is
+ *   { "data": { "appName": "...", "companyName": "...", "logoUrl": "...", "tenant": "local", "locales": [ ... ] }, "meta": { ... } }
+ * (the object itself or inside "data"). The "locales" are the supported languages, rows like
+ * { "id": "en-US", "lang": "en", "country": "US", "name": "English", "dir": "ltr", "locale": "English", "active": true }.
+ * Every field is optional; a missing appName shows appNameKey, a missing logo shows no logo.
  */
 export interface CompanyDetails {
-  /** App label in the header, sidebar and login, and the browser tab title. Wins over config.appName. */
+  /** App label in the header, sidebar and login, and the browser tab title. */
   appName?: string;
   /** Company / brand name: alt text of the logo; read it with companyDetailsSignal (for example in a footer). */
   companyName?: string;
   /** Browser tab icon: written to <link rel="icon">. */
   faviconUrl?: string;
-  /** Logo image URL (light themes; also dark themes without logoDarkUrl). Wins over config.logoUrl / config.logoDarkUrl. */
+  /** Logo image URL (light themes; also dark themes without logoDarkUrl). */
   logoUrl?: string;
-  /** Logo image URL on dark themes. Default: logoUrl. Wins over config.logoDarkUrl. */
+  /** Logo image URL on dark themes. Default: logoUrl. */
   logoDarkUrl?: string;
   /**
-   * Company theme name ("org"): its light and dark theme are taken from the theme JSON (config.loadTheme) by isDark.
+   * Company theme name ("org"): its light and dark theme are taken from the theme JSON (config.theme) by isDark.
    * Not set: tenant, else "default" (readCompanyThemeName). Not found in the JSON: the DaisyUI "light" and "dark".
    */
   theme?: string;
   /** Tenant name: the theme name when "theme" is not set. */
   tenant?: string;
+  /** The supported languages (rows like { code, name } or only the codes): shown in the language switchers. */
+  locales?: Array<LanguageRowType | string>;
 }
 
 /** What a company details reply may be: the details, or { data: details }; null = not here yet. */
@@ -112,7 +114,7 @@ export interface LanguageOption {
   flag?: string;
   /** Force a direction. When missing, ar, he, fa and ur are "rtl" and every other code is "ltr". */
   direction?: Direction;
-  /** Loads the locale JSON file for this language. Default: config.loadLocale(code). */
+  /** Loads the locale JSON file for this language. Default: config.locale(code). */
   load?: LocaleLoader;
 }
 
@@ -138,7 +140,7 @@ export interface NavItem {
   path?: string;
   /** lucide-react icon name shown with TypeIcon, for example "Users". */
   icon?: IconName;
-  /** Permissions for this screen. read: false hides the item and blocks the page (RequireAccess). */
+  /** Permissions for this screen. read: false hides the item and blocks the page (check screenAccessSignal.value.read). */
   permissions?: ScreenPermissions;
   /** Child items shown as a sub menu (sidebar) or a column (mega menu). */
   children?: NavItem[];
@@ -188,7 +190,7 @@ export interface LayoutConfig {
  *   "spa"    a normal single app (default): layouts, menu, login, ?page=... pages
  *   "shell"  the root app that hosts microfrontends: like "spa", but pages are paths by default (/settings)
  *   "mfe"    a microfrontend inside a shell: page layouts only. The shell owns the menu, branches, logos and app name,
- *            so loadMenuNavigation / loadBranches are not called and appName, logoUrl, logoDarkUrl, homePath and
+ *            so menuNavigation / branches are not used, and homePath and
  *            branchLabel are not used.
  */
 export type AppType = "spa" | "shell" | "mfe";
@@ -201,14 +203,10 @@ export interface ValueSignal<TValue = unknown> {
 }
 
 /**
- * A backend source of the config, one of:
- *   - your function that returns the reply (like loadThemes / loadLocale)
- *   - a URL / path (sent with AppHttp.Get; a path gets the base URL, see AppHttp)
- *   - a signal you fill yourself: null = not here yet (menu: skeleton, branches: no switcher), then the reply;
- *     every new value is applied at once (the provider does not call anything for a signal)
- * Replies may be { data: [...], meta } or the list.
+ * A backend value of the config: a signal you fill yourself. null = not here yet (menu: skeleton, branches: no switcher),
+ * then the reply; every new value is applied at once. Replies may be { data: [...], meta } or the list.
  */
-export type ApiSource = string | (() => Promise<unknown>) | ValueSignal<unknown>;
+export type ConfigSignal = ValueSignal<unknown>;
 
 /** "query" = ?page=profiles, "path" = /profiles. */
 export type PageMode = "query" | "path";
@@ -218,7 +216,7 @@ export type ToastPosition = "top-start" | "top-center" | "top-end" | "bottom-sta
 
 /**
  * The one-time code (OTP) services used by OtpModal / openOtpModal. URLs or paths (a path gets the base URL):
- *   http: { otp: { sendUrl: `${MsUrl.sor}/otp-send`, verifyUrl: `${MsUrl.sor}/otp-verify`, resendSeconds: 180 } }
+ *   http: { otp: { sendUrl: `${MS_URLS.sor}/otp-send`, verifyUrl: `${MS_URLS.sor}/otp-verify`, resendSeconds: 180 } }
  */
 export interface OtpConfig {
   /** POST { userid } -> { data: { message, oid, uid } } (or the object itself). */
@@ -240,7 +238,7 @@ export interface HttpConfig {
   /**
    * URL (or path, added to the base URL) that endSession() POSTs to before the session is cleared, so the server can
    * expire an HttpOnly token cookie (JavaScript can not remove it). Sent with the token and cookies, keepalive, errors
-   * ignored. For example `${MsUrl.sor}/auth-signout`. Not set: no request.
+   * ignored. For example `${MS_URLS.sor}/auth-signout`. Not set: no request.
    */
   signoutUrl?: string;
   /** AppStorage key of the access token. Default "TOKEN". */
@@ -264,7 +262,7 @@ export interface HttpConfig {
   showProgress?: boolean;
   /**
    * URL (or path) of the JWT regenerate service (GET, answers { token } or { data: { token } }), for example
-   * `${MsUrl.utils}/jwt-regenerate`. Before a request, when JwtValid(token) is false, AppHttp gets a new token
+   * `${MS_URLS.sor}/jwt-regenerate`. Before a request, when JwtValid(token) is false, AppHttp gets a new token
    * (saved in sessionStorage); an error logs out (endSession -> logoutUrl). Not set: no regeneration.
    */
   regenerateUrl?: string;
@@ -281,50 +279,38 @@ export interface UiConfig {
    */
   appNameKey: string;
   /**
-   * Loads the supported languages (backend list): called once when the provider mounts, like loadThemes.
-   * On an error the default language stays. By hand: setLanguages(reply).
+   * REQUIRED. The company details as a SIGNAL the app fills ({ appName, companyName, faviconUrl, logoUrl, logoDarkUrl, theme }):
+   * null = not here yet (no app name and no logo meanwhile), then the reply; every new value is shown at once.
+   * The app name, the logos and the tab title / icon come only from here. On an error set {} (then appNameKey is the label).
+   * Type "mfe": usually the same signal as the shell fills (the shell owns the brand). By hand: setCompanyDetails(reply).
    */
-  loadSupportLanguages?: ApiSource;
-  /**
-   * Loads the branches of the signed-in user: called after sign in (and on start when a session is restored),
-   * BEFORE loadMenuNavigation, so the menu request already sends x-branch-id. Removed on sign out.
-   * Not called for type "mfe". By hand: setBranches(reply).
-   */
-  loadBranches?: ApiSource;
-  /**
-   * Loads the menu of the signed-in user: called after sign in (and on start when a session is restored); the menu
-   * shows a skeleton until it answers, an error shows an empty menu. Removed on sign out. Not called for type "mfe".
-   * Without it the menu is config.navigation. By hand: setMenuLoading() -> setMenu(reply).
-   */
-  loadMenuNavigation?: ApiSource;
-  /**
-   * Loads the company details ({ appName, companyName, faviconUrl, logoUrl, logoDarkUrl }): called once when the provider mounts,
-   * like loadSupportLanguages. Its values win over appName / logoUrl / logoDarkUrl; faviconUrl sets the tab icon.
-   * Type "mfe": usually not set (the shell owns the brand); an MFE that shows the brand (an auth MFE) may set it.
-   * By hand: setCompanyDetails(reply).
-   */
-  loadCompanyDetails?: ApiSource;
-  /** Label shown in the header, sidebar and login: t(appName), so plain text or a translation key. Default: appNameKey. */
-  appName?: string;
+  companyDetails: ConfigSignal;
   /**
    * Hide the app name next to the logo in the header, sidebar and login (logo only). Default false (the name shows).
    */
   isAppNameHidden?: boolean;
-  /** Optional logo image URL (light themes). */
-  logoUrl?: string;
-  /** Optional logo image URL used on dark themes. Default: logoUrl. */
-  logoDarkUrl?: string;
   /**
-   * Static language list. Not needed when the languages come from the backend:
-   * pass them with config.loadSupportLanguages or setLanguages(langResponse).
+   * The supported languages as a SIGNAL the app fills (backend list): null = not here yet, then the reply.
+   * Without it there is no language list (the default language stays). By hand: setLanguages(reply).
    */
-  languages?: LanguageOption[];
+  supportLanguages?: ConfigSignal;
   /**
-   * The texts of a language: a function loadLocale(code) (lazy JSON / API), or a SIGNAL with a LocaleBundle
+   * The branches of the signed-in user as a SIGNAL the app fills: null = no switcher, then the reply.
+   * Fill it after sign in, BEFORE menuNavigation, so the menu request already sends x-branch-id.
+   * Not used for type "mfe". By hand: setBranches(reply).
+   */
+  branches?: ConfigSignal;
+  /**
+   * The menu of the signed-in user as a SIGNAL the app fills: null = menu skeleton, then the reply ({ data: [...] } or the list);
+   * [] shows an empty menu (use it on an error). Not used for type "mfe". By hand: setMenuLoading() -> setMenu(reply, options?).
+   */
+  menuNavigation?: ConfigSignal;
+  /**
+   * The texts of a language: a function locale(code) (lazy JSON / API), or a SIGNAL with a LocaleBundle
    * ({ "en-US": {...} }) that the app fills — the library adds the codes it needs to requestedLocalesSignal and
    * waits; fillLocaleBundle(signal, loader) does the filling.
    */
-  loadLocale?: LocaleCodeLoader | ValueSignal<LocaleBundle | null>;
+  locale?: LocaleCodeLoader | ValueSignal<LocaleBundle | null>;
   /**
    * Language code used on the first visit (nothing saved; a backend isDefault language still wins).
    * Optional: without it the browser / system language (navigator.languages matched to the list,
@@ -332,30 +318,17 @@ export interface UiConfig {
    */
   defaultLanguage?: string;
   /**
-   * The theme JSON (light + dark theme of the company theme, see CompanyDetails.theme), like loadLocale: a function
+   * The theme JSON (light + dark theme of the company theme, see CompanyDetails.theme), like locale: a function
    * called once when the provider mounts, or a SIGNAL with the themes (null = not here yet; a new value replaces them).
    * An error, or a company theme without both a light and a dark entry, is logged and the DaisyUI light / dark are used.
    */
-  loadTheme?: ThemesLoader | ValueSignal<CustomThemesModule | null>;
-  /**
-   * Static navigation items. Optional when the menu comes from the backend:
-   * pass it with config.loadMenuNavigation or setMenu(menuResponse).
-   */
-  navigation?: NavItem[];
-  /** How backend menus are converted (root group flattening). */
-  navOptions?: MenuOptions;
+  theme?: ThemesLoader | ValueSignal<CustomThemesModule | null>;
   /** Layout settings. */
   layout?: LayoutConfig;
   /** Home page: shown when ?page is missing, used by the logo. Default "/". */
   homePath?: string;
   /** Backend settings for AppHttp and the session. */
   http?: HttpConfig;
-  /**
-   * Extra AppStorage keys of the project that belong in localStorage (preferences kept on log out).
-   * The library keys LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED and REMEMBER_ME always are;
-   * everything else is saved in sessionStorage.
-   */
-  localStorageKeys?: string[];
   /**
    * Title of the branch switcher (header dropdown and settings dialog): a translation key or a text, shown with t().
    * Default "ui.branch" ("Branch").

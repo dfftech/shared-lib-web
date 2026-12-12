@@ -1,6 +1,6 @@
 // type.lang.tsx
 // Multi-language text field connected to react-hook-form.
-// The form value is { en: "...", fr: "...", ... } with one entry per language in config.languages.
+// The form value is { en: "...", fr: "...", ... } with one entry per language in config.supportLanguages.
 // The current language comes first; "rules" apply to it. Other languages have a translate button.
 //
 //   <TypeLang control={control} name="title" label={t("product.title")} rules={productValidation.title} />

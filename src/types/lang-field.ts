@@ -1,7 +1,7 @@
 // lang-field.ts
 // Shared logic of the multi-language fields (TypeLang and TypeLangMarkdown).
 // The form value is one object per field: { en: "Hello", fr: "Bonjour", ar: "مرحبا" }.
-// Languages come from config.languages; the current language is shown first.
+// Languages come from config.supportLanguages; the current language is shown first.
 // The translate button next to another language fills it from the current language
 // using dff-util CallLangText.
 

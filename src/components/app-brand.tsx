@@ -1,6 +1,6 @@
 // app-brand.tsx
 // Logo (light or dark version) and app name. Used by the header, sidebar and auth layout.
-// Company details (config.loadCompanyDetails / setCompanyDetails) win: their logoUrl, appName and companyName (alt).
+// Company details (config.companyDetails / setCompanyDetails): their logoUrl, appName and companyName (alt).
 // The name is hidden with config.isAppNameHidden (logo only).
 
 import { useUi } from "../context/use-ui.ts";
@@ -22,7 +22,7 @@ export function AppBrand(props: AppBrandProps) {
   const isNameHidden = config.isAppNameHidden ?? false;
   const isDarkTheme = isDarkThemeSignal.value;
   const companyDetails = companyDetailsSignal.value;
-  const logoUrl = readLogoUrl(config, isDarkTheme, companyDetails);
+  const logoUrl = readLogoUrl(isDarkTheme, companyDetails);
   const logoAlt = companyDetails?.companyName ?? "";
   const appNameLabel = readAppNameLabel(config, companyDetails);
   const appName = appNameLabel ? t(appNameLabel) : "";

@@ -2,7 +2,7 @@
 // State and HTTP calls of the one-time code dialog (components/otp-modal.tsx). The URLs come from config.http.otp:
 //
 //   // config.ts
-//   http: { baseUrl, otp: { sendUrl: `${MsUrl.sor}/otp-send`, verifyUrl: `${MsUrl.sor}/otp-verify`, resendSeconds: 180 } }
+//   http: { baseUrl, otp: { sendUrl: `${MS_URLS.sor}/otp-send`, verifyUrl: `${MS_URLS.sor}/otp-verify`, resendSeconds: 180 } }
 //
 //   // page: render <OtpModal /> once, then open it (the code is sent on open)
 //   openOtpModal({ userId: email, title: t("profile.verifyEmail"), message: t("profile.verifyEmailText"),

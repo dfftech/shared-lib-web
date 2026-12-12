@@ -1,70 +1,73 @@
 // config.ts
-// The static shell setup: app key, service URLs (MsUrl), default language + locale loader, themes, layout, http (app name and logos: company details).
+// The static shell setup: app key, service URLs (MS_URLS), default language + locale loader, themes, layout, http (app name and logos: company details).
 // No router: the current page is the ?page query parameter (see app.tsx).
 // Backend data as signals (app-init/app-init-signals.ts, filled by app-init/app-init.service.ts):
-//   loadSupportLanguages = supportLangSignal    (on start)
-//   loadCompanyDetails   = companySignal        (on start: app name, company name, favicon, logo)
-//   loadBranches         = branchSignal  (after sign in)
-//   loadMenuNavigation   = navSignal     (after sign in, after the branches)
+//   companyDetails   = companySignal        (on start: app name, company name, favicon, logo)
+//   branches         = branchSignal  (after sign in)
+//   menuNavigation   = navSignal     (after sign in, after the branches)
 
+import { toKebabCase } from "dff-util";
 import { readEnvData, toAbsoluteUrl, type UiConfig } from "shared-lib-web";
 import {
   branchSignal,
   companySignal,
   localeSignal,
   navSignal,
-  supportLangSignal,
   themesSignal,
 } from './app-init/app-init-signals.ts';
 
 /** Key / base name (ENV_BASE_NAME): AppStorage keys ORG-TOKEN, ORG-LANG ...; window.env REACT_APP_ORG_... */
 const APP_NAME_KEY = 'ORGNAME';
 
-/** Service name prefix: "ORG" -> "org" -> /org-api, /org-sor ... */
-const APP_API_KEY = APP_NAME_KEY.toLowerCase();
 
 /** window.env.REACT_APP_ORG_API_BASE_URL (public/env.js), else "/api" on this site. */
 const envBaseUrl = readEnvData(APP_NAME_KEY, "API_BASE_URL");
 const API_BASE_URL = toAbsoluteUrl(envBaseUrl ?? "/api");
 
+/** Base URL + prefix of the services: <API_BASE_URL>/<base-name>-<service>. */
+const MS_PREFIX = toKebabCase(APP_NAME_KEY);
 /**
- * Service paths of this project. They are paths: AppHttp adds the base URL (http.baseUrl / window.env API_BASE_URL),
- * so MsUrl.sor + "/company-details" -> https://<site>/api/org-sor/company-details.
- * From sor: company details, languages (/load/LANG), locales and themes (/content-load), branches (/load/BRANCHS).
- * From utils: the menu (/authorization/<persona>?roles=<roles>).
+ * Full service URLs: window.env REACT_APP_ORG_MS_<NAME>_URL (public/env.js), else API_BASE_URL/<base-name>-<service>,
+ * so MS_URLS.sor + "/company-details" -> https://<site>/api/org-sor/company-details.
+ * From sor: company details, locales and themes (/content-load), branches. From util: the menu (/authorization/<persona>).
  */
-export const MsUrl = {
-  api: `/${APP_API_KEY}-api`,
-  main: `/${APP_API_KEY}-api`,
-  sor: `/${APP_API_KEY}-sor`,
-  events: `/${APP_API_KEY}-events`,
-  tms: `/${APP_API_KEY}-tms`,
-  utils: `/${APP_API_KEY}-util`,
+export const MS_URLS = {
+  api: readEnvData(APP_NAME_KEY, 'MS_API_URL') || API_BASE_URL + '/' + MS_PREFIX + '-api',
+  events: readEnvData(APP_NAME_KEY, 'MS_EVENTS_URL') || API_BASE_URL + '/' + MS_PREFIX + '-events',
+  main: readEnvData(APP_NAME_KEY, 'MS_MAIN_URL') || API_BASE_URL + '/' + MS_PREFIX + '-main',
+  reports: readEnvData(APP_NAME_KEY, 'MS_REPORTS_URL') || API_BASE_URL + '/' + MS_PREFIX + '-reports',
+  sor: readEnvData(APP_NAME_KEY, 'MS_SOR_URL') || API_BASE_URL + '/' + MS_PREFIX + '-sor',
+  tms: readEnvData(APP_NAME_KEY, 'MS_TMS_URL') || API_BASE_URL + '/' + MS_PREFIX + '-tms',
+  util: readEnvData(APP_NAME_KEY, 'MS_UTIL_URL') || API_BASE_URL + '/' + MS_PREFIX + '-util',
 };
 
 export const config: UiConfig = {
   appNameKey: APP_NAME_KEY,
   // No defaultLanguage: the first visit uses the browser / system language (when listed), else en-US.
   // The texts as a signal: { "en-US": {...}, ... }; the library asks for languages, the app loads them.
-  loadLocale: localeSignal,
+  locale: localeSignal,
   // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
   // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
-  loadTheme: themesSignal,
+  theme: themesSignal,
   homePath: "/",
   layout: { menuMode: "sidebar", isSidebarCollapsible: true, headerSettings: "menu", showLayoutChoice: false, toastPosition: "top-end" },
-  // AppHttp: every request gets Authorization, x-session-id and x-branch-id. Use the URLs from MsUrl above.
+  // AppHttp: every request gets Authorization, x-session-id and x-branch-id. Use the URLs from MS_URLS above.
   // After log out the browser goes to logoutUrl (here: the app start page, which shows the login).
   http: {
     baseUrl: API_BASE_URL,
     logoutUrl: "/",
+    regenerateUrl: `${MS_URLS.sor}/jwt-regenerate`,     // JwtValid false -> new token (sor reads the cookie, sets the new one); error -> log out
+    signoutUrl: `${MS_URLS.sor}/auth-signout`,           // endSession POSTs here first: the server expires the HttpOnly token cookie
+    // OtpModal: send { userid } / verify { otp, oid, uid }; "Resend code" after resendSeconds.
+    otp: { sendUrl: `${MS_URLS.sor}/otp-send`, verifyUrl: `${MS_URLS.sor}/otp-verify`, resendSeconds: 180 },
+    // AppHttp.Load(id) GETs `${loadUrl}/${id}` (the option lists).
+    loadUrl: `${MS_URLS.sor}/load`,
   },
-  // The backend data as signals: every new value is shown at once (null = not here yet).
-  loadSupportLanguages: supportLangSignal,
-  // The brand comes from the company details (sor /company-details), not from this config:
+    // The brand comes from the company details (sor /company-details), not from this config:
   // appName (label + tab title), logoUrl / logoDarkUrl, faviconUrl; companyName is the logo alt text.
-  loadCompanyDetails: companySignal,
-  loadBranches: branchSignal,
-  loadMenuNavigation: navSignal,
+  companyDetails: companySignal,
+  branches: branchSignal,
+  menuNavigation: navSignal,
   // Title of the branch switcher (header dropdown and settings dialog): t("branch.title").
   branchLabel: "branch.title",
 };

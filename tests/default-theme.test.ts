@@ -4,6 +4,7 @@ import { expect } from "./expect.ts";
 import { AppStorage, setAppConfig, THEME } from "../src/index.ts";
 import { changeTheme, readDefaultThemeMode, readInitialThemeMode, toggleTheme } from "../src/theme/theme-service.ts";
 import { themeModeSignal } from "../src/state/signals.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 const originalMatchMedia = window.matchMedia;
 function fakeMatchMedia(isDark: boolean): typeof window.matchMedia {
   function matchMedia(query: string): MediaQueryList {
@@ -30,7 +31,7 @@ describe("default theme", () => {
     expect(readDefaultThemeMode()).toBe("light");
   });
   it("uses the saved mode; an old theme name falls back to the default (and is replaced)", () => {
-    setAppConfig({ appNameKey: "THEMEMODE" });
+    setAppConfig({ appNameKey: "THEMEMODE", companyDetails: emptyCompanyDetails });
     window.matchMedia = fakeMatchMedia(false);
     AppStorage.setData(THEME, "dark");
     expect(readInitialThemeMode()).toBe("dark");
@@ -39,7 +40,7 @@ describe("default theme", () => {
     expect(AppStorage.getText(THEME)).toBe("light");
   });
   it("changeTheme accepts only light / dark; toggleTheme switches", () => {
-    setAppConfig({ appNameKey: "THEMEMODE" });
+    setAppConfig({ appNameKey: "THEMEMODE", companyDetails: emptyCompanyDetails });
     changeTheme("dark");
     expect(themeModeSignal.value).toBe("dark");
     changeTheme("dracula");

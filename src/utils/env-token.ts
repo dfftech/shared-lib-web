@@ -7,7 +7,7 @@
 //   SESSION_INFO  the whole decoded token
 //
 //   window.env = { REACT_APP_ORG_AUTH_JWT_TOKEN: "<jwt>" };   // appNameKey "ORG"
-//   http: { regenerateUrl: `${MsUrl.utils}/jwt-regenerate` }
+//   http: { regenerateUrl: `${MS_URLS.sor}/jwt-regenerate` }
 //
 // Runs only when there is no session yet (no AUTH_USER / SESSION_INFO saved, so not again after a refresh), once per
 // page for the shell and every MFE copy.

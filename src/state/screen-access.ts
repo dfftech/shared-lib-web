@@ -3,12 +3,15 @@
 //
 //   const access = screenAccessSignal.value;   // { read, create, update, delete }
 //   if (canAccess("update")) { ... }
-//   <RequireAccess><UserPage /></RequireAccess>   // shows PermissionDenied when read is false
+//   if (isAccessDenied("delete")) return;   // denied: warning toast shown, true returned
+//   {screenAccessSignal.value.read ? <UserPage /> : <PermissionDenied />}
 
 import { computed } from "@preact/signals-react";
 import type { NavItem, ScreenPermissions } from "../interfaces/ui-config.ts";
 import { isPathMatch } from "../layouts/navigation.ts";
+import { translate } from "../i18n/translator.ts";
 import { navigationSignal, currentPageSignal } from "./signals.ts";
+import { ShowToast } from "./toast-service.ts";
 
 export type ScreenAction = keyof ScreenPermissions;
 
@@ -61,6 +64,19 @@ export function canAccess(action: ScreenAction): boolean {
   return access[action];
 }
 
+/**
+ * Shows a warning and returns true when the user may not do the action on this screen (screenAccessSignal).
+ * Returns false (and shows nothing) when the action is allowed:
+ *   if (isAccessDenied("delete")) return;
+ */
+export function isAccessDenied(action: ScreenAction): boolean {
+  if (screenAccessSignal.value[action]) {
+    return false;
+  }
+  const message = translate("ui.permissionDenied");
+  ShowToast(message, "warning");
+  return true;
+}
 /** true when the user may do the action on any path (not only the current screen). */
 export function canAccessPath(action: ScreenAction, currentPage: string): boolean {
   const items = navigationSignal.value;

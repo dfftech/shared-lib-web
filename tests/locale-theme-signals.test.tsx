@@ -18,6 +18,7 @@ import {
 } from "../src/index.ts";
 import { clearLocaleCache } from "../src/i18n/locale-service.ts";
 import { setCustomThemes } from "../src/theme/custom-themes.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
 const TEXTS: Record<string, LocaleModule> = {
   "en-US": { default: { app: { name: "My App" }, hello: "Hello" } },
@@ -39,14 +40,14 @@ describe("loadLocale / loadTheme as signals", () => {
     requestedLocalesSignal.value = [];
   });
 
-  it("loadLocale signal: the library requests the codes, fillLocaleBundle loads them, the texts show", async () => {
+  it("locale signal: the library requests the codes, fillLocaleBundle loads them, the texts show", async () => {
     const textsSignal = signal<LocaleBundle | null>(null);
     const stopFilling = fillLocaleBundle(textsSignal, loadTexts);
     localStorage.setItem("LOCSIG-LANG", "fr-FR");
     const config: UiConfig = {
-      appNameKey: "LOCSIG",
-      languages: [{ code: "en-US", label: "English" }, { code: "fr-FR", label: "Français" }],
-      loadLocale: textsSignal,
+      appNameKey: "LOCSIG", companyDetails: emptyCompanyDetails,
+      supportLanguages: signal([{ code: "en-US", label: "English" }, { code: "fr-FR", label: "Français" }]),
+      locale: textsSignal,
     };
     render(<SharedWebUiProvider config={config}><p>page</p></SharedWebUiProvider>);
     await waitFor(() => expect(localeSignal.value).toBe("fr-FR"));
@@ -56,20 +57,20 @@ describe("loadLocale / loadTheme as signals", () => {
     stopFilling();
   });
 
-  it("loadLocale signal: a language the app marks null (missing) falls back to the next one", async () => {
+  it("locale signal: a language the app marks null (missing) falls back to the next one", async () => {
     const textsSignal = signal<LocaleBundle | null>({ "de-DE": null });
     const stopFilling = fillLocaleBundle(textsSignal, loadTexts);
     localStorage.setItem("LOCSIG2-LANG", "de-DE");
-    const config: UiConfig = { appNameKey: "LOCSIG2", loadLocale: textsSignal };
+    const config: UiConfig = { appNameKey: "LOCSIG2", companyDetails: emptyCompanyDetails, locale: textsSignal };
     render(<SharedWebUiProvider config={config}><p>page</p></SharedWebUiProvider>);
     await waitFor(() => expect(localeSignal.value).toBe("en-US"));
     stopFilling();
   });
 
-  it("loadTheme signal: DaisyUI while null, then the company pair arrives and applies", async () => {
+  it("theme signal: DaisyUI while null, then the company pair arrives and applies", async () => {
     const themesSignal = signal<CustomThemesModule | null>(null);
     localStorage.setItem("THEMESIG-THEME", "dark");
-    const config: UiConfig = { appNameKey: "THEMESIG", loadTheme: themesSignal };
+    const config: UiConfig = { appNameKey: "THEMESIG", companyDetails: emptyCompanyDetails, theme: themesSignal };
     render(<SharedWebUiProvider config={config}><p>page</p></SharedWebUiProvider>);
     act(() => {
       setCompanyDetails({ theme: "org" });

@@ -4,7 +4,7 @@
 //   setBranch(branch.id, branch.name);   // after the user picks a branch (saved in AppStorage BRANCH_ID / BRANCH_NAME)
 //   branchIdSignal.value                 // current id, "" when none (re-renders components)
 //   clearBranch();                       // no branch (endSession() clears it too)
-//   config.loadBranches: "/app-api/branches"  // the provider calls it after sign in
+//   config.branches: branchSignal             // a signal the app fills after sign in
 
 import { signal } from "@preact/signals-react";
 import { ConstValue } from "dff-util";
@@ -49,7 +49,7 @@ export function restoreBranch(): void {
 
 // ---- Branch list (the switcher) ----
 //
-//   config.loadBranches (the provider calls it after sign in)
+//   config.branches (a signal the app fills after sign in)
 //   setBranches(branchReply);               // the same without the provider (for example before the menu request)
 //
 // Which branch is selected when the list arrives (disabled branches are never selected):

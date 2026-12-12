@@ -21,7 +21,7 @@ import { AppLayout } from "../src/layout.ts";
 import { adminMenuResponse } from "./admin-menu-response.ts";
 import { testConfig } from "./test-config.ts";
 
-const menuConfig: UiConfig = { ...testConfig, navigation: undefined };
+const menuConfig: UiConfig = { ...testConfig, menuNavigation: undefined };
 
 function readIds(items: NavItem[]): string[] {
   const ids: string[] = [];

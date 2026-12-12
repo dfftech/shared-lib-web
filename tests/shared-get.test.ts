@@ -2,6 +2,7 @@
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { AppHttp, clearSharedGetCache, setAppConfig } from "../src/index.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
 const requestedUrls: string[] = [];
 const originalFetch = globalThis.fetch;
@@ -27,7 +28,7 @@ describe("AppHttp.GetShared", () => {
   });
 
   it("the same URL + params is requested once (in flight and after), other params are separate", async () => {
-    setAppConfig({ appNameKey: "SHARED", http: { baseUrl: "https://api.test/api" } });
+    setAppConfig({ appNameKey: "SHARED", companyDetails: emptyCompanyDetails, http: { baseUrl: "https://api.test/api" } });
     globalThis.fetch = countingFetch as typeof fetch;
     const shellRequest = AppHttp.GetShared("/org-sor/load/LANG", { active: true });
     const mfeRequest = AppHttp.GetShared("/org-sor/load/LANG", { active: true });
@@ -40,7 +41,7 @@ describe("AppHttp.GetShared", () => {
   });
 
   it("a failed request is not kept: the next call tries again", async () => {
-    setAppConfig({ appNameKey: "SHARED", http: { baseUrl: "https://api.test/api" } });
+    setAppConfig({ appNameKey: "SHARED", companyDetails: emptyCompanyDetails, http: { baseUrl: "https://api.test/api" } });
     globalThis.fetch = countingFetch as typeof fetch;
     isFailing = true;
     let hasFailed = false;

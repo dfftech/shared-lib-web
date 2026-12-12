@@ -3,7 +3,7 @@
 //
 //   await changeLanguage("ar-SA");  -> loads ar-SA.json, sets <html lang="ar-SA" dir="rtl">, saves to localStorage
 //
-// The loader is the language's own load() or config.loadLocale(code) (locales/{code}.json).
+// The loader is the language's own load() or config.locale(code) (locales/{code}.json).
 // The languages are config.languages or the backend list (languagesSignal). Loaded files are cached.
 //
 // First visit (nothing saved): config.defaultLanguage, else the browser / system language (navigator.languages,
@@ -62,7 +62,7 @@ export function isLanguageAvailable(languageCode: string): boolean {
   return Boolean(language);
 }
 
-/** Loads the locale module of a code: the language's load(), else config.loadLocale(code). undefined = no loader. */
+/** Loads the locale module of a code: the language's load(), else config.locale(code). undefined = no loader. */
 export function runLocaleLoader(languageCode: string): Promise<LocaleModule> | undefined {
   const languages = languagesSignal.peek();
   const language: LanguageOption | undefined = findLanguageOption(languages, languageCode);
@@ -70,7 +70,7 @@ export function runLocaleLoader(languageCode: string): Promise<LocaleModule> | u
     return language.load();
   }
   const config = uiConfigSignal.peek();
-  const loadLocale = config?.loadLocale;
+  const loadLocale = config?.locale;
   if (!loadLocale) {
     return undefined;
   }

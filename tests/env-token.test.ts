@@ -13,6 +13,7 @@ import {
   resetEnvTokenExchange,
   setAppConfig,
 } from "../src/index.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 type WindowWithEnv = Window & { env?: Record<string, string | undefined> };
 const originalFetch = globalThis.fetch;
 const sentAuthorizations: string[] = [];
@@ -38,7 +39,7 @@ async function fakeFetch(input: string | URL | Request, init?: RequestInit): Pro
   return new Response(JSON.stringify(body), { status: status, headers: { "content-type": "application/json" } });
 }
 function useEnvToken(regenerateUrl: string): void {
-  setAppConfig({ appNameKey: "ENVTOK", http: { baseUrl: "https://api.test/api", regenerateUrl: regenerateUrl } });
+  setAppConfig({ appNameKey: "ENVTOK", companyDetails: emptyCompanyDetails, http: { baseUrl: "https://api.test/api", regenerateUrl: regenerateUrl } });
   (window as WindowWithEnv).env = { REACT_APP_ENVTOK_AUTH_JWT_TOKEN: ENV_TOKEN };
   globalThis.fetch = fakeFetch as typeof fetch;
 }

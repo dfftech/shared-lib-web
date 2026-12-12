@@ -1,5 +1,5 @@
 // permission-denied.tsx
-// Shown instead of a page when the user has no access (see RequireAccess).
+// Shown instead of a page when the user has no access (see screenAccessSignal).
 
 import { useUi } from "../context/use-ui.ts";
 import { TypeIcon } from "../types/type.icon.ts";

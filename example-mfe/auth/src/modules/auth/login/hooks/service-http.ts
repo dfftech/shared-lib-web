@@ -10,7 +10,7 @@
 import { signal } from "@preact/signals-react";
 import { EncodeBase64 } from "dff-util";
 import { AppHttp, ShowToast, readErrorMessage, translate, type AuthUser } from "shared-lib-web";
-import { MsUrl } from "../../../../config.ts";
+import { MS_URLS } from "../../../../config.ts";
 import type { LoginSessionType, LoginType } from "./types.ts";
 
 export const loginIsLoading = signal(false);
@@ -93,7 +93,7 @@ export async function loginCall(values: LoginType): Promise<LoginSessionType | u
   try {
     loginIsLoading.value = true;
     const body = buildLoginBody(values);
-    const reply = await AppHttp.Post(`${MsUrl.sor}/auth-signin`, body);
+    const reply = await AppHttp.Post(`${MS_URLS.sor}/auth-signin`, body);
     const source = unwrapReply(reply);
     const token = readTextField(source, TOKEN_FIELDS);
     if (!token) {

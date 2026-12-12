@@ -1,4 +1,4 @@
-// custom-themes.test.tsx — the company theme pair: CompanyDetails.theme + the theme JSON (config.loadTheme), by isDark.
+// custom-themes.test.tsx — the company theme pair: CompanyDetails.theme + the theme JSON (config.theme), by isDark.
 import { afterEach, describe, it } from "node:test";
 import { expect } from "./expect.ts";
 import { act, cleanup, render } from "@testing-library/react";
@@ -22,6 +22,7 @@ import {
   type CustomThemesModule,
   type UiConfig,
 } from "../src/index.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 /** The JSON of sor /content-load?query=theme: a list, light and dark told apart by isDark. */
 const orgThemes: CustomTheme[] = [
   { name: "org-dark", isDark: true, variables: { "color-base-100": "oklch(13% 0.028 261.692)", "color-primary": "oklch(0.4498 0.1884 261.08)" } },
@@ -93,18 +94,18 @@ describe("company theme pair", () => {
   });
   it("no company theme: DaisyUI light / dark", async () => {
     localStorage.setItem("CUSTOM-THEME", "dark");
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(orgThemes) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.resolve(orgThemes) });
     await flush();
     expect(themeSignal.value).toBe("dark");
     expect(themePairSignal.value).toEqual({ light: "light", dark: "dark" });
   });
-  it("company theme + loadTheme: writes org-light / org-dark and switches with the mode", async () => {
+  it("company theme + theme: writes org-light / org-dark and switches with the mode", async () => {
     localStorage.setItem("CUSTOM-THEME", "dark");
     let finishLoading: (themesModule: CustomThemesModule) => void = () => {};
     const loading = new Promise<CustomThemesModule>((resolve) => {
       finishLoading = resolve;
     });
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => loading });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => loading });
     act(() => {
       setCompanyDetails({ appName: "Org", theme: "org" });
     });
@@ -127,7 +128,7 @@ describe("company theme pair", () => {
     expect(isDarkThemeSignal.value).toBe(false);
   });
   it("both entries named org: written as org-light / org-dark", async () => {
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(sameNameThemes) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.resolve(sameNameThemes) });
     act(() => {
       setCompanyDetails({ theme: "org" });
     });
@@ -142,18 +143,18 @@ describe("company theme pair", () => {
     console.error = (message: unknown) => {
       messages.push(String(message));
     };
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.reject(new Error("offline")) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.reject(new Error("offline")) });
     act(() => {
       setCompanyDetails({ theme: "org" });
     });
     await flush();
     console.error = originalError;
     expect(themeSignal.value).toBe("dark");
-    expect(messages.some((message) => message.includes("config.loadTheme"))).toBe(true);
+    expect(messages.some((message) => message.includes("config.theme"))).toBe(true);
   });
   it("a company theme without a dark entry is logged and falls back to DaisyUI", async () => {
     const lightOnly: CustomTheme[] = [{ name: "org-light", isDark: false, variables: {} }];
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(lightOnly) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.resolve(lightOnly) });
     await flush();
     const messages = captureErrors(() => {
       setCompanyDetails({ theme: "org" });
@@ -173,7 +174,7 @@ describe("company theme pair", () => {
       { name: "acme-light", isDark: false, variables: {} },
       { name: "acme-dark", isDark: true, variables: {} },
     ];
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(acmeThemes) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.resolve(acmeThemes) });
     act(() => {
       setCompanyDetails({ tenant: "acme" });
     });
@@ -185,7 +186,7 @@ describe("company theme pair", () => {
       { name: "default", isDark: false, variables: {} },
       { name: "default", isDark: true, variables: {} },
     ];
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(defaultThemes) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.resolve(defaultThemes) });
     act(() => {
       setCompanyDetails({ appName: "No theme" });
     });
@@ -201,7 +202,7 @@ describe("company theme pair", () => {
     expect(themePairSignal.value).toEqual({ light: "light", dark: "dark" });
   });
   it("saves the applied pair in localStorage and shows it at once on the next load", async () => {
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(orgThemes) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.resolve(orgThemes) });
     act(() => {
       setCompanyDetails({ theme: "org" });
     });
@@ -218,7 +219,7 @@ describe("company theme pair", () => {
     const loading = new Promise<CustomThemesModule>((resolve) => {
       finishLoading = resolve;
     });
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => loading });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => loading });
     expect(themePairSignal.value).toEqual({ light: "org-light", dark: "org-dark" });
     expect(readStyleText()).toContain('[data-theme="org-dark"]');
     await act(async () => {
@@ -229,14 +230,14 @@ describe("company theme pair", () => {
   it("init: the saved THEME_DATA is set on mount, before any company details or theme JSON", () => {
     localStorage.setItem("CUSTOM-THEME_DATA", JSON.stringify(orgThemes));
     localStorage.setItem("CUSTOM-THEME", "dark");
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => new Promise<CustomThemesModule>(() => {}) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => new Promise<CustomThemesModule>(() => {}) });
     expect(themeSignal.value).toBe("org-dark");
     expect(document.documentElement.getAttribute("data-theme")).toBe("org-dark");
     expect(readStyleText()).toContain("--color-primary: oklch(0.4498 0.1884 261.08);");
   });
   it("loadTheme signal: every new value of the pair is saved in localStorage THEME_DATA", async () => {
     const themesSignal = signal<CustomThemesModule | null>(null);
-    renderApp({ appNameKey: "CUSTOM", loadTheme: themesSignal });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: themesSignal });
     act(() => {
       setCompanyDetails({ theme: "org" });
     });
@@ -260,7 +261,7 @@ describe("company theme pair", () => {
   it("a final DaisyUI answer (theme not found) removes the saved pair", async () => {
     localStorage.setItem("CUSTOM-THEME_DATA", JSON.stringify(orgThemes));
     const otherThemes: CustomTheme[] = [{ name: "acme-light", isDark: false, variables: {} }];
-    renderApp({ appNameKey: "CUSTOM", loadTheme: () => Promise.resolve(otherThemes) });
+    renderApp({ appNameKey: "CUSTOM", companyDetails: emptyCompanyDetails, theme: () => Promise.resolve(otherThemes) });
     await flush();
     const messages = captureErrors(() => {
       act(() => {

@@ -1,5 +1,5 @@
 // settings-menu.tsx
-// One settings button that opens a dialog (SettingsDialog, mounted once by SharedWebUiProvider, so openSettings() works anywhere) with the language list (from config.languages),
+// One settings button that opens a dialog (SettingsDialog, mounted once by SharedWebUiProvider, so openSettings() works anywhere) with the language list (from config.supportLanguages),
 // light / dark (the company theme pair, else DaisyUI), the layout (App / Aside, when config.layout.showLayoutChoice) and the navigation
 // style. The branches (when the app passes them)
 // come first, titled with config.branchLabel.
@@ -197,7 +197,7 @@ export function SettingsDialog() {
   const branchTitle = t(branchLabelKey);
   const branchChoices = buildBranchChoices(branches, branchIdSignal.value);
   const isAsideLayout = isAsideLayoutSignal.value;
-  // No menu (nav null / [] and no config.navigation): there is nothing to show as sidebar or mega menu.
+  // No menu (nav null / []): there is nothing to show as sidebar or mega menu.
   const hasMenu = navigationSignal.value.length > 0;
   const isNavigationModeAllowed = hasMenu && !isAsideLayout;
   const hasLanguages = languages.length > 1;

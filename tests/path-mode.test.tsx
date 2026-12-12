@@ -13,8 +13,9 @@ import {
 } from "../src/index.ts";
 import { AppLayout } from "../src/layout.ts";
 import { testConfig } from "./test-config.ts";
+import { emptyCompanyDetails } from "./company-signal.ts";
 
-const pathConfig: UiConfig = { ...testConfig, appNameKey: "PATH", layout: { pageMode: "path" } };
+const pathConfig: UiConfig = { ...testConfig, appNameKey: "PATH", companyDetails: emptyCompanyDetails, layout: { pageMode: "path" } };
 
 function PathApp() {
   const page = useCurrentPage();
