@@ -46,7 +46,7 @@ export type CustomThemes = CustomTheme[] | CustomThemeMap;
 export type CustomThemesModule = CustomThemes | { default: CustomThemes };
 /**
  * Loads the theme JSON of the company theme (for example sor /content-load?query=theme.org):
- *   async function loadTheme(): Promise<CustomThemesModule> { const reply = await AppHttp.GetShared(url, { query: "theme.org" }); return readContent(reply, "theme.org"); }
+ *   async function loadTheme(): Promise<CustomThemesModule> { const reply = await AppHttp.GetShared(url, { query: "theme.org" }); return unwrapData(reply) as CustomThemesModule; }
  */
 export type ThemesLoader = () => Promise<CustomThemesModule>;
 /**

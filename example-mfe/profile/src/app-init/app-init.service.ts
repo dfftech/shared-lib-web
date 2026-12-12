@@ -2,21 +2,13 @@
 // Fills the signals of app-init-signals.ts (config.ts passes them to the provider):
 //   companySignal     -> sor /company-details (its "locales" are the supported languages)
 //   themesSignal      -> sor /content-load?query=theme.<company theme> (after the company details)
-//   localeSignal      -> sor /content-load?query=locales.<code> (the texts of the languages the library asks for)
+//   supportLangSignal -> the "locales" of the same company details reply (no separate language call)
 // An MFE first looks in localStorage: the shell (or the spa) saved the company details (COMPANY_DETAILS) and the theme pair
 // (THEME_DATA) there, so the API is called only for what is missing (for example when this MFE runs alone).
 // startConfigData() is started once by mfe-page.tsx (useEffect) and returns the cleanup.
-import { AppHttp, DEFAULT_COMPANY_THEME, fillLocaleBundle, readCompanyDetails, readCompanyThemeName, readContent, readSavedCompanyDetails, readThemePair, type CompanySource, type CustomThemesModule, type LocaleModule } from "shared-lib-web";
+import { AppHttp, DEFAULT_COMPANY_THEME, readCompanyDetails, readCompanyThemeName, unwrapData, readSavedCompanyDetails, readThemePair, type CompanySource, type CustomThemesModule, type LanguageRowType } from "shared-lib-web";
 import { MS_URLS } from "../config.ts";
-import { companySignal, localeSignal, themesSignal } from "./app-init-signals.ts";
-/** The texts of one language: sor /content-load?query=locales.<code> (the groups inside: { "ui": {...}, "nav": {...} }). */
-async function loadTexts(languageCode: string): Promise<LocaleModule> {
-  const query = `locales.${languageCode}`;
-  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
-  const messages = readContent(reply, query);
-  return messages as LocaleModule;
-}
-
+import { companySignal, supportLangSignal, themesSignal } from "./app-init-signals.ts";
 /** true once the theme JSON was requested (one request, also with StrictMode). */
 let isThemeRequested = false;
 /** The theme name of a company details reply ({...} or { data: {...} }): theme, else tenant, else "default". */
@@ -45,11 +37,21 @@ async function loadThemeFile(themeName: string): Promise<void> {
   const query = `theme.${themeName}`;
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
-    const themes = readContent(reply, query) as CustomThemesModule | null;
+    const themes = unwrapData(reply) as CustomThemesModule | null;
     themesSignal.value = themes ?? [];
   } catch {
     themesSignal.value = [];
   }
+}
+
+/** One company locale as a language row: a code string becomes { code }. */
+function toLanguageRow(locale: LanguageRowType | string): LanguageRowType {
+  return typeof locale === "string" ? { code: locale } : locale;
+}
+/** The languages of a company details reply ({...} or { data: {...} }): its "locales" rows (a code string becomes { code }). */
+function readLocaleRows(reply: unknown): LanguageRowType[] {
+  const locales = readCompanyDetails(reply)?.locales ?? [];
+  return locales.map(toLanguageRow);
 }
 
 /** true once the company details were requested (one request, also with StrictMode). */
@@ -63,6 +65,7 @@ async function loadCompany(): Promise<void> {
   const savedDetails = readSavedCompanyDetails();
   if (savedDetails) {
     companySignal.value = savedDetails;
+    supportLangSignal.value = readLocaleRows(savedDetails);
     const savedThemeName = readThemeName(savedDetails);
     await loadThemeFile(savedThemeName);
     return;
@@ -70,10 +73,12 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/company-details`);
     companySignal.value = reply as CompanySource;
+    supportLangSignal.value = readLocaleRows(reply);
     const themeName = readThemeName(reply);
     await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
+    supportLangSignal.value = null;
     await loadThemeFile(DEFAULT_COMPANY_THEME);
   }
 }
@@ -87,6 +92,5 @@ function stopAll(stoppers: Array<() => void>): void {
 /** For useEffect in mfe-page.tsx: languages, company details (then its theme) and texts of this MFE. Returns the cleanup. */
 export function startConfigData(): () => void {
   void loadCompany();
-  const stopTexts = fillLocaleBundle(localeSignal, loadTexts);
-  return stopAll.bind(null, [stopTexts]);
+  return stopAll.bind(null, []);
 }

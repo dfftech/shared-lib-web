@@ -193,7 +193,7 @@ build with its own Docker context:
 
 | File | shell | auth | forms | profile |
 | --- | --- | --- | --- | --- |
-| `src/config.ts` (app key `ORG`, `MS_URLS` (api, events, main, reports, sor, tms, util)) + `src/app-init/` (signals: `localeSignal`, `themesSignal`, `supportLangSignal`, `companySignal`, and the service that fills them) | ✓ (+ shell parts, `navSignal`, `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) |
+| `src/config.ts` (app key `ORG`, `MS_URLS` (api, events, main, reports, sor, tms, util)) + `src/app-init/` (signals: `themesSignal`, `supportLangSignal`, `companySignal`, and the service that fills them) | ✓ (+ shell parts, `navSignal`, `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) | ✓ (+ `companySignal`) |
 | `public/env.js` (`window.env`: `REACT_APP_ORG_API_BASE_URL` …, loaded by `index.html`) | ✓ (used by every MFE inside the shell) | ✓ (alone) | ✓ (alone) | ✓ (alone) |
 | `src/mfe-page.tsx`, `src/mfe-lifecycles.ts` | – | ✓ | ✓ | ✓ |
 
@@ -205,9 +205,8 @@ Inside the shell an MFE asks the shell's `/api`, so sor's locale content must ho
 Keep the common parts the same in every project: `appNameKey` (`ORG`, so all read the same `ORG-THEME` / `ORG-LANG` /
 `ORG-LAYOUT_CHOICE`).
 
-**Everything loaded is a signal** in every config: `locale: localeSignal` (texts per language, filled with
-`fillLocaleBundle`), `theme: themesSignal` (sor `/content-load?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
-and `companyDetails: companySignal` (the shell: the brand — no appName /
+**Backend data is a signal** in every config: `theme: themesSignal` (sor `/content-load?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
+and `companyDetails: companySignal` + `supportLanguages: supportLangSignal` (set from the company details `locales`) (the shell: the brand — no appName /
 logos in its config; every MFE: its theme name). The theme name is `theme`, else `tenant`, else `"default"`
 (`readCompanyThemeName`, `DEFAULT_COMPANY_THEME` on a failed request); the theme JSON is requested for that name. The
 shell fills them in `session.ts`, each MFE in `startConfigData()` (`src/app-init/app-init.service.ts`, started by `mfe-page.tsx`; the signals are in `src/app-init/app-init-signals.ts`).
@@ -232,13 +231,13 @@ Texts come from sor `/content-load?query=locales.<code>` (the groups inside: `{ 
 only for the languages the library asks for:
 
 ```ts
-async function loadTexts(languageCode: string): Promise<LocaleModule> {
+// config.ts: a plain function, no signal. shared-lib-web calls it for the language it needs and caches the result.
+async function loadLocaleLangCode(languageCode: string): Promise<LocaleModule> {
   const query = `locales.${languageCode}`;
-  const reply = await AppHttp.Get(`${MS_URLS.sor}/content-load`, { query: query });
-  const messages = readContent(reply, query);
-  return messages as LocaleModule;
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
+  return unwrapData(reply) as LocaleModule;
 }
-fillLocaleBundle(localeSignal, loadTexts);
+export const config: UiConfig = { /* ... */ locale: loadLocaleLangCode };
 ```
 
 ## Theme and language

@@ -5,10 +5,10 @@
 // menuNavigation = navSignal (after sign in). No branches.
 
 import { toKebabCase } from "dff-util";
-import { readEnvData, toAbsoluteUrl, type UiConfig } from "shared-lib-web";
+import { AppHttp, readEnvData, toAbsoluteUrl, unwrapData, type LocaleModule, type UiConfig } from "shared-lib-web";
 import {
   companySignal,
-  localeSignal,
+  supportLangSignal,
   navSignal,
   themesSignal,
 } from './app-init/app-init-signals.ts';
@@ -38,12 +38,22 @@ export const MS_URLS = {
   util: readEnvData(APP_NAME_KEY, 'MS_UTIL_URL') || API_BASE_URL + '/' + MS_PREFIX + '-util',
 };
 
+/**
+ * Loads the texts of ONE language: sor /content-load?query=locales.<code> -> { data: { ui: {...}, nav: {...} } } -> the groups.
+ * Passed as `locale: loadLocaleLangCode` in the config; shared-lib-web calls it for the language it needs and caches it.
+ */
+async function loadLocaleLangCode(languageCode: string): Promise<LocaleModule> {
+  const query = `locales.${languageCode}`;
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
+  return unwrapData(reply) as LocaleModule;
+}
+
 export const config: UiConfig = {
   appNameKey: APP_NAME_KEY,
   // One language: no languages list and no lang input, so no language switcher is shown.
   defaultLanguage: "en-US",
-  // The texts as a signal: { "en-US": {...}, ... }; the library asks for languages, the app loads them.
-  locale: localeSignal,
+  // The texts of one language, loaded (and cached) by shared-lib-web when it needs that language.
+  locale: loadLocaleLangCode,
   // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
   // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
   theme: themesSignal,
@@ -66,4 +76,6 @@ export const config: UiConfig = {
     // The brand comes from the company details (sor /company-details), not from this config:
   // appName (label + tab title), logoUrl / logoDarkUrl, faviconUrl; companyName is the logo alt text.
   companyDetails: companySignal,
+  // The supported languages: the "locales" of the company details (set by app-init.service.ts, no separate call).
+  supportLanguages: supportLangSignal,
 };

@@ -3,12 +3,12 @@
 //   ORG-THEME  light or dark (user pick)       ORG-LANG  the language     ORG-LAYOUT_CHOICE  the shell layout
 // <SharedWebUiProvider type="mfe" config={config}> applies the saved theme and language on mount.
 // No menu, no branches (type "mfe"). Unlike the other MFEs it loads the company details: the login shows the brand.
-// Everything loaded is a signal, like in the shell: locale: localeSignal, theme: themesSignal,
+// Everything loaded is a signal, like in the shell: locale: loadLocaleLangCode, theme: themesSignal,
 // companyDetails: companySignal — filled by app-init/app-init.service.ts (startConfigData(), started by mfe-page.tsx).
 
 import { toKebabCase } from "dff-util";
-import { readEnvData, toAbsoluteUrl, type UiConfig } from 'shared-lib-web';
-import { companySignal, localeSignal, themesSignal } from './app-init/app-init-signals.ts';
+import { AppHttp, readEnvData, toAbsoluteUrl, unwrapData, type LocaleModule, type UiConfig } from 'shared-lib-web';
+import { companySignal, supportLangSignal, themesSignal } from './app-init/app-init-signals.ts';
 
 /** Key / base name, the same in the shell and every MFE: ORG-THEME, ORG-LANG ... */
 export const APP_NAME_KEY = '<ORGNAME>';
@@ -38,16 +38,28 @@ export const MS_URLS = {
   util: readEnvData(APP_NAME_KEY, 'MS_UTIL_URL') || API_BASE_URL + '/' + MS_PREFIX + '-util',
 };
 
+/**
+ * Loads the texts of ONE language: sor /content-load?query=locales.<code> -> { data: { ui: {...}, nav: {...} } } -> the groups.
+ * Passed as `locale: loadLocaleLangCode` in the config; shared-lib-web calls it for the language it needs and caches it.
+ */
+async function loadLocaleLangCode(languageCode: string): Promise<LocaleModule> {
+  const query = `locales.${languageCode}`;
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
+  return unwrapData(reply) as LocaleModule;
+}
+
 export const config: UiConfig = {
   appNameKey: APP_NAME_KEY,
   // No defaultLanguage: the first visit uses the browser / system language (when listed), else en-US.
-  // The texts as a signal: { "en-US": {...}, ... }; the library asks for languages, the app loads them.
-  locale: localeSignal,
+  // The texts of one language, loaded (and cached) by shared-lib-web when it needs that language.
+  locale: loadLocaleLangCode,
     // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
   // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
   theme: themesSignal,
   // The brand on the login page (AuthLayout -> AppBrand): logo, app name, favicon.
   companyDetails: companySignal,
+  // The supported languages: the "locales" of the company details (set by app-init.service.ts, no separate call).
+  supportLanguages: supportLangSignal,
   // The MFEs have no app header: no settings button, no menu.
   // pageMode "path" like the shell: openPage("/profiles") / PageLink here change the path (/profiles), so single-spa
   // in the shell mounts that MFE (without it an MFE would write ?page=profiles).

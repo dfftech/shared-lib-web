@@ -1,14 +1,17 @@
 // config.ts — the shell config: the same appNameKey, languages and themes as the MFEs + the app shell parts.
-// Everything loaded is a signal (session.ts fills them): localeSignal, themesSignal and companySignal on start,
+// Everything loaded is a signal (session.ts fills them): companySignal (+ supportLangSignal) and themesSignal on start,
 // navSignal after sign in (also after a refresh).
 import { toKebabCase } from "dff-util";
 import { signal } from "@preact/signals-react";
 import {
+  AppHttp,
   readEnvData,
   toAbsoluteUrl,
+  unwrapData,
   type CompanySource,
   type CustomThemesModule,
-  type LocaleBundle,
+  type LangSource,
+  type LocaleModule,
   type MenuSource,
   type UiConfig,
 } from 'shared-lib-web';
@@ -42,8 +45,8 @@ export const MS_URLS = {
 /** The menu of the signed-in user (backend reply): null = menu skeleton. */
 export const navSignal = signal<MenuSource | null>(null);
 
-/** The texts per language ({ "en-US": {...} }): the library asks for codes, session.ts loads them. */
-export const localeSignal = signal<LocaleBundle | null>(null);
+/** The supported languages: the "locales" of the company details (set by session.ts, no separate call); null until then. */
+export const supportLangSignal = signal<LangSource | null>(null);
 
 /** The theme JSON (sor /content-load?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
 export const themesSignal = signal<CustomThemesModule | null>(null);
@@ -51,13 +54,25 @@ export const themesSignal = signal<CustomThemesModule | null>(null);
 /** The company details (backend reply: appName, companyName, faviconUrl, logoUrl, logoDarkUrl): null until it arrives. */
 export const companySignal = signal<CompanySource | null>(null);
 
+/**
+ * Loads the texts of ONE language: sor /content-load?query=locales.<code> -> { data: { ui: {...}, nav: {...} } } -> the groups.
+ * Passed as `locale: loadLocaleLangCode` in the config; shared-lib-web calls it for the language it needs and caches it.
+ */
+async function loadLocaleLangCode(languageCode: string): Promise<LocaleModule> {
+  const query = `locales.${languageCode}`;
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
+  return unwrapData(reply) as LocaleModule;
+}
+
 export const shellConfig: UiConfig = {
   appNameKey: APP_NAME_KEY,
-  // The texts as a signal: { "en-US": {...}, ... }; the library asks for languages, the app loads them.
-  locale: localeSignal,
+  // The texts of one language, loaded (and cached) by shared-lib-web when it needs that language.
+  locale: loadLocaleLangCode,
     // The brand comes from the company details (sor /company-details), not from this config:
   // appName (label + tab title), logoUrl / logoDarkUrl, faviconUrl; companyName is the logo alt text.
   companyDetails: companySignal,
+  // The supported languages: the "locales" of the company details (set by session.ts, no separate call).
+  supportLanguages: supportLangSignal,
   // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
   // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
   theme: themesSignal,

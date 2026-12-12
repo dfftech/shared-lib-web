@@ -1,5 +1,5 @@
 // session.ts — sign in / out and the data of the config signals (config.ts):
-//   localeSignal the texts of the languages the library asks for (sor /content-load?query=locales.<code>: shell + MFE groups)
+//   supportLangSignal the "locales" of the same company details reply (no separate language call)
 //   themesSignal the theme JSON: light + dark of the company theme (sor /content-load?query=theme.<company theme>), loaded once on start
 //   companySignal the company details (app name, company name, favicon, logo), loaded once on start
 //   navSignal   the menu, loaded when a user is signed in (also after a refresh), null again on sign out
@@ -12,28 +12,18 @@ import {
   authUserSignal,
   currentPageSignal,
   endSession,
-  fillLocaleBundle,
   isAuthenticatedSignal,
   openPage,
   readCompanyDetails,
   readCompanyThemeName,
-  readContent,
-  readJwtToken,
+  unwrapData,
   type CompanySource,
   type CustomThemesModule,
-  type LocaleModule,
+  type LanguageRowType,
   type MenuSource,
 } from 'shared-lib-web';
-import { companySignal, localeSignal, MS_URLS, navSignal, themesSignal } from './config.ts';
+import { companySignal, MS_URLS, navSignal, supportLangSignal, themesSignal } from './config.ts';
 import { findAuthRoute } from './mfe.ts';
-
-/** The texts of one language: sor /content-load?query=locales.<code> (the groups inside: { "ui": {...}, "nav": {...} }). */
-async function loadTexts(languageCode: string): Promise<LocaleModule> {
-  const query = `locales.${languageCode}`;
-  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
-  const messages = readContent(reply, query);
-  return messages as LocaleModule;
-}
 
 /** true once the theme JSON was requested (one request, also with StrictMode). */
 let isThemeRequested = false;
@@ -58,7 +48,7 @@ async function loadThemeFile(themeName: string): Promise<void> {
   const query = `theme.${themeName}`;
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
-    const themes = readContent(reply, query) as CustomThemesModule | null;
+    const themes = unwrapData(reply) as CustomThemesModule | null;
     themesSignal.value = themes ?? [];
   } catch {
     themesSignal.value = [];
@@ -72,8 +62,18 @@ function stopAll(stoppers: Array<() => void>): void {
   }
 }
 
-/** The token whose menu is loaded ("" = signed out); StrictMode starts things twice. */
-let loadedToken: string | undefined = undefined;
+/** The session whose menu is loaded ("" = signed out); StrictMode starts things twice. */
+let loadedSession: string | undefined = undefined;
+
+/** One company locale as a language row: a code string becomes { code }. */
+function toLanguageRow(locale: LanguageRowType | string): LanguageRowType {
+  return typeof locale === "string" ? { code: locale } : locale;
+}
+/** The languages of a company details reply ({...} or { data: {...} }): its "locales" rows (a code string becomes { code }). */
+function readLocaleRows(reply: unknown): LanguageRowType[] {
+  const locales = readCompanyDetails(reply)?.locales ?? [];
+  return locales.map(toLanguageRow);
+}
 
 /** true once the company details were requested (one request, also with StrictMode). */
 let isCompanyRequested = false;
@@ -86,10 +86,12 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/company-details`);
     companySignal.value = reply as CompanySource;
+    supportLangSignal.value = readLocaleRows(reply);
     const themeName = readThemeName(reply);
     await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
+    supportLangSignal.value = null;
     await loadThemeFile(DEFAULT_COMPANY_THEME);
   }
 }
@@ -113,15 +115,27 @@ async function loadNav(): Promise<void> {
   }
 }
 
+/**
+ * The key of the current session: "" signed out, else the user id (or "signed-in").
+ * Not the JWT: it lives in an HttpOnly cookie that JavaScript cannot read (readJwtToken() is "" before and after
+ * sign in), so comparing tokens would never see the sign in and the menu would not load.
+ */
+function readSessionKey(): string {
+  if (!isAuthenticatedSignal.value) {
+    return "";
+  }
+  const user = authUserSignal.value;
+  return String(user?.id ?? user?.email ?? "signed-in");
+}
+
 /** Signed in -> load the menu; signed out -> remove it. */
 function followSession(): void {
-  const isSignedIn = isAuthenticatedSignal.value;
-  const token = isSignedIn ? readJwtToken() : "";
-  if (token === loadedToken) {
+  const sessionKey = readSessionKey();
+  if (sessionKey === loadedSession) {
     return;
   }
-  loadedToken = token;
-  if (isSignedIn) {
+  loadedSession = sessionKey;
+  if (sessionKey) {
     void loadNav();
     return;
   }
@@ -202,11 +216,10 @@ function followSignedInHome(): void {
 export function startAppInit(): () => void {
   // The theme JSON is loaded after the company details (it needs their "theme").
   void loadCompany();
-  const stopTexts = fillLocaleBundle(localeSignal, loadTexts);
   const stopSession = effect(followSession);
   const stopAddress = effect(followSignInAddress);
   const stopHome = effect(followSignedInHome);
-  return stopAll.bind(null, [stopTexts, stopSession, stopAddress, stopHome]);
+  return stopAll.bind(null, [stopSession, stopAddress, stopHome]);
 }
 
 export function signOut(): void {

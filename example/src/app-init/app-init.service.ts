@@ -1,22 +1,14 @@
 // app-init.service.ts
 // Fills the signals of app-init-signals.ts:
-//   texts and themes  -> localeSignal (the languages the library asks for: sor /content-load?query=locales.<code>), themesSignal (sor /content-load?query=theme.<company theme>, after the company details)
-//   on start              -> companySignal (sor /company-details)
+//   themes  -> themesSignal (sor /content-load?query=theme.<company theme>, after the company details)
+//   on start              -> companySignal + supportLangSignal (sor /company-details and its "locales")
 //   signed in (or restored after a refresh) -> branchSignal, then navSignal (the menu request sends x-branch-id)
 //   signed out            -> branchSignal and navSignal back to null
 // The provider shows every new value at once. The requests go to the real services (http.baseUrl / window.env API_BASE_URL).
 import { effect } from "@preact/signals-react";
-import { AppHttp, DEFAULT_COMPANY_THEME, authUserSignal, readCompanyDetails, readCompanyThemeName, readContent, fillLocaleBundle, isAuthenticatedSignal, readJwtToken, type BranchSource, type CompanySource, type CustomThemesModule, type LocaleModule, type MenuSource } from "shared-lib-web";
+import { AppHttp, DEFAULT_COMPANY_THEME, authUserSignal, readCompanyDetails, readCompanyThemeName, unwrapData, isAuthenticatedSignal, type BranchSource, type CompanySource, type CustomThemesModule, type MenuSource, type LanguageRowType } from "shared-lib-web";
 import { MS_URLS } from "../config.ts";
-import { branchSignal, navSignal, localeSignal, themesSignal, companySignal } from "./app-init-signals.ts";
-
-/** The texts of one language: sor /content-load?query=locales.<code> (the groups inside: { "ui": {...}, "nav": {...} }). */
-async function loadTexts(languageCode: string): Promise<LocaleModule> {
-  const query = `locales.${languageCode}`;
-  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
-  const messages = readContent(reply, query);
-  return messages as LocaleModule;
-}
+import { branchSignal, navSignal, themesSignal, companySignal, supportLangSignal } from "./app-init-signals.ts";
 
 /** true once the theme JSON was requested (one request, also with StrictMode). */
 let isThemeRequested = false;
@@ -41,7 +33,7 @@ async function loadThemeFile(themeName: string): Promise<void> {
   const query = `theme.${themeName}`;
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
-    const themes = readContent(reply, query) as CustomThemesModule | null;
+    const themes = unwrapData(reply) as CustomThemesModule | null;
     themesSignal.value = themes ?? [];
   } catch {
     themesSignal.value = [];
@@ -55,8 +47,18 @@ function stopAll(stoppers: Array<() => void>): void {
   }
 }
 
-/** The token whose branches and menu are loaded ("" = signed out); StrictMode starts things twice. */
-let loadedToken: string | undefined = undefined;
+/** The session whose branches and menu are loaded ("" = signed out); StrictMode starts things twice. */
+let loadedSession: string | undefined = undefined;
+
+/** One company locale as a language row: a code string becomes { code }. */
+function toLanguageRow(locale: LanguageRowType | string): LanguageRowType {
+  return typeof locale === "string" ? { code: locale } : locale;
+}
+/** The languages of a company details reply ({...} or { data: {...} }): its "locales" rows (a code string becomes { code }). */
+function readLocaleRows(reply: unknown): LanguageRowType[] {
+  const locales = readCompanyDetails(reply)?.locales ?? [];
+  return locales.map(toLanguageRow);
+}
 
 /** true once the company details were requested (one request, also with StrictMode). */
 let isCompanyRequested = false;
@@ -69,10 +71,12 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/company-details`);
     companySignal.value = reply as CompanySource;
+    supportLangSignal.value = readLocaleRows(reply);
     const themeName = readThemeName(reply);
     await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
+    supportLangSignal.value = null;
     await loadThemeFile(DEFAULT_COMPANY_THEME);
   }
 }
@@ -113,15 +117,27 @@ async function loadSessionData(): Promise<void> {
   await loadNav();
 }
 
+/**
+ * The key of the current session: "" signed out, else the user id (or "signed-in").
+ * Not the JWT: it lives in an HttpOnly cookie that JavaScript cannot read (readJwtToken() is "" before and after
+ * sign in), so comparing tokens would never see the sign in and the menu would not load.
+ */
+function readSessionKey(): string {
+  if (!isAuthenticatedSignal.value) {
+    return "";
+  }
+  const user = authUserSignal.value;
+  return String(user?.id ?? user?.email ?? "signed-in");
+}
+
 /** Signed in -> load branches and menu; signed out -> remove them. */
 function followSession(): void {
-  const isSignedIn = isAuthenticatedSignal.value;
-  const token = isSignedIn ? readJwtToken() : "";
-  if (token === loadedToken) {
+  const sessionKey = readSessionKey();
+  if (sessionKey === loadedSession) {
     return;
   }
-  loadedToken = token;
-  if (isSignedIn) {
+  loadedSession = sessionKey;
+  if (sessionKey) {
     void loadSessionData();
     return;
   }
@@ -133,7 +149,6 @@ function followSession(): void {
 export function startAppInit(): () => void {
   // The theme JSON is loaded after the company details (it needs their "theme").
   void loadCompany();
-  const stopTexts = fillLocaleBundle(localeSignal, loadTexts);
   const stopSession = effect(followSession);
-  return stopAll.bind(null, [stopTexts, stopSession]);
+  return stopAll.bind(null, [stopSession]);
 }
