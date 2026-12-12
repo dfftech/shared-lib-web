@@ -14,7 +14,10 @@ import {
   setMenuVisible,
   toggleMenuVisible,
   UserMenu,
+  clearBranch,
   closeSettings,
+  setBranch,
+  setBranches,
   isAsideLayoutSignal,
   isRailEverywhereSignal,
   isSmallScreenSignal,
@@ -225,6 +228,34 @@ async function testSidebarUser(): Promise<void> {
   expect(within(accountButton).getByText("asha@example.com")).toBeTruthy();
 }
 
+function selectNorthBranch(): void {
+  setBranch("b2", "North Store");
+}
+
+async function testSidebarUserShowsBranch(): Promise<void> {
+  setBranches([
+    { id: "b1", name: "Main Store" },
+    { id: "b2", name: "North Store" },
+  ]);
+  try {
+    const sidebarUser = <UserMenu isInSidebar name="Asha Rao" email="asha@example.com" />;
+    const page = <p>branch page</p>;
+    await renderInProvider(<AppLayout sidebarUser={sidebarUser}>{page}</AppLayout>, "branch page");
+    const accountButton = screen.getByRole("button", { name: "Account" });
+    // A branch is selected: the second line shows it instead of the email.
+    expect(within(accountButton).getByText("Main Store")).toBeTruthy();
+    expect(within(accountButton).queryByText("asha@example.com")).toBeNull();
+    act(selectNorthBranch);
+    expect(within(accountButton).getByText("North Store")).toBeTruthy();
+    // The menu itself still shows the email.
+    const emailTexts = screen.getAllByText("asha@example.com");
+    expect(emailTexts.length).toBe(1);
+  } finally {
+    setBranches(null);
+    clearBranch();
+  }
+}
+
 function testMissingAvatarShowsFirstCharacter(): void {
   render(
     <SharedWebUiProvider config={testConfig}>
@@ -356,6 +387,7 @@ describe("Optional layout", function describeOptionalLayout() {
   afterEach(cleanup);
   it("main entry has components but no app shell", testMainEntryHasNoShell);
   it("AppLayout shows the user at the bottom of the sidebar", testSidebarUser);
+  it("the sidebar user shows the selected branch instead of the email", testSidebarUserShowsBranch);
   it("UserMenu shows the first character when no avatar is set", testMissingAvatarShowsFirstCharacter);
   it("UserMenu shows the first character when an avatar fails to load", testBrokenAvatarShowsFirstCharacter);
   it("UserMenu shows Settings by default and opens the settings dialog", testUserMenuOpensSettings);

@@ -207,7 +207,8 @@ resizing, selection, `onEndReached`, `loading`, `labels`) + `TYPE_DATA_VIEW_LABE
 `isPreviewable`), `MediaViewer`, `openMediaPreview`, `closeMediaPreview`, `mediaPreviewSignal`, `buildMediaStyle`.
 
 **App parts / feedback** — `UserMenu` (`name`, `email`, `avatarUrl`, `items`, `onLogout`, `isInSidebar`,
-`showSettings`) + `readInitials`, `SettingsMenu` + `openSettings` / `closeSettings`, `ShowToast`, `removeToast`,
+`showSettings`; in the sidebar its second line is the selected branch when there are branches, else the email) +
+`readInitials`, `SettingsMenu` + `openSettings` / `closeSettings`, `ShowToast`, `removeToast`,
 `clearToasts`, `toastsSignal`, `ToastContainer`, `ShowProgress`, `TopProgress`, `progressSignal`, `ScrollToTop`,
 `scrollToTop`, `PageLoader`, `EmptyState` (`icon`, `titleKey`, `descriptionKey`, `action`), `PermissionDenied`,
 `PageNotFound`, `ComingSoon` (`titleKey`).

@@ -1,8 +1,10 @@
 // user-menu.tsx
 // Avatar dropdown with the user name, menu items and log out.
 // - In the header (default): a round avatar, the menu opens below.
-// - In the sidebar (isInSidebar): avatar + name + email over the full width, the menu opens above;
+// - In the sidebar (isInSidebar): avatar + name + a second line over the full width, the menu opens above;
 //   on the collapsed rail only the avatar, the menu opens next to the rail.
+//   The second line is the selected branch (when the user has branches, see branch-service.ts), else the email.
+//   The menu itself always shows the name and the email.
 //
 //   <UserMenu name="Asha Rao" email="asha@example.com" items={userMenuItems} onLogout={handleLogout} />
 //   <UserMenu showSettings={false} ... />   hides the Settings entry (shown by default; opens the settings dialog)
@@ -11,8 +13,10 @@
 import type { MouseEventHandler, ReactElement, SyntheticEvent } from "react";
 import { useReducer } from "react";
 import { useUi } from "../context/use-ui.ts";
+import { readBranchName } from "./branch-switcher.tsx";
 import { openSettings } from "./settings-menu.tsx";
 import { PageLink } from "../query/page-link.tsx";
+import { branchesSignal, branchIdSignal, findBranch } from "../state/branch-service.ts";
 import { isRailEverywhereSignal, isSidebarCollapsedSignal } from "../state/signals.ts";
 import { TypeIcon, type IconName } from "../types/type.icon.ts";
 
@@ -34,7 +38,10 @@ export interface UserMenuProps {
   items?: UserMenuItem[];
   /** Shows a "Log out" entry when set. */
   onLogout?: MouseEventHandler<HTMLButtonElement>;
-  /** Sidebar look: full-width row with name and email, menu opens above (next to the rail when collapsed). Default false. */
+  /**
+   * Sidebar look: full-width row with the name and a second line (the selected branch when there are branches, else the
+   * email), menu opens above (next to the rail when collapsed). Default false.
+   */
   isInSidebar?: boolean;
   /** Shows a "Settings" entry above "Log out" that opens the settings dialog (mounted by SharedWebUiProvider). Default true. */
   showSettings?: boolean;
@@ -144,6 +151,20 @@ export function readInitials(name: string): string {
   return initials.toUpperCase();
 }
 
+/**
+ * Second line of the sidebar row: the selected branch (its name in the current language) when the user has branches
+ * and one is selected, else the email.
+ */
+function readSidebarSubText(email: string | undefined): string | undefined {
+  const branches = branchesSignal.value;
+  const branchId = branchIdSignal.value;
+  const branch = findBranch(branches, branchId);
+  if (!branch) {
+    return email;
+  }
+  return readBranchName(branch);
+}
+
 /** Builds one menu entry per item. */
 function buildUserMenuItems(items: UserMenuItem[], t: (key: string) => string): ReactElement[] {
   const elements: ReactElement[] = [];
@@ -176,6 +197,7 @@ export function UserMenu(props: UserMenuProps) {
   const showDetails = isInSidebar && !isCollapsed;
   // On the collapsed rail the name shows as a tooltip (RailTooltip reads data-rail-tip).
   const railTip = isInSidebar && isCollapsed ? name : undefined;
+  const subText = readSidebarSubText(email);
   const itemElements = buildUserMenuItems(items, t);
   const logoutText = t("ui.logout");
   const accountText = t("ui.account");
@@ -188,7 +210,7 @@ export function UserMenu(props: UserMenuProps) {
         {showDetails ? (
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-semibold">{name}</span>
-            {email ? <span className="truncate text-xs opacity-60">{email}</span> : null}
+            {subText ? <span className="truncate text-xs opacity-60">{subText}</span> : null}
           </span>
         ) : null}
         {showDetails ? <TypeIcon name="ChevronsUpDown" size={16} className="shrink-0 opacity-60" /> : null}

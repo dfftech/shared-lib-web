@@ -804,7 +804,7 @@ import { AppLayout, AsideLayout, AuthLayout } from "shared-lib-web/layout";
 | `headerEnd` | Content at the end of the header, for example `<UserMenu />`. |
 | `headerMenu` | Own menu in the header (any React content), shown instead of the mega menu bar. |
 | `headerMenuPosition` | `"left"` (after the brand), `"center"` (default) or `"right"` — `HeaderMenuPosition`. |
-| `sidebarUser` | User block at the bottom of the sidebar: `<UserMenu isInSidebar ... />`. |
+| `sidebarUser` | User block at the bottom of the sidebar: `<UserMenu isInSidebar ... />` (name, then the selected branch, or the email when there are no branches). |
 | `sidebarFooter` | Content at the bottom of the sidebar (version, links). |
 | `showHeader` | Default `true`. |
 | `showSidebar` | Default: the menu visibility (`isMenuVisibleSignal`). |
@@ -1206,7 +1206,7 @@ A skeleton shows while loading; a click opens the popup (`MediaViewer`, mounted 
 
 | Export | Use |
 | --- | --- |
-| `UserMenu` | Avatar menu. Props: `name`, `email`, `avatarUrl`, `items` (`UserMenuItem[]`: `id`, `labelKey`, `icon`, `path` or `onPress`), `onLogout` (shows "Log out"), `isInSidebar`, `showSettings` (default `true`). `readInitials("Asha Rao")` → `"AR"`. |
+| `UserMenu` | Avatar menu. Props: `name`, `email`, `avatarUrl`, `items` (`UserMenuItem[]`: `id`, `labelKey`, `icon`, `path` or `onPress`), `onLogout` (shows "Log out"), `isInSidebar`, `showSettings` (default `true`). With `isInSidebar` the row's second line is the selected branch when the user has branches ([10](#10-branches)), else `email`; the open menu always shows the email. `readInitials("Asha Rao")` → `"AR"`. |
 | `SettingsMenu` | ⚙ button for the settings dialog (language, theme, branch, menu mode, layout). Props: `showNavigationMode`, `isInSidebar`, `showLayoutChoice`. `openSettings()` / `closeSettings()` open it from code. |
 | `LanguageSwitcher`, `ThemeSwitcher`, `BranchSwitcher`, `AppBrand` | See sections 10–13. |
 | `ShowToast(message, type?, durationMs?)` | Toast; `type` `"info"` (default), `"success"`, `"warning"`, `"error"` (`ToastType`); `durationMs` 0 keeps it. Returns the id. |
