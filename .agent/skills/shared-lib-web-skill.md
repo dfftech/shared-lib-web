@@ -213,7 +213,8 @@ resizing, selection, `onEndReached`, `loading`, `labels`) + `TYPE_DATA_VIEW_LABE
 `scrollToTop`, `PageLoader`, `EmptyState` (`icon`, `titleKey`, `descriptionKey`, `action`), `PermissionDenied`,
 `PageNotFound`, `ComingSoon` (`titleKey`).
 
-**Skeletons** — `SkeletonShell`, `SkeletonAuthForm` (`fields`), `SkeletonPage`, `SkeletonForm` (`fields`,
+**Skeletons** — `SkeletonShell`, `SkeletonAuthForm` (`fields`), `SkeletonPage` (a `SkeletonHead` bar + a table),
+`SkeletonHead` (`isFullWidth`; same box as `HeadLayout`), `SkeletonForm` (`fields`,
 `showTextArea`, `showSubmit`), `SkeletonTable`, `SkeletonCards` (`count`), `SkeletonDashboard`, `SkeletonArticle`,
 `SkeletonChat`, `SkeletonMenu`, `SkeletonFloat`.
 
@@ -267,7 +268,7 @@ OTP: `OtpOpenOptions`, `OtpVerifiedResult`, `OtpSession`, `OtpFormType`, `OtpMod
 `PageLinkProps`, `AppLayoutProps`, `AsideLayoutProps`, `AuthLayoutProps`, `HeaderProps`, `SidebarProps`,
 `SidebarNavProps`, `SidebarCollapseButtonProps`, `HeadLayoutProps`, `SectionLayoutProps`, `AppBrandProps`,
 `LanguageSwitcherProps`, `UserMenuProps`, `UserMenuItem`, `SettingsMenuProps`, `ScrollToTopProps`, `EmptyStateProps`,
-`ComingSoonProps`, `SkeletonFormProps`, `SkeletonCardsProps`, `SkeletonAuthFormProps`, `TypeIconProps`,
+`ComingSoonProps`, `SkeletonHeadProps`, `SkeletonFormProps`, `SkeletonCardsProps`, `SkeletonAuthFormProps`, `TypeIconProps`,
 `TypeInputProps`, `TypeTextAreaProps`, `TypeSelectProps`, `TypeSwitchProps`, `TypeCheckboxProps`, `TypeDateProps`,
 `TypeTimeProps`, `TypeOtpProps`, `TypeListProps`, `TypeLangProps`, `TypeSearchProps`, `TypeFilterProps`,
 `TypeUploadProps`, `TypeUploadBoxProps`, `TypeImageProps`, `TypeVideoProps`, `TypeButtonProps`, `TypeDropdownProps`,

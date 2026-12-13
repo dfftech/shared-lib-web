@@ -425,6 +425,7 @@ export {
 
 // ---- Skeletons ----
 export { SkeletonArticle } from "./skeleton/skeleton-article.tsx";
+export { SkeletonHead, type SkeletonHeadProps } from "./skeleton/skeleton-head.tsx";
 export { SkeletonTable } from "./skeleton/skeleton-table.tsx";
 export { SkeletonFloat } from "./skeleton/skeleton-float.tsx";
 export { SkeletonMenu } from "./skeleton/skeleton-menu.tsx";

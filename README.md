@@ -1237,7 +1237,8 @@ Loading placeholders. Use them as `Suspense` fallbacks or while data loads.
 | --- | --- |
 | `SkeletonShell` | The whole signed-in screen (sidebar, top bar, page) — the provider's `loadingFallback`. |
 | `SkeletonAuthForm` | A whole sign-in screen. Prop `fields` (default 2). |
-| `SkeletonPage` | A page (the layouts' fallback). |
+| `SkeletonPage` | A page: a `SkeletonHead` bar, then a table (the layouts' fallback). Render it inside the page padding of `<main>`, like `HeadLayout`. |
+| `SkeletonHead` | A `HeadLayout` bar: title on the start side, two buttons on the end side, same height and width. Prop `isFullWidth` (default `true`, like `HeadLayout`). |
 | `SkeletonForm` | A form. Props `fields` (default 6), `showTextArea`, `showSubmit`. |
 | `SkeletonTable` | A table. |
 | `SkeletonCards` | Cards. Prop `count` (default 6). |
@@ -1414,7 +1415,7 @@ Every component also exports its props type (`TypeInputProps`, `AppLayoutProps`,
 | Files / media | `UploadOptions`, `UploadValue`, `FileTypeRules`, `MediaPreview`, `MediaType`, `MediaFit`, `MediaSize` |
 | OTP | `OtpOpenOptions`, `OtpVerifiedResult`, `OtpSession`, `OtpFormType`, `OtpModalState` |
 | HTTP / storage | `HttpParams`, `HttpHeaders`, `StoredValue`, `EncryptedEnvelope`, and the `dff-util` types listed in [23](#23-http-apphttp) |
-| Component props | `SharedWebUiProviderProps`, `ThemeProviderProps`, `TranslationProviderProps`, `PageLinkProps`, `AppLayoutProps`, `AsideLayoutProps`, `AuthLayoutProps`, `HeaderProps`, `SidebarProps`, `SidebarNavProps`, `SidebarCollapseButtonProps`, `HeadLayoutProps`, `SectionLayoutProps`, `AppBrandProps`, `LanguageSwitcherProps`, `UserMenuProps`, `UserMenuItem`, `SettingsMenuProps`, `ScrollToTopProps`, `EmptyStateProps`, `ComingSoonProps`, `SkeletonFormProps`, `SkeletonCardsProps`, `SkeletonAuthFormProps`, `TypeIconProps`, `TypeInputProps`, `TypeTextAreaProps`, `TypeSelectProps`, `TypeSwitchProps`, `TypeCheckboxProps`, `TypeDateProps`, `TypeTimeProps`, `TypeOtpProps`, `TypeListProps`, `TypeLangProps`, `TypeSearchProps`, `TypeFilterProps`, `TypeUploadProps`, `TypeUploadBoxProps`, `TypeImageProps`, `TypeVideoProps`, `TypeButtonProps`, `TypeDropdownProps`, `TypeModalProps`, `TypeDrawerProps`, `TypeConfirmProps`, `TypeTableProps`, `TypeDataViewProps`, `TypeMdxProps`, `TypeMdvProps`, `TypeLangMdProps` |
+| Component props | `SharedWebUiProviderProps`, `ThemeProviderProps`, `TranslationProviderProps`, `PageLinkProps`, `AppLayoutProps`, `AsideLayoutProps`, `AuthLayoutProps`, `HeaderProps`, `SidebarProps`, `SidebarNavProps`, `SidebarCollapseButtonProps`, `HeadLayoutProps`, `SectionLayoutProps`, `AppBrandProps`, `LanguageSwitcherProps`, `UserMenuProps`, `UserMenuItem`, `SettingsMenuProps`, `ScrollToTopProps`, `EmptyStateProps`, `ComingSoonProps`, `SkeletonHeadProps`, `SkeletonFormProps`, `SkeletonCardsProps`, `SkeletonAuthFormProps`, `TypeIconProps`, `TypeInputProps`, `TypeTextAreaProps`, `TypeSelectProps`, `TypeSwitchProps`, `TypeCheckboxProps`, `TypeDateProps`, `TypeTimeProps`, `TypeOtpProps`, `TypeListProps`, `TypeLangProps`, `TypeSearchProps`, `TypeFilterProps`, `TypeUploadProps`, `TypeUploadBoxProps`, `TypeImageProps`, `TypeVideoProps`, `TypeButtonProps`, `TypeDropdownProps`, `TypeModalProps`, `TypeDrawerProps`, `TypeConfirmProps`, `TypeTableProps`, `TypeDataViewProps`, `TypeMdxProps`, `TypeMdvProps`, `TypeLangMdProps` |
 
 ---
 

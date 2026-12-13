@@ -20,7 +20,7 @@ export function SkeletonShell() {
         <div className="flex h-16 shrink-0 items-center justify-end border-b border-base-300 bg-base-100 px-4">
           <div className="skeleton size-6 shrink-0" />
         </div>
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 overflow-auto p-4 lg:p-6">
           <SkeletonPage />
         </div>
       </div>

@@ -17,6 +17,7 @@
 
 import type { ReactNode } from 'react';
 import { joinClassNames } from "../types/class-names.ts";
+import { HEAD_CARD_CLASS, HEAD_FULL_WIDTH_CLASS } from "./layout-constants.ts";
 
 export interface HeadLayoutProps {
   /** Page title (already translated), shown on the start side. */
@@ -32,14 +33,11 @@ export interface HeadLayoutProps {
   className?: string;
 }
 
-const FULL_WIDTH_CLASS = "-mx-4 -mt-4 border-b border-base-300 px-4 lg:-mx-6 lg:-mt-6 lg:px-6";
-const CARD_CLASS = "rounded-box px-4 shadow-sm";
-
 export function HeadLayout(props: HeadLayoutProps) {
   const { title, actions, children, isFullWidth = true, className } = props;
   const isBelowHeader = props.isBelowHeader ?? false;
   const topClass = isBelowHeader ? 'top-16' : 'top-0';
-  const shapeClass = isFullWidth ? FULL_WIDTH_CLASS : CARD_CLASS;
+  const shapeClass = isFullWidth ? HEAD_FULL_WIDTH_CLASS : HEAD_CARD_CLASS;
   // min-h-16 on the box (border included) = the 4rem logo box, so both bottom borders sit on one line.
   const classList = [
     'sticky z-20 flex min-h-16 flex-col justify-center bg-base-100/95 backdrop-blur',
