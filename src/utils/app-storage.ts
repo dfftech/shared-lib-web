@@ -11,7 +11,7 @@
 //
 // Prefix: config.appNameKey ("ORG" -> "ORG-TOKEN"). Objects are saved as JSON.
 // Where a value goes depends ONLY on the key:
-//   localStorage   LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME
+//   localStorage   LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME, REMEMBERED_EMAIL
 //   sessionStorage everything else (AUTH_USER, SESSION_INFO, BRANCH_ID, BRANCH_NAME ...)
 
 import { ConstValue } from "dff-util";
@@ -172,7 +172,7 @@ function readKeptPrefixedKeys(keepKeys: string[]): string[] {
 
 /**
  * Log out: removes every value with the app prefix from both storages.
- * Keeps the preferences (LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME) and the keys passed in keepKeys.
+ * Keeps the preferences (LANG, THEME, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME, REMEMBERED_EMAIL) and the keys passed in keepKeys.
  */
 function clearData(keepKeys: string[] = []): void {
   const storages = [readStorage(true), readStorage(false)];

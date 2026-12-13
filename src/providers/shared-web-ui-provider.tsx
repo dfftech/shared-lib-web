@@ -14,7 +14,7 @@
 // There is no router: the current page is ?page=... (or the path for pageMode "path" / type "shell").
 
 import { SettingsDialog } from "../components/settings-menu.tsx";
-import { useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { startScrollListener } from "../components/scroll-to-top.tsx";
 import { ToastContainer } from "../components/toast-container.tsx";
 import { TopProgress } from "../components/top-progress.tsx";
@@ -26,6 +26,7 @@ import { startApiLoading } from "../state/api-loader.ts";
 import { applySavedLayoutChoice } from "../state/layout-choice-service.ts";
 import { startPreferenceSync } from "../state/preference-sync.ts";
 import { startSessionSync } from "../state/auth-service.ts";
+import { startSessionCheck } from "../state/session-check.ts";
 import { appTypeSignal } from "../state/signals.ts";
 import { startEscapeListener } from "../utils/event-util.ts";
 import { RUN_ONCE } from "./provider-effects.ts";
@@ -63,6 +64,7 @@ export function SharedWebUiProvider(props: SharedWebUiProviderProps) {
   useLayoutEffect(startScrollListener, RUN_ONCE);
   useLayoutEffect(startPreferenceSync, RUN_ONCE);
   useLayoutEffect(startSessionSync, RUN_ONCE);
+  useEffect(startSessionCheck, RUN_ONCE);
   useLayoutEffect(applySavedLayoutChoice, RUN_ONCE);
   useLayoutEffect(startApiLoading, RUN_ONCE);
   const contextState = readContextState(config);

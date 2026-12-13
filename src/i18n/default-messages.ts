@@ -36,6 +36,7 @@ export const DEFAULT_UI_MESSAGES: LocaleMessages = {
     mobileNumber: "Mobile number",
     role: "Role",
     signOut: "Sign out",
+    sessionExpired: "Your session has expired. Please sign in again.",
     confirm: "Confirm",
     cancel: "Cancel",
     translate: "Translate",

@@ -241,6 +241,7 @@ export {
   restoreSession,
   startSession,
 } from "./state/auth-service.ts";
+export { SESSION_CHECK_INTERVAL_MS, checkSession, resetSessionCheck, startSessionCheck } from "./state/session-check.ts";
 
 // ---- HTTP ----
 export { readCookie, readJwtToken } from "./utils/token-reader.ts";
@@ -306,6 +307,7 @@ export {
   OTP_ID,
   REGEN_EXPIRES_AT,
   REMEMBER_ME,
+  REMEMBERED_EMAIL,
   PREFERENCE_EVENT,
   SESSION_EVENT,
   ACTIVE_SESSION_ID,

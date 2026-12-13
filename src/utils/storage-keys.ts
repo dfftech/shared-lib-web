@@ -25,6 +25,8 @@ export const SCREEN_ACTION = "SCREEN_ACTION";
 export const NAV = "NAV";
 /** "true" when the user ticked "remember me" on the login form (localStorage, kept on log out). */
 export const REMEMBER_ME = "REMEMBER_ME";
+/** The e-mail kept for the next sign in when "remember me" is ticked (localStorage only, kept on log out). The app removes it when the box is unticked. */
+export const REMEMBERED_EMAIL = "REMEMBERED_EMAIL";
 /** Not used by the library (a name only; it never reads or writes it). */
 export const TRANS = "TRANS";
 /** Not used by the library (a name only; it never reads or writes it). */
@@ -67,6 +69,7 @@ export const StorageKeys = {
   SCREEN_ACTION: SCREEN_ACTION,
   NAV: NAV,
   REMEMBER_ME: REMEMBER_ME,
+  REMEMBERED_EMAIL: REMEMBERED_EMAIL,
   TRANS: TRANS,
   DIR: DIR,
   LANG: LANG,
@@ -86,7 +89,7 @@ export const StorageKeys = {
  * The ONLY keys kept in localStorage (preferences; they survive log out and AppStorage.clearData keeps them).
  * Every other key (TOKEN, AUTH_USER, NAV, TRANS, BRANCH_ID ...) lives in sessionStorage.
  */
-export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, THEME_DATA, COMPANY_DETAILS, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME];
+export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, THEME_DATA, COMPANY_DETAILS, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME, REMEMBERED_EMAIL];
 
 /**
  * Window event fired by AppStorage.setData when a localStorage preference is saved (detail = { key }).

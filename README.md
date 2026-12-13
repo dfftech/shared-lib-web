@@ -1335,7 +1335,7 @@ Read storage inside functions, not at module load (the prefix comes from the con
 | `isLocalStorageKey(key)`, `readLocalStorageKeys()` | Which keys are preferences. |
 
 **Keys.** Preferences (localStorage): `LANG`, `THEME`, `THEME_DATA`, `COMPANY_DETAILS`, `LAYOUT_CHOICE`, `MENU_MODE`,
-`SIDEBAR_COLLAPSED`, `REMEMBER_ME`. Session (sessionStorage): `AUTH_USER`, `SESSION_INFO`, `BRANCH_ID`, `BRANCH_NAME`,
+`SIDEBAR_COLLAPSED`, `REMEMBER_ME`, `REMEMBERED_EMAIL`. Session (sessionStorage): `AUTH_USER`, `SESSION_INFO`, `BRANCH_ID`, `BRANCH_NAME`,
 `ACTIVE_SESSION_ID`. `TOKEN` is the default token key: it only names the token cookie (`"<APPNAMEKEY>-TOKEN"`); the token
 is never saved in storage.
 
