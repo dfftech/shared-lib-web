@@ -6,6 +6,7 @@
 
 import type { ReactElement } from "react";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import type { BranchOption } from "../interfaces/app-types.ts";
 import { branchesSignal, branchIdSignal, findBranch, handleBranchSelect } from "../state/branch-service.ts";
 import { TypeIcon } from "../types/type.icon.ts";
@@ -57,15 +58,16 @@ export function BranchSwitcher() {
   const activeBranch = findBranch(branches, activeId);
   const activeName = activeBranch ? readBranchName(activeBranch) : label;
   const items = buildBranchItems(branches, activeId);
+  const colors = readCurrentColors();
 
   return (
     <div className="dropdown dropdown-end">
-      <div tabIndex={0} role="button" className="btn btn-ghost btn-sm gap-1.5" aria-label={`${label}: ${activeName}`} title={label}>
+      <div tabIndex={0} role="button" className={`btn btn-ghost btn-sm gap-1.5 ${colors.actionText}`} aria-label={`${label}: ${activeName}`} title={label}>
         <TypeIcon name="Store" size={16} />
         <span className="hidden max-w-40 truncate text-xs font-semibold sm:inline">{activeName}</span>
         <TypeIcon name="ChevronDown" size={14} className="opacity-60" />
       </div>
-      <ul tabIndex={0} className="dropdown-content menu z-40 mt-2 max-h-80 w-60 flex-nowrap overflow-y-auto rounded-box bg-base-100 p-2 shadow-lg">
+      <ul tabIndex={0} className={`dropdown-content menu z-40 mt-2 max-h-80 w-60 flex-nowrap overflow-y-auto rounded-box bg-base-100 p-2 shadow-lg ${colors.menuSelected}`}>
         <li className="menu-title">{label}</li>
         {items}
       </ul>

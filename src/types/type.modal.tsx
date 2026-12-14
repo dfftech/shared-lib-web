@@ -9,6 +9,7 @@
 import type { MouseEventHandler, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { joinClassNames } from "./class-names.ts";
 import { TypeButton } from "./type.button.tsx";
 
@@ -46,6 +47,7 @@ export function TypeModal(props: TypeModalProps) {
     return null;
   }
   const closeText = t("ui.close");
+  const titleClassName = `pe-8 text-lg font-bold ${readCurrentColors().heading}`;
   const sizeClass = MODAL_SIZE_CLASSES[size];
   const boxClassList = ["modal-box outline-none", sizeClass, className];
   const boxClassName = joinClassNames(boxClassList);
@@ -65,7 +67,7 @@ export function TypeModal(props: TypeModalProps) {
           className={`btn-circle ${closeButtonClassName}`}
           onPress={onClose}
         />
-        {title ? <h3 className="pe-8 text-lg font-bold">{title}</h3> : null}
+        {title ? <h3 className={titleClassName}>{title}</h3> : null}
         <div className="py-4">{children}</div>
         {footer ? <div className="modal-action">{footer}</div> : null}
       </div>

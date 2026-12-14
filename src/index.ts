@@ -22,6 +22,8 @@ export type {
   NavigationMode,
   ScreenPermissions,
   ConfigSignal,
+  ColorConfig,
+  ThemeColor,
   AppType,
   ValueSignal,
   CompanyDetails,
@@ -212,6 +214,7 @@ export {
   setCompanyDetails,
 } from "./state/company-service.ts";
 export { readLogoUrl } from "./theme/logo.ts";
+export { DEFAULT_COLORS, readColors, readCurrentColors, type ColorClasses } from "./theme/theme-colors.ts";
 export { unwrapData } from "./utils/content-util.ts";
 export { readErrorMessage } from "./utils/error-util.ts";
 export { ShowToast, clearToasts, removeToast } from "./state/toast-service.ts";

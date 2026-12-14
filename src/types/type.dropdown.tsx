@@ -10,6 +10,7 @@
 import type { OptionType } from "dff-util";
 import type { MouseEventHandler, ReactElement } from "react";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { joinClassNames } from "./class-names.ts";
 import { readOptionLabel } from "./type.select.tsx";
 import { TypeIcon, type IconName } from "./type.icon.ts";
@@ -65,7 +66,8 @@ export function TypeDropdown(props: TypeDropdownProps) {
   const itemElements = buildDropdownItems(items, locale, onSelect);
   const classList = ["dropdown", align === "end" ? "dropdown-end" : "dropdown-start", isTop ? "dropdown-top" : "", className];
   const dropdownClassName = joinClassNames(classList);
-  const buttonClassName = isIconOnly ? "btn btn-ghost btn-sm btn-square" : "btn btn-sm";
+  const colors = readCurrentColors();
+  const buttonClassName = isIconOnly ? `btn btn-ghost btn-sm btn-square ${colors.actionText}` : "btn btn-sm";
 
   return (
     <div className={dropdownClassName}>
@@ -73,7 +75,7 @@ export function TypeDropdown(props: TypeDropdownProps) {
         {isIconOnly ? null : label}
         <TypeIcon name={icon} size={16} />
       </div>
-      <ul tabIndex={0} className="dropdown-content menu z-40 mt-1 w-52 rounded-box bg-base-100 p-2 shadow-lg">
+      <ul tabIndex={0} className={`dropdown-content menu z-40 mt-1 w-52 rounded-box bg-base-100 p-2 shadow-lg ${colors.menuSelected}`}>
         {itemElements}
       </ul>
     </div>

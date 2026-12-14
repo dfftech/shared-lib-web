@@ -23,6 +23,7 @@ import {
   navigationSignal,
   themePairSignal,
 } from "../state/signals.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { changeTheme, THEME_MODES } from "../theme/theme-service.ts";
 import { TypeIcon } from "../types/type.icon.ts";
 import { TypeModal } from "../types/type.modal.tsx";
@@ -82,7 +83,8 @@ function buildChoice(
   onSelect: (event: MouseEvent<HTMLButtonElement>) => void,
   isDisabled: boolean = false,
 ): ReactElement {
-  const className = isActive ? "btn btn-sm btn-primary" : "btn btn-sm btn-ghost border border-base-300";
+  const colors = readCurrentColors();
+  const className = isActive ? `btn btn-sm ${colors.selectedButton}` : "btn btn-sm btn-ghost border border-base-300";
   return (
     <button key={value} type="button" className={className} aria-pressed={isActive} disabled={isDisabled} data-value={value} onClick={onSelect}>
       {label}
@@ -120,7 +122,8 @@ function buildThemeChoices(activeMode: ThemeMode, t: (key: string) => string): R
   const choices: ReactElement[] = [];
   for (const mode of THEME_MODES) {
     const isActive = mode === activeMode;
-    const className = isActive ? "btn btn-sm btn-primary gap-2" : "btn btn-sm btn-ghost gap-2 border border-base-300";
+    const colors = readCurrentColors();
+    const className = isActive ? `btn btn-sm gap-2 ${colors.selectedButton}` : "btn btn-sm btn-ghost gap-2 border border-base-300";
     const previewTheme = pair[mode];
     const label = t(`ui.${mode}`);
     const choice = (
@@ -160,6 +163,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
   const isCollapsed = isSidebarCollapsedSignal.value || isRailEverywhereSignal.value;
   const showLabel = isInSidebar && !isCollapsed;
   const settingsText = t("ui.settings");
+  const colors = readCurrentColors();
   useLayoutEffect(() => {
     if (showNavigationMode !== undefined || showLayoutChoice !== undefined) {
       applySettingsOptions({ showNavigationMode, showLayoutChoice });
@@ -171,7 +175,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
         <div data-rail-tip={isCollapsed ? settingsText : undefined}>
           <button
             type="button"
-            className={isCollapsed ? "btn btn-ghost w-full justify-center px-0" : "btn btn-ghost w-full justify-start gap-3"}
+            className={isCollapsed ? `btn btn-ghost w-full justify-center px-0 ${colors.actionText}` : `btn btn-ghost w-full justify-start gap-3 ${colors.actionText}`}
             aria-label={settingsText}
             onClick={openSettings}
           >
@@ -180,7 +184,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
           </button>
         </div>
       ) : (
-        <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label={settingsText} title={settingsText} onClick={openSettings}>
+        <button type="button" className={`btn btn-ghost btn-sm btn-square ${colors.actionText}`} aria-label={settingsText} title={settingsText} onClick={openSettings}>
           <TypeIcon name="Settings" size={18} />
         </button>
       )}
@@ -191,6 +195,8 @@ export function SettingsMenu(props: SettingsMenuProps) {
 export function SettingsDialog() {
   const { t, config, languages, locale, themeMode } = useUi();
   const options = settingsOptionsSignal.value;
+  const colors = readCurrentColors();
+  const headingClassName = `mb-2 text-sm font-semibold ${colors.heading}`;
   const branches = branchesSignal.value;
   const hasBranches = branches.length > 0;
   const branchLabelKey = config.branchLabel ?? DEFAULT_BRANCH_LABEL;
@@ -222,23 +228,23 @@ export function SettingsDialog() {
         <div className="flex flex-col gap-5">
           {hasBranches ? (
             <section>
-              <h4 className="mb-2 text-sm font-semibold opacity-70">{branchTitle}</h4>
+              <h4 className={headingClassName}>{branchTitle}</h4>
               <div className="flex flex-wrap gap-2">{branchChoices}</div>
             </section>
           ) : null}
           {hasLanguages ? (
             <section>
-              <h4 className="mb-2 text-sm font-semibold opacity-70">{t("ui.language")}</h4>
+              <h4 className={headingClassName}>{t("ui.language")}</h4>
               <div className="flex flex-wrap gap-2">{languageChoices}</div>
             </section>
           ) : null}
           <section>
-            <h4 className="mb-2 text-sm font-semibold opacity-70">{t("ui.theme")}</h4>
+            <h4 className={headingClassName}>{t("ui.theme")}</h4>
             <div className="flex flex-wrap gap-2">{themeChoices}</div>
           </section>
           {showLayoutChoice ? (
             <section>
-              <h4 className="mb-2 text-sm font-semibold opacity-70">{t("ui.layout")}</h4>
+              <h4 className={headingClassName}>{t("ui.layout")}</h4>
               <div className="flex flex-wrap gap-2">
                 {appLayoutChoice}
                 {asideLayoutChoice}
@@ -247,7 +253,7 @@ export function SettingsDialog() {
           ) : null}
           {showNavigationMode ? (
             <section>
-              <h4 className="mb-2 text-sm font-semibold opacity-70">{t("ui.navigationMode")}</h4>
+              <h4 className={headingClassName}>{t("ui.navigationMode")}</h4>
               <div className="flex flex-wrap gap-2">
                 {sidebarChoice}
                 {megaMenuChoice}

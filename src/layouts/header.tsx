@@ -15,6 +15,7 @@ import { LanguageSwitcher } from "../components/language-switcher.tsx";
 import { SettingsMenu } from "../components/settings-menu.tsx";
 import { ThemeSwitcher } from "../components/theme-switcher.tsx";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { toggleSidebar } from "../state/sidebar-service.ts";
 import { isMenuVisibleSignal, navigationModeSignal } from "../state/signals.ts";
 import { TypeIcon } from "../types/type.icon.ts";
@@ -63,6 +64,7 @@ export function Header(props: HeaderProps) {
   const isBrandAlwaysShown = isMegaMenuMode || isStandalone || !showMenuButtons;
   const brandNameClassName = isBrandAlwaysShown ? undefined : "lg:hidden";
   const brandClassName = isBrandAlwaysShown ? undefined : "lg:hidden";
+  const colors = readCurrentColors();
 
   return (
     <header
@@ -70,7 +72,7 @@ export function Header(props: HeaderProps) {
     >
       <div className="flex flex-none items-center gap-1">
         {showMenuButtons ? (
-          <button type="button" className="btn btn-square btn-ghost lg:hidden" aria-label={openMenuText} onClick={toggleSidebar}>
+          <button type="button" className={`btn btn-square btn-ghost lg:hidden ${colors.actionText}`} aria-label={openMenuText} onClick={toggleSidebar}>
             <TypeIcon name="Menu" size={20} />
           </button>
         ) : null}

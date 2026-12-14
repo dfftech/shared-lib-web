@@ -7,6 +7,19 @@ import type { LangDirType } from "dff-util";
 import type { IconName } from "../types/type.icon.ts";
 import type { LanguageRowType } from "./app-types.ts";
 
+/** A DaisyUI theme colour that a colour role can use. */
+export type ThemeColor = "primary" | "secondary" | "accent" | "base" | "neutral" | "success" | "error" | "warning" | "info";
+/**
+ * The colour of the three roles of the library components. Every field is optional:
+ *   action    buttons, links and clickable icons (default "secondary")
+ *   selected  the selected menu entry and the chosen settings option (default "accent")
+ *   heading   page titles, dialog titles and section headings (default "primary")
+ */
+export interface ColorConfig {
+  action?: ThemeColor;
+  selected?: ThemeColor;
+  heading?: ThemeColor;
+}
 /** Text direction. "ltr" = left to right, "rtl" = right to left. Same type as dff-util. */
 export type Direction = LangDirType;
 
@@ -323,6 +336,8 @@ export interface UiConfig {
    * An error, or a company theme without both a light and a dark entry, is logged and the DaisyUI light / dark are used.
    */
   theme?: ThemesLoader | ValueSignal<CustomThemesModule | null>;
+  /** Colours of the actions (buttons, links, icons), the selected menu entry and the headings. Default: secondary / accent / primary. */
+  colors?: ColorConfig;
   /** Layout settings. */
   layout?: LayoutConfig;
   /** Home page: shown when ?page is missing, used by the logo. Default "/". */

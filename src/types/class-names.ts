@@ -2,7 +2,7 @@
 // Full DaisyUI class names for the Type* controls.
 // Tailwind only keeps classes written out completely, so never build them like "btn-" + action.
 
-export type ButtonAction = "primary" | "secondary" | "accent" | "neutral" | "info" | "success" | "warning" | "error" | "ghost" | "link";
+export type ButtonAction = "primary" | "secondary" | "accent" | "base" | "neutral" | "info" | "success" | "warning" | "error" | "ghost" | "link";
 
 export type ControlSize = "xs" | "sm" | "md" | "lg";
 
@@ -22,6 +22,7 @@ export const BUTTON_ACTION_CLASSES: Record<ButtonAction, string> = {
   primary: "btn-primary",
   secondary: "btn-secondary",
   accent: "btn-accent",
+  base: "border-base-300 bg-base-200 text-base-content hover:bg-base-300",
   neutral: "btn-neutral",
   info: "btn-info",
   success: "btn-success",

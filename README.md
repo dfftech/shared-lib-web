@@ -298,6 +298,7 @@ Working apps: `example-basic/` (one language, no branches), `example/` (everythi
 | `homePath` | `string` | Page shown when the address has no page; used by the logo. Default `"/"`. |
 | `http` | `HttpConfig` | Backend settings for `AppHttp` and the session (below). |
 | `branchLabel` | `string` | Title of the branch switcher (translation key or text). Default `"ui.branch"`. |
+| `colors` | `ColorConfig` | Colours of actions, the selected menu entry and headings (below). Default `secondary` / `accent` / `primary`. |
 
 **Signals in the config.** `companyDetails`, `supportLanguages`, `branches`, `menuNavigation` (and optionally `locale`,
 `theme`) are signals **you** fill from your API. The library never calls these APIs itself. `null` = not here yet; a
@@ -333,6 +334,25 @@ reply (`{ data: [...] }` or the plain list / object) is shown at once; a new val
 | `loadUrl` | Base of option lists for `AppHttp.Load(id)` (GET `${loadUrl}/${id}`). Default `"/load"`. |
 | `showProgress` | Show the top progress bar during requests. Default `true`. |
 | `otp` | `OtpConfig` for `OtpModal`: `{ sendUrl, verifyUrl, resendSeconds?, length? }`. See [18](#otp-modal). |
+
+**Colours** (`config.colors`)
+
+The library components use three colour roles. Every field is optional:
+
+```ts
+colors: { action: "secondary", selected: "accent", heading: "primary" }   // these are the defaults
+```
+
+| Role | Used by | Default |
+| --- | --- | --- |
+| `action` | buttons (`TypeButton` without `action`; ghost and link buttons use it for the text), clickable icons (`TypeIcon` with `onPress`), the icon buttons of the header (theme, settings, language, branch, menu) | `secondary` |
+| `selected` | the selected menu entry (sidebar, mega menu, rail flyout, language and branch lists) and the chosen option in the settings dialog | `accent` |
+| `heading` | `HeadLayout` title, `TypeModal` and `TypeDrawer` titles, `PageNotFound` and `PermissionDenied` titles, the section headings of the settings dialog | `primary` |
+
+Each role takes one of `"primary"`, `"secondary"`, `"accent"`, `"base"`, `"neutral"`, `"success"`, `"error"`, `"warning"`,
+`"info"` (`ThemeColor`). A colour set on one component wins: `<TypeButton action="error" />`, `<TypeIcon color="error" />`.
+For your own components, `readColors(config)` returns ready-to-use classes: `button`, `actionText`, `selectedSurface`,
+`menuSelected` (put it on a DaisyUI `menu` list), `selectedButton` and `heading`.
 
 ---
 
@@ -990,7 +1010,7 @@ const saved = await uploadToSignedUrl(files[0], uploadUrl, downloadUrl);   // df
 | Prop | Use |
 | --- | --- |
 | `label` | Text (already translated); the aria-label when `isIconOnly`. |
-| `action` | `ButtonAction`: `"primary"` (default), `"secondary"`, `"accent"`, `"neutral"`, `"info"`, `"success"`, `"warning"`, `"error"`, `"ghost"`, `"link"`. |
+| `action` | `ButtonAction`: `"primary"`, `"secondary"`, `"accent"`, `"base"`, `"neutral"`, `"info"`, `"success"`, `"warning"`, `"error"`, `"ghost"`, `"link"`. Not set: the action colour of `config.colors` (`"secondary"`). |
 | `icon` | lucide icon name (`"Save"`). |
 | `onPress` | Click handler (not needed for `type="submit"`). |
 | `type` | `"button"` (default), `"submit"`, `"reset"`. |
@@ -1014,7 +1034,8 @@ export function handleEditClick(event: MouseEvent<HTMLButtonElement>): void {
 ### `TypeIcon`
 
 All icons go through `TypeIcon` (lucide names in any case: `"Users"`, `"layout-dashboard"`; unknown names show
-`FALLBACK_ICON`). Props: `name`, `size`, `className`, `title`, `onPress` / `onClick` (makes it a button), `disabled`.
+`FALLBACK_ICON`). Props: `name`, `size`, `className`, `title`, `onPress` / `onClick` (makes it a button), `disabled`,
+`color` (`ThemeColor`). A clickable icon uses the action colour of `config.colors` (`"secondary"`) unless you set `color`.
 Never import lucide components or another icon set directly. `IconName` is the type of an icon name.
 
 ```tsx
@@ -1403,7 +1424,7 @@ Every component also exports its props type (`TypeInputProps`, `AppLayoutProps`,
 
 | Area | Types |
 | --- | --- |
-| Config | `UiConfig`, `LayoutConfig`, `HttpConfig`, `OtpConfig`, `AppType`, `PageMode`, `NavigationMode`, `ToastPosition`, `ConfigSignal`, `ValueSignal` |
+| Config | `UiConfig`, `LayoutConfig`, `HttpConfig`, `OtpConfig`, `AppType`, `PageMode`, `NavigationMode`, `ToastPosition`, `ColorConfig`, `ThemeColor`, `ColorClasses`, `ConfigSignal`, `ValueSignal` |
 | Backend replies | `CompanyDetails`, `CompanySource`, `MenuAccessType`, `MenuResponseType`, `MenuSource`, `MenuOptions`, `LanguageRowType`, `LangResponseType`, `LangSource`, `BranchRowType`, `BranchResponseType`, `BranchSource`, `BranchOption` |
 | Session / access | `AuthUser`, `ScreenPermissions`, `ScreenAccessType`, `ScreenAction` |
 | Navigation / pages | `NavItem`, `OpenPageOptions`, `QueryParamOptions`, `QueryParamValues`, `LayoutChoice`, `HeaderMenuPosition` |

@@ -7,6 +7,7 @@
 import { readBaseLanguageCode } from "../i18n/direction.ts";
 import type { MouseEvent, ReactElement } from "react";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { changeLanguage } from "../i18n/locale-service.ts";
 import type { LanguageOption } from "../interfaces/ui-config.ts";
 import { TypeIcon } from "../types/type.icon.ts";
@@ -75,6 +76,7 @@ function readButtonText(languages: LanguageOption[], locale: string, isFullName:
 export function LanguageSwitcher(props: LanguageSwitcherProps = {}) {
   const { languages, locale, t } = useUi();
   const languageText = t("ui.language");
+  const colors = readCurrentColors();
   const items = buildLanguageItems(languages, locale);
   const buttonText = readButtonText(languages, locale, props.isFullName === true);
   // No list, or only one language: nothing to switch.
@@ -84,11 +86,11 @@ export function LanguageSwitcher(props: LanguageSwitcherProps = {}) {
 
   return (
     <div className="dropdown dropdown-end">
-      <div tabIndex={0} role="button" className="btn btn-ghost btn-sm gap-1" aria-label={languageText}>
+      <div tabIndex={0} role="button" className={`btn btn-ghost btn-sm gap-1 ${colors.actionText}`} aria-label={languageText}>
         <TypeIcon name="Globe" size={16} />
         <span className="text-xs font-semibold">{buttonText}</span>
       </div>
-      <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-40 mt-2 w-48 p-2 shadow-lg">
+      <ul tabIndex={0} className={`dropdown-content menu bg-base-100 rounded-box z-40 mt-2 w-48 p-2 shadow-lg ${colors.menuSelected}`}>
         {items}
       </ul>
     </div>

@@ -11,6 +11,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { AppBrand } from "../components/app-brand.tsx";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import type { NavItem } from "../interfaces/ui-config.ts";
 import { SkeletonMenu } from "../skeleton/skeleton-menu.tsx";
 import { PageLink } from "../query/page-link.tsx";
@@ -203,7 +204,8 @@ export function SidebarNav(props: SidebarNavProps) {
   const visibleItems = filterVisibleNavigation(allItems);
   const itemElements = buildSidebarItems(visibleItems, isCollapsed, isRailEverywhere, currentPage);
   const navigationText = t("ui.navigation");
-  const menuClassList = [MENU_CLASS, className];
+  const colors = readCurrentColors();
+  const menuClassList = [MENU_CLASS, colors.menuSelected, className];
   const menuClassName = joinClassNames(menuClassList);
   if (!isMenuVisible && !isAlwaysShown) {
     return null;

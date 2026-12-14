@@ -16,6 +16,7 @@
 import { useId, type ReactElement, type ReactNode } from "react";
 import { useController, type FieldValues } from "react-hook-form";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { formatBytes, normalizeFileTypes, parseSizeToBytes, readFileIconName, sumFileSizes } from "../utils/file-util.ts";
 import { readFieldErrorText } from "./field-error.ts";
 import type { TypeFieldProps } from "./field-props.ts";
@@ -218,7 +219,7 @@ function UploadView(props: UploadViewProps) {
         <span className="text-base font-bold">{title ?? defaultTitle}</span>
         <span className="text-sm opacity-60">{subtitle ?? defaultSubtitle}</span>
         <span className="badge badge-ghost badge-sm">{limitText}</span>
-        <span className="btn btn-primary btn-sm mt-3 pointer-events-none">
+        <span className={`btn btn-sm mt-3 pointer-events-none ${readCurrentColors().button}`}>
           <TypeIcon name="Upload" size={16} />
           {buttonLabel ?? defaultButton}
         </span>

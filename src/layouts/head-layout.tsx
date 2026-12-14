@@ -16,6 +16,7 @@
 // A submit button in the header sits outside the <form>, so give the form an id and pass it as `form` to TypeButton.
 
 import type { ReactNode } from 'react';
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { joinClassNames } from "../types/class-names.ts";
 import { HEAD_CARD_CLASS, HEAD_FULL_WIDTH_CLASS } from "./layout-constants.ts";
 
@@ -47,12 +48,13 @@ export function HeadLayout(props: HeadLayoutProps) {
   ];
   const headerClassName = joinClassNames(classList);
   const actionsElement = actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null;
+  const titleClassName = `min-w-0 flex-1 truncate text-xl font-bold ${readCurrentColors().heading}`;
   const extraElement = children ? <div className="pb-3">{children}</div> : null;
 
   return (
     <header className={headerClassName} data-head-layout>
       <div className="flex flex-wrap items-center justify-between gap-2 py-2">
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold text-primary">{title}</h1>
+        <h1 className={titleClassName}>{title}</h1>
         {actionsElement}
       </div>
       {extraElement}

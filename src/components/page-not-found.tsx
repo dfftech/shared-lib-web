@@ -3,12 +3,16 @@
 
 import { useUi } from "../context/use-ui.ts";
 import { PageLink } from "../query/page-link.tsx";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { TypeIcon } from "../types/type.icon.ts";
 import { goBackInHistory, reloadPage } from "../utils/event-util.ts";
 
 export function PageNotFound() {
   const { config, t } = useUi();
   const homePath = config.homePath ?? "/";
+  const colors = readCurrentColors();
+  const titleClassName = `text-3xl font-extrabold sm:text-4xl ${colors.heading}`;
+  const homeClassName = `btn ${colors.button}`;
   const titleText = t("ui.pageNotFound");
   const bodyText = t("ui.pageNotFoundText");
   const homeText = t("ui.backToHome");
@@ -18,13 +22,13 @@ export function PageNotFound() {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center">
       <div className="relative flex size-24 items-center justify-center rounded-3xl border border-base-300 bg-base-200 shadow-lg">
-        <TypeIcon name="FileQuestion" size={48} className="text-primary" />
+        <TypeIcon name="FileQuestion" size={48} className={colors.heading} />
         <span className="badge badge-error badge-sm absolute -end-2 -top-2">404</span>
       </div>
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{titleText}</h1>
+      <h1 className={titleClassName}>{titleText}</h1>
       <p className="max-w-md text-base-content/60">{bodyText}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <PageLink page={homePath} className="btn btn-primary">
+        <PageLink page={homePath} className={homeClassName}>
           <TypeIcon name="House" size={18} />
           {homeText}
         </PageLink>

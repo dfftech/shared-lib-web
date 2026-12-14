@@ -5,6 +5,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 import { translate } from "../i18n/translator.ts";
 import { scrollPageTo, startScrollListener } from "../state/scroll-service.ts";
 import { isScrolledSignal } from "../state/signals.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { TypeIcon } from "../types/type.icon.ts";
 
 export { startScrollListener };
@@ -28,7 +29,8 @@ export function ScrollToTop(props: ScrollToTopProps) {
   }
   const label = translate("ui.scrollToTop");
   const positionClassName = props.positionClassName ?? "start-6";
-  const buttonClassName = `btn btn-circle btn-neutral fixed bottom-6 z-20 shadow-lg ${positionClassName}`;
+  const colors = readCurrentColors();
+  const buttonClassName = `btn btn-circle ${colors.button} fixed bottom-6 z-20 shadow-lg ${positionClassName}`;
   return (
     <button
       type="button"

@@ -10,6 +10,7 @@
 import type { MouseEventHandler, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { joinClassNames } from "./class-names.ts";
 import { TypeButton } from "./type.button.tsx";
 
@@ -46,6 +47,7 @@ export function TypeDrawer(props: TypeDrawerProps) {
     return null;
   }
   const closeText = t("ui.close");
+  const titleClassName = `truncate text-lg font-bold ${readCurrentColors().heading}`;
   const sizeClass = DRAWER_SIZE_CLASSES[size];
   const sideClass = side === "end" ? "end-0 border-s" : "start-0 border-e";
   const panelClassList = [
@@ -61,7 +63,7 @@ export function TypeDrawer(props: TypeDrawerProps) {
       <div className={panelClassName}>
         <div className="flex shrink-0 items-center gap-3 border-b border-base-300 bg-base-200/50 p-4">
           <div className="min-w-0 flex-1">
-            {title ? <h3 className="truncate text-lg font-bold">{title}</h3> : null}
+            {title ? <h3 className={titleClassName}>{title}</h3> : null}
             {subTitle ? <p className="truncate text-xs opacity-60">{subTitle}</p> : null}
           </div>
           {actions}

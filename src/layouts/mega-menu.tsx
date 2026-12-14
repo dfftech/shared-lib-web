@@ -8,6 +8,7 @@
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { useUi } from "../context/use-ui.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import type { NavItem } from "../interfaces/ui-config.ts";
 import type { TranslateFunction } from "../interfaces/ui-context.ts";
 import { PageLink } from "../query/page-link.tsx";
@@ -25,6 +26,7 @@ import { isNavItemActive } from "./navigation.ts";
 
 /** Builds the top bar entries. */
 function buildBarEntries(items: NavItem[], openId: string, currentPage: string): ReactElement[] {
+  const colors = readCurrentColors();
   const entries: ReactElement[] = [];
   for (const item of items) {
     const label = readNavLabel(item);
@@ -36,7 +38,7 @@ function buildBarEntries(items: NavItem[], openId: string, currentPage: string):
       const isRootPath = path === "/";
       const linkEntry = (
         <li key={item.id}>
-          <PageLink page={path} isExact={isRootPath} className="btn btn-sm btn-ghost" activeClassName="bg-base-200 text-primary">
+          <PageLink page={path} isExact={isRootPath} className="btn btn-sm btn-ghost" activeClassName={colors.selectedSurface}>
             {iconElement}
             {label}
           </PageLink>
@@ -47,7 +49,7 @@ function buildBarEntries(items: NavItem[], openId: string, currentPage: string):
     }
     const isOpen = item.id === openId;
     const isActive = isNavItemActive(item, currentPage);
-    const triggerClassList = ["btn btn-sm btn-ghost", isActive ? "bg-base-200 text-primary" : "", isOpen ? "btn-active" : ""];
+    const triggerClassList = ["btn btn-sm btn-ghost", isActive ? colors.selectedSurface : "", isOpen ? "btn-active" : ""];
     const triggerClassName = joinClassNames(triggerClassList);
     const chevronClassName = isOpen ? "rotate-180 transition-transform" : "transition-transform";
     const groupEntry = (
@@ -105,6 +107,7 @@ function buildSubLinks(items: NavItem[]): ReactElement[] {
 
 /** Builds one card (or column) per child of the open group. */
 function buildPanelCards(items: NavItem[], t: TranslateFunction): ReactElement[] {
+  const colors = readCurrentColors();
   const cards: ReactElement[] = [];
   for (const item of items) {
     const label = readNavLabel(item);
@@ -113,7 +116,7 @@ function buildPanelCards(items: NavItem[], t: TranslateFunction): ReactElement[]
     // Small icon box (2rem, icon 16px) so the icon sits on one line with the label; with a description the
     // icon stays at the top, next to the label.
     const iconBox = (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-field bg-current/10 text-current">
         <TypeIcon name={iconName} size={16} />
       </span>
     );
@@ -132,7 +135,7 @@ function buildPanelCards(items: NavItem[], t: TranslateFunction): ReactElement[]
             {iconBox}
             {textBlock}
           </div>
-          <ul className="menu menu-sm w-full p-0 ps-9">{subLinks}</ul>
+          <ul className={`menu menu-sm w-full p-0 ps-9 ${colors.menuSelected}`}>{subLinks}</ul>
         </div>
       );
       cards.push(column);
@@ -144,7 +147,7 @@ function buildPanelCards(items: NavItem[], t: TranslateFunction): ReactElement[]
         key={item.id}
         page={path}
         className="flex items-start gap-3 rounded-box px-3 py-2 transition-colors hover:bg-base-200"
-        activeClassName="bg-base-200 text-primary"
+        activeClassName={colors.selectedSurface}
       >
         {iconBox}
         {textBlock}

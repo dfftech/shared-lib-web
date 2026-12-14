@@ -14,12 +14,13 @@ import {
   type ButtonAction,
   type ControlSize,
 } from "./class-names.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { TypeIcon, type IconName } from "./type.icon.ts";
 
 export interface TypeButtonProps {
   /** Visible text (already translated). */
   label: string;
-  /** Colour / style. Default "primary". */
+  /** Colour / style. Default: the action colour (config.colors.action, "secondary"). "ghost" and "link" also use the action colour for the text. */
   action?: ButtonAction;
   /** lucide-react icon name, for example "Save". */
   icon?: IconName;
@@ -51,7 +52,7 @@ export interface TypeButtonProps {
 export function TypeButton(props: TypeButtonProps) {
   const {
     label,
-    action = "primary",
+    action,
     icon,
     onPress,
     type = "button",
@@ -69,11 +70,15 @@ export function TypeButton(props: TypeButtonProps) {
   } = props;
   const { t } = useUi();
   const loadingText = t("ui.loading");
-  const actionClass = BUTTON_ACTION_CLASSES[action];
+  const colors = readCurrentColors();
+  const actionClass = action ? BUTTON_ACTION_CLASSES[action] : colors.button;
+  const isTextAction = action === "ghost" || action === "link";
+  const actionTextClass = isTextAction ? colors.actionText : "";
   const sizeClass = BUTTON_SIZE_CLASSES[size];
   const classList = [
     "btn",
     actionClass,
+    actionTextClass,
     sizeClass,
     isOutline ? "btn-outline" : "",
     isIconOnly ? "btn-square" : "",

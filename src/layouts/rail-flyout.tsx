@@ -8,6 +8,7 @@ import type { NavItem } from "../interfaces/ui-config.ts";
 import { PageLink } from "../query/page-link.tsx";
 import { closeRailFlyout, filterVisibleNavigation } from "../state/navigation-service.ts";
 import { isRailEverywhereSignal, navigationSignal, railFlyoutSignal } from "../state/signals.ts";
+import { readCurrentColors } from "../theme/theme-colors.ts";
 import { TypeIcon } from "../types/type.icon.ts";
 import { readNavLabel } from "../utils/lang-util.ts";
 
@@ -56,6 +57,7 @@ export function RailFlyout() {
   const childItems = group.children ?? [];
   const links = buildFlyoutLinks(childItems);
   const closeText = t("ui.close");
+  const colors = readCurrentColors();
   const panelStyle = { top: flyout.top };
   // AsideLayout uses the rail on small screens too, so the flyout is shown there as well.
   const wrapperClassName = isRailEverywhereSignal.value ? undefined : "hidden lg:block";
@@ -70,7 +72,7 @@ export function RailFlyout() {
         className="fixed start-22 z-50 w-60 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl"
       >
         <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wide opacity-60">{groupLabel}</p>
-        <ul className="menu menu-sm w-full p-0">{links}</ul>
+        <ul className={`menu menu-sm w-full p-0 ${colors.menuSelected}`}>{links}</ul>
       </div>
     </div>
   );
