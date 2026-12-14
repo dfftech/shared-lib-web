@@ -1,6 +1,6 @@
 // content-util.ts
 // Reads the content out of a content-load reply. The server already narrows the reply to the query
-// (sor /content-load?query=locales.en-US -> { status, data: { ui: {...}, stores: {...} } }), so only the
+// (sor /locale-lang?lang=en-US -> { status, data: { ui: {...}, stores: {...} } }), so only the
 // "data" wrapper has to come off:
 //
 //   unwrapData({ status: 200, data: {...} })  -> {...}

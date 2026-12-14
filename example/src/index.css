@@ -3,7 +3,7 @@
 
 @source "../../src";
 
-/* DaisyUI light / dark (the fallback). The company light / dark pair comes from sor (/content-load?query=theme.<company theme>, config.loadTheme): no CSS. */
+/* DaisyUI light / dark (the fallback). The company light / dark pair comes from sor (/theme-data?query=theme.<company theme>, config.loadTheme): no CSS. */
 @plugin "daisyui" {
   themes: light --default, dark --prefersdark;
 }

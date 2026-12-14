@@ -26,7 +26,7 @@ const MS_PREFIX = toKebabCase(APP_NAME_KEY);
 /**
  * Full service URLs: window.env REACT_APP_ORG_MS_<NAME>_URL (public/env.js), else API_BASE_URL/<base-name>-<service>,
  * so MS_URLS.sor + "/company-details" -> https://<site>/api/org-sor/company-details.
- * From sor: company details, locales and themes (/content-load), branches. From util: the menu (/authorization/<persona>).
+ * From sor: company details (/company-details), languages (/support-languages), locales (/locale-lang) and themes (/theme-data), branches. From util: the menu (/authorization/<persona>).
  */
 export const MS_URLS = {
   api: readEnvData(APP_NAME_KEY, 'MS_API_URL') || API_BASE_URL + '/' + MS_PREFIX + '-api',
@@ -39,12 +39,11 @@ export const MS_URLS = {
 };
 
 /**
- * Loads the texts of ONE language: sor /content-load?query=locales.<code> -> { data: { ui: {...}, nav: {...} } } -> the groups.
+ * Loads the texts of ONE language: sor /locale-lang?lang=<code> -> { data: { ui: {...}, nav: {...} } } -> the groups.
  * Passed as `locale: loadLocaleLangCode` in the config; shared-lib-web calls it for the language it needs and caches it.
  */
 async function loadLocaleLangCode(languageCode: string): Promise<LocaleModule> {
-  const query = `locales.${languageCode}`;
-  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/locale-lang`, { lang: languageCode });
   return unwrapData(reply) as LocaleModule;
 }
 
@@ -53,7 +52,7 @@ export const config: UiConfig = {
   // No defaultLanguage: the first visit uses the browser / system language (when listed), else en-US.
   // The texts of one language, loaded (and cached) by shared-lib-web when it needs that language.
   locale: loadLocaleLangCode,
-    // Theme JSON as a signal (sor /content-load?query=theme.<company theme>): the light + dark theme of the company theme
+    // Theme JSON as a signal (sor /theme-data?query=theme.<company theme>): the light + dark theme of the company theme
   // (company details "theme", for example "org"), picked by isDark. No company theme / not found: DaisyUI light / dark.
   theme: themesSignal,
   // The company details: only its "theme" matters here (the light / dark pair; the shell shows the brand).

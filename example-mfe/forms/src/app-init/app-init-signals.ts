@@ -9,7 +9,7 @@ import type { CompanySource, LangSource, CustomThemesModule } from "shared-lib-w
 /** The supported languages: the "locales" of the company details (set by loadCompany, no separate call); null until then. */
 export const supportLangSignal = signal<LangSource | null>(null);
 
-/** The theme JSON (sor /content-load?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
+/** The theme JSON (sor /theme-data?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
 export const themesSignal = signal<CustomThemesModule | null>(null);
 /** The company details (sor /company-details, shared with the shell: one request per page): its "theme" picks the
  * light / dark pair. null until loaded. */

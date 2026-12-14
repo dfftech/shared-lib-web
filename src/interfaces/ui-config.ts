@@ -45,7 +45,7 @@ export type CustomThemes = CustomTheme[] | CustomThemeMap;
 /** What a theme loader may return: the themes, or a JSON module with a default export. */
 export type CustomThemesModule = CustomThemes | { default: CustomThemes };
 /**
- * Loads the theme JSON of the company theme (for example sor /content-load?query=theme.org):
+ * Loads the theme JSON of the company theme (for example sor /theme-data?query=theme.org):
  *   async function loadTheme(): Promise<CustomThemesModule> { const reply = await AppHttp.GetShared(url, { query: "theme.org" }); return unwrapData(reply) as CustomThemesModule; }
  */
 export type ThemesLoader = () => Promise<CustomThemesModule>;

@@ -1,6 +1,6 @@
 // session.ts — sign in / out and the data of the config signals (config.ts):
 //   supportLangSignal the "locales" of the same company details reply (no separate language call)
-//   themesSignal the theme JSON: light + dark of the company theme (sor /content-load?query=theme.<company theme>), loaded once on start
+//   themesSignal the theme JSON: light + dark of the company theme (sor /theme-data?query=theme.<company theme>), loaded once on start
 //   companySignal the company details (app name, company name, favicon, logo), loaded once on start
 //   navSignal   the menu, loaded when a user is signed in (also after a refresh), null again on sign out
 // startAppInit() is started once in shell.tsx (after the provider saved the config, which AppHttp reads).
@@ -19,7 +19,7 @@ import {
   unwrapData,
   type CompanySource,
   type CustomThemesModule,
-  type LanguageRowType,
+  type LangSource, type LanguageRowType,
   type MenuSource,
 } from 'shared-lib-web';
 import { companySignal, MS_URLS, navSignal, supportLangSignal, themesSignal } from './config.ts';
@@ -33,7 +33,7 @@ function readThemeName(reply: unknown): string {
   return readCompanyThemeName(details);
 }
 /**
- * GET the theme JSON of the company theme (sor /content-load?query=theme.<themeName>): its light + dark theme, isDark
+ * GET the theme JSON of the company theme (sor /theme-data?query=theme.<themeName>): its light + dark theme, isDark
  * tells them apart. An error or no content: [] (the library logs it and uses DaisyUI light / dark).
  */
 async function loadThemeFile(themeName: string): Promise<void> {
@@ -47,7 +47,7 @@ async function loadThemeFile(themeName: string): Promise<void> {
   }
   const query = `theme.${themeName}`;
   try {
-    const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
+    const reply = await AppHttp.GetShared(`${MS_URLS.sor}/theme-data`, { query: query });
     const themes = unwrapData(reply) as CustomThemesModule | null;
     themesSignal.value = themes ?? [];
   } catch {
@@ -75,6 +75,16 @@ function readLocaleRows(reply: unknown): LanguageRowType[] {
   return locales.map(toLanguageRow);
 }
 
+/** The supported languages: GET sor /support-languages (one shared request per page). On an error: the "locales" of the company details. */
+async function loadSupportLanguages(fallbackRows: LanguageRowType[] | null): Promise<void> {
+  try {
+    const reply = await AppHttp.GetShared(`${MS_URLS.sor}/support-languages`);
+    supportLangSignal.value = reply as LangSource;
+  } catch {
+    supportLangSignal.value = fallbackRows;
+  }
+}
+
 /** true once the company details were requested (one request, also with StrictMode). */
 let isCompanyRequested = false;
 /** GET the company details once (sor /company-details), then the theme JSON of its theme. On an error: {} and DaisyUI. */
@@ -86,12 +96,12 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/company-details`);
     companySignal.value = reply as CompanySource;
-    supportLangSignal.value = readLocaleRows(reply);
+    await loadSupportLanguages(readLocaleRows(reply));
     const themeName = readThemeName(reply);
     await loadThemeFile(themeName);
   } catch {
     companySignal.value = {};
-    supportLangSignal.value = null;
+    await loadSupportLanguages(null);
     await loadThemeFile(DEFAULT_COMPANY_THEME);
   }
 }

@@ -158,7 +158,7 @@ async function loadCompany(): Promise<void> {
     companySignal.value = reply as CompanySource;
     const details = readCompanyDetails(reply);
     const themeName = readCompanyThemeName(details);
-    const themeReply = await AppHttp.GetShared(`${API_BASE_URL}/content-load`, { query: `theme.${themeName}` });
+    const themeReply = await AppHttp.GetShared(`${API_BASE_URL}/theme-data`, { query: `theme.${themeName}` });
     themeSignal.value = (unwrapData(themeReply) as CustomThemesModule | null) ?? [];
   } catch {
     companySignal.value = {};   // app name falls back to appNameKey
@@ -674,7 +674,7 @@ locale: loadLocaleGroups.bind(null, localeFiles),
 
 // 3. From an API
 async function loadLocale(code: string): Promise<LocaleModule> {
-  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: `locales.${code}` });
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/locale-lang`, { lang: code });
   return unwrapData(reply) as LocaleModule;
 }
 

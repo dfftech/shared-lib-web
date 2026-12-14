@@ -16,7 +16,7 @@ export const navSignal = signal<MenuSource | null>(null);
 /** The supported languages: the "locales" of the company details (set by loadCompany, no separate call); null until then. */
 export const supportLangSignal = signal<LangSource | null>(null);
 
-/** The theme JSON (sor /content-load?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
+/** The theme JSON (sor /theme-data?query=theme.<company theme>): light / dark of the company theme by isDark; null until loaded. */
 export const themesSignal = signal<CustomThemesModule | null>(null);
 
 /** The company details (backend reply: appName, companyName, faviconUrl, logoUrl): null until it arrives. */

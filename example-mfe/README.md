@@ -198,14 +198,14 @@ build with its own Docker context:
 | `src/mfe-page.tsx`, `src/mfe-lifecycles.ts` | – | ✓ | ✓ | ✓ |
 
 From **sor** (`MS_URLS.sor` → `<API_BASE_URL>/org-sor`, the real service — no fake backend): `/company-details` (its `locales` are the supported languages),
-`/content-load?query=theme.<company theme>`, `/content-load?query=locales.<code>`, `POST /auth-signin` (auth MFE). From **utils**
+`/theme-data?query=theme.<company theme>`, `/locale-lang?lang=<code>`, `POST /auth-signin` (auth MFE). From **utils**
 (`MS_URLS.util` → `<API_BASE_URL>/org-util`): `/authorization/<persona>?roles=<roles>` (the shell's menu).
 Inside the shell an MFE asks the shell's `/api`, so sor's locale content must hold the shell groups and every MFE group.
 
 Keep the common parts the same in every project: `appNameKey` (`ORG`, so all read the same `ORG-THEME` / `ORG-LANG` /
 `ORG-LAYOUT_CHOICE`).
 
-**Backend data is a signal** in every config: `theme: themesSignal` (sor `/content-load?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
+**Backend data is a signal** in every config: `theme: themesSignal` (sor `/theme-data?query=theme.<company theme>`, requested after the company details: the light + dark theme, told apart by isDark) and
 and `companyDetails: companySignal` + `supportLanguages: supportLangSignal` (set from the company details `locales`) (the shell: the brand — no appName /
 logos in its config; every MFE: its theme name). The theme name is `theme`, else `tenant`, else `"default"`
 (`readCompanyThemeName`, `DEFAULT_COMPANY_THEME` on a failed request); the theme JSON is requested for that name. The
@@ -227,14 +227,13 @@ Settings page and the ⚙ settings dialog (`layout.showLayoutChoice: true` in `s
 `mfe-page.tsx` copies it into `isAsideLayoutSignal` (HeadLayout below the header, or at the very top). No
 layout-choice file in the projects.
 
-Texts come from sor `/content-load?query=locales.<code>` (the groups inside: `{ "ui": {...}, "settings": {...} }`),
+Texts come from sor `/locale-lang?lang=<code>` (the groups inside: `{ "ui": {...}, "settings": {...} }`),
 only for the languages the library asks for:
 
 ```ts
 // config.ts: a plain function, no signal. shared-lib-web calls it for the language it needs and caches the result.
 async function loadLocaleLangCode(languageCode: string): Promise<LocaleModule> {
-  const query = `locales.${languageCode}`;
-  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/content-load`, { query: query });
+  const reply = await AppHttp.GetShared(`${MS_URLS.sor}/locale-lang`, { lang: languageCode });
   return unwrapData(reply) as LocaleModule;
 }
 export const config: UiConfig = { /* ... */ locale: loadLocaleLangCode };

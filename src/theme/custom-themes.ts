@@ -1,6 +1,6 @@
 // custom-themes.ts
 // The company theme pair: CompanyDetails.theme ("org") + the theme JSON of config.theme
-// (for example sor /content-load?query=theme.org, requested with the company theme name):
+// (for example sor /theme-data?query=theme.org, requested with the company theme name):
 //
 //   [{ "name": "org-dark",  "isDark": true,  "variables": { "color-base-100": "oklch(13% 0.028 261.692)", ... } },
 //    { "name": "org-light", "isDark": false, "variables": { ... } }]
