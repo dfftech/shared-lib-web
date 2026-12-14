@@ -103,7 +103,7 @@ const allowedPage = readAllowedPage(pageElement);
 | Verify email / phone | `http.otp` in config, render `<OtpModal />` once, `openOtpModal({ userId, onVerified })`. |
 | Upload | `TypeUpload` (form) / `TypeUploadBox` (controlled) with `fileType`, `maxSize`; then `uploadToSignedUrl(file, uploadUrl, downloadUrl)`. |
 | Loading | `Suspense` fallback or `isLoading ? <SkeletonForm /> : ...` (see skeleton list). |
-| Empty / errors | `EmptyState`, `PermissionDenied`, `PageNotFound`, `ComingSoon`. |
+| Empty / errors | `EmptyState`, `PermissionDenied`, `PageNotFound`, `ComingSoon` (picture). |
 | Microfrontend | `<SharedWebUiProvider type="mfe">`, no `AppLayout`, `layout.pageMode: "path"`, reuse `readSavedCompanyDetails()` and `readThemePair()` before calling the API (the saved theme pair only when its entry names are `"<theme>"` / `"<theme>-…"` for `readCompanyThemeName(details)`, else GET the theme again). No permission check inside an MFE (it has no menu, so `screenAccessSignal` / `canAccess` always allow): the shell mounts it only when `canAccessPath("read", path)` and the menu is loaded, else shows `<PermissionDenied />`. |
 
 ## Config (`UiConfig`) keys
@@ -211,7 +211,7 @@ resizing, selection, `onEndReached`, `loading`, `labels`) + `TYPE_DATA_VIEW_LABE
 `readInitials`, `SettingsMenu` + `openSettings` / `closeSettings`, `ShowToast`, `removeToast`,
 `clearToasts`, `toastsSignal`, `ToastContainer`, `ShowProgress`, `TopProgress`, `progressSignal`, `ScrollToTop`,
 `scrollToTop`, `PageLoader`, `EmptyState` (`icon`, `titleKey`, `descriptionKey`, `action`), `PermissionDenied`,
-`PageNotFound`, `ComingSoon` (`titleKey`).
+`PageNotFound`, `ComingSoon` (`imageUrl` = own picture, else the built-in one; `titleKey` = alt text, `imageClassName`; base64 transparent PNG `COMING_SOON_IMAGE`, light + dark theme).
 
 **Skeletons** — `SkeletonShell`, `SkeletonAuthForm` (`fields`), `SkeletonPage` (a `SkeletonHead` bar + a table),
 `SkeletonHead` (`isFullWidth`; same box as `HeadLayout`), `SkeletonForm` (`fields`,

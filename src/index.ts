@@ -393,6 +393,7 @@ export { EmptyState, type EmptyStateProps } from "./components/empty-state.tsx";
 export { PermissionDenied } from "./components/permission-denied.tsx";
 export { PageNotFound } from "./components/page-not-found.tsx";
 export { ComingSoon, type ComingSoonProps } from "./components/coming-soon.tsx";
+export { COMING_SOON_IMAGE } from "./components/coming-soon-image.ts";
 export { PageLoader } from "./components/page-loader.tsx";
 export { TopProgress } from "./components/top-progress.tsx";
 export { ScrollToTop, scrollToTop, type ScrollToTopProps } from "./components/scroll-to-top.tsx";

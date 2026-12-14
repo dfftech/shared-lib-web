@@ -105,7 +105,8 @@ async function loadCompany(): Promise<void> {
   const savedDetails = readSavedCompanyDetails();
   if (savedDetails) {
     companySignal.value = savedDetails;
-    await loadSupportLanguages(readLocaleRows(savedDetails));
+    const savedLocaleRows = readLocaleRows(savedDetails);
+    await loadSupportLanguages(savedLocaleRows);
     const savedThemeName = readThemeName(savedDetails);
     await loadThemeFile(savedThemeName);
     return;
@@ -113,7 +114,8 @@ async function loadCompany(): Promise<void> {
   try {
     const reply = await AppHttp.GetShared(`${MS_URLS.sor}/company-details`);
     companySignal.value = reply as CompanySource;
-    await loadSupportLanguages(readLocaleRows(reply));
+    const localeRows = readLocaleRows(reply);
+    await loadSupportLanguages(localeRows);
     const themeName = readThemeName(reply);
     await loadThemeFile(themeName);
   } catch {

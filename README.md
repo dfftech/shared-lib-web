@@ -1217,7 +1217,7 @@ A skeleton shows while loading; a click opens the popup (`MediaViewer`, mounted 
 | `PageLoader` | Centered spinner. |
 | `EmptyState` | "No data" block. Props: `icon` (default `"Inbox"`), `titleKey`, `descriptionKey`, `action`, `className`. |
 | `PermissionDenied`, `PageNotFound` | Full pages for no access / unknown page. |
-| `ComingSoon` | Placeholder page. Prop: `titleKey`. |
+| `ComingSoon`, `COMING_SOON_IMAGE` | Placeholder page: the "Under construction / Coming soon / Stay tuned!" picture, embedded as a base64 PNG with a transparent background, so it fits the light and the dark theme (no asset file). Props: `imageUrl` (your own picture; not given or `""` = the built-in one), `titleKey` (alt text, default `"ui.comingSoon"`), `imageClassName` (default `"w-full max-w-xl"`). `COMING_SOON_IMAGE` is the data URL for your own `<img src>`. |
 
 ```ts
 const savedText = t("user.saved");
