@@ -20,6 +20,7 @@
 import { JwtDecode } from "dff-util";
 import type { AuthUser } from "../interfaces/app-types.ts";
 import { endSession, startSession } from "../state/auth-service.ts";
+import { markSessionChecked } from "../state/session-check.ts";
 import { readRegenerateUrl, requestRegeneratedToken } from "./app-http.ts";
 import { AppStorage } from "./app-storage.ts";
 import { AUTH_USER, SESSION_INFO } from "./storage-keys.ts";
@@ -81,12 +82,16 @@ function isStoredUser(user: AuthUser): boolean {
 }
 /** Sends the env token to regenerateUrl and starts the session again with the new token. Never throws. */
 async function runEnvTokenExchange(envToken: string): Promise<void> {
+  // The exchange is this page's session check (same regenerateUrl): the check on mount does not send a second one.
+  markSessionChecked();
   try {
     const newToken = await requestRegeneratedToken(envToken);
     const payload = decodeToken(newToken);
     if (!payload) {
       throw new Error("jwt-regenerate: the new token can not be decoded");
     }
+    // The next check waits a full interval from the new token.
+    markSessionChecked();
     startSessionFromClaims(payload);
   } catch (error) {
     console.error(`${LOG_PREFIX} could not regenerate the window.env ${AUTH_JWT_TOKEN_ENV} (config.http.regenerateUrl); the user is signed out.`, error);

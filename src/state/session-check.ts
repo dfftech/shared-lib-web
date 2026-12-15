@@ -11,6 +11,7 @@
 // Runs on start / reload, on every page change (a menu click) and when the tab becomes visible again, at most once a
 // minute per page (shared by every library copy, so a shell and its microfrontends do not repeat it). Only a real 401
 // logs out: a network error or a 5xx leaves the session alone. Not set (no regenerateUrl): nothing runs.
+// A window.env AUTH_JWT_TOKEN exchange counts as a check (markSessionChecked): it calls the same regenerateUrl.
 //
 //   <SharedWebUiProvider config={config}>   // starts it; config.http.regenerateUrl = `${MS_URLS.sor}/jwt-regenerate`
 //   await checkSession();                   // or check by hand (true = the session was expired and cleared)
@@ -54,6 +55,16 @@ export function resetSessionCheck(): void {
   const state = readCheckState();
   state.lastCheckAt = 0;
   state.isChecking = false;
+}
+
+/**
+ * Counts as a check done now, for the shell and every MFE copy: the next one waits an interval. The window.env token
+ * exchange calls this, because it sends the token to the same regenerateUrl. Without it, the check that runs on mount
+ * would send a second GET before the exchange has set the cookie, get a 401 and log the user out.
+ */
+export function markSessionChecked(): void {
+  const state = readCheckState();
+  state.lastCheckAt = Date.now();
 }
 
 /** true when a signed-in user is saved (AUTH_USER); "null" and "undefined" count as missing. */

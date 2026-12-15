@@ -9,10 +9,12 @@ import {
   SESSION_INFO,
   TOKEN,
   authUserSignal,
+  checkSession,
   endSession,
   exchangeEnvToken,
   isAuthenticatedSignal,
   resetEnvTokenExchange,
+  resetSessionCheck,
   setAppConfig,
 } from "../src/index.ts";
 import { emptyCompanyDetails } from "./company-signal.ts";
@@ -67,6 +69,7 @@ describe("window.env AUTH_JWT_TOKEN", () => {
   afterEach(() => {
     endSession([], false);
     resetEnvTokenExchange();
+    resetSessionCheck();
     (window as WindowWithEnv).env = undefined;
     globalThis.fetch = originalFetch;
     sentAuthorizations.length = 0;
@@ -98,6 +101,18 @@ describe("window.env AUTH_JWT_TOKEN", () => {
     expect(itemIndex > regenerateIndex).toBe(true);
     const regenerateCount = requestedUrls.filter((url) => url.includes("/jwt-regenerate")).length;
     expect(regenerateCount).toBe(1);
+  });
+  it("the session check on mount sends no second regenerate (the exchange counts as the check)", async () => {
+    useEnvToken("/org-util/jwt-regenerate");
+    // SharedWebUiProvider: registerUiConfig (render) starts the exchange, startSessionCheck (useEffect) runs the check.
+    const exchange = exchangeEnvToken();
+    const isExpired = await checkSession();
+    await exchange;
+    expect(isExpired).toBe(false);
+    const regenerateCount = requestedUrls.filter((url) => url.includes("/jwt-regenerate")).length;
+    expect(regenerateCount).toBe(1);
+    expect(isAuthenticatedSignal.value).toBe(true);
+    expect(authUserSignal.value?.id).toBe("u-42");
   });
   it("signs in with the user of the env token at once, before the exchange has answered", async () => {
     useEnvToken("/org-util/jwt-regenerate");
