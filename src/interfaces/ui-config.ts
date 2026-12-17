@@ -166,6 +166,8 @@ export interface NavItem {
  */
 export type NavigationMode = "sidebar" | "megamenu";
 
+/** A field of the user details card in the settings dialog. */
+export type UserDetailField = "name" | "mobile" | "role" | "email";
 /** Layout settings. */
 export interface LayoutConfig {
   /** Layout used when no valid LAYOUT_CHOICE preference is saved. Default "aside". */
@@ -183,6 +185,10 @@ export interface LayoutConfig {
    * AsideLayout from layoutChoiceSignal (a shell). Saved as LAYOUT_CHOICE. Default true.
    */
   showLayoutChoice?: boolean;
+  /** Show the user details card (name, mobile number, role, email) at the top of the settings dialog. Needs a signed-in user. Default true. */
+  showUserDetails?: boolean;
+  /** Which fields the user details card shows, in this order. Default all: ["name", "mobile", "role", "email"]. */
+  userDetailFields?: UserDetailField[];
   /** Where toasts appear. Default "top-end". */
   toastPosition?: ToastPosition;
   /** Show a "scroll to top" button on long pages. Default true. */
@@ -298,6 +304,11 @@ export interface UiConfig {
    * Type "mfe": usually the same signal as the shell fills (the shell owns the brand). By hand: setCompanyDetails(reply).
    */
   companyDetails: ConfigSignal;
+  /**
+   * Tenant (company details "tenant") that is the admin app. The app kind is "admin" for it and the tenant value for every
+   * other tenant (readAppKind). Default "core".
+   */
+  adminTenant?: string;
   /**
    * Hide the app name next to the logo in the header, sidebar and login (logo only). Default false (the name shows).
    */

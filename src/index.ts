@@ -37,6 +37,7 @@ export type {
   ThemesLoader,
   Theme,
   ThemeMode,
+  UserDetailField,
   PageMode,
   ToastPosition,
   UiConfig,
@@ -213,6 +214,21 @@ export {
   readSavedCompanyDetails,
   setCompanyDetails,
 } from "./state/company-service.ts";
+export {
+  ADMIN_APP_KIND,
+  DEFAULT_ADMIN_TENANT,
+  appKindSignal,
+  isAdminKind,
+  readAppKind,
+  readSavedAppKind,
+} from "./state/app-kind-service.ts";
+export {
+  isAppReadySignal,
+  readAppReadyPending,
+  registerAppReady,
+  unregisterAppReady,
+  type AppReadyCondition,
+} from "./state/app-ready-service.ts";
 export { readLogoUrl } from "./theme/logo.ts";
 export { DEFAULT_COLORS, readColors, readCurrentColors, type ColorClasses } from "./theme/theme-colors.ts";
 export { unwrapData } from "./utils/content-util.ts";
@@ -298,6 +314,7 @@ export {
 } from "./utils/app-storage.ts";
 export {
   AUTH_USER,
+  APP_KIND,
   BRANCH_ID,
   BRANCH_NAME,
   DEFAULT_APP_STORAGE_PREFIX,

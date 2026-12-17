@@ -53,6 +53,11 @@ export const MENU_MODE = "MENU_MODE";
 export const SIDEBAR_COLLAPSED = "SIDEBAR_COLLAPSED";
 /** Not used by the library (a name only; it never reads or writes it). */
 export const OTP_ID = "OTP_ID";
+/**
+ * The app kind: "admin" for the admin tenant (config.adminTenant, default "core"), else the tenant value
+ * (localStorage, kept on log out). Saved by the library; a microfrontend reads it with readSavedAppKind().
+ */
+export const APP_KIND = "APP_KIND";
 /** Selected branch; AppHttp sends it as the x-branch-id header. */
 export const BRANCH_ID = "BRANCH_ID";
 export const BRANCH_NAME = "BRANCH_NAME";
@@ -80,6 +85,7 @@ export const StorageKeys = {
   MENU_MODE: MENU_MODE,
   SIDEBAR_COLLAPSED: SIDEBAR_COLLAPSED,
   OTP_ID: OTP_ID,
+  APP_KIND: APP_KIND,
   BRANCH_ID: BRANCH_ID,
   BRANCH_NAME: BRANCH_NAME,
   REGEN_EXPIRES_AT: REGEN_EXPIRES_AT,
@@ -89,7 +95,7 @@ export const StorageKeys = {
  * The ONLY keys kept in localStorage (preferences; they survive log out and AppStorage.clearData keeps them).
  * Every other key (TOKEN, AUTH_USER, NAV, TRANS, BRANCH_ID ...) lives in sessionStorage.
  */
-export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, THEME_DATA, COMPANY_DETAILS, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME, REMEMBERED_EMAIL];
+export const LOCAL_STORAGE_KEYS: string[] = [LANG, THEME, THEME_DATA, COMPANY_DETAILS, APP_KIND, LAYOUT_CHOICE, MENU_MODE, SIDEBAR_COLLAPSED, REMEMBER_ME, REMEMBERED_EMAIL];
 
 /**
  * Window event fired by AppStorage.setData when a localStorage preference is saved (detail = { key }).

@@ -1,17 +1,17 @@
 // settings-menu.tsx
 // One settings button that opens a dialog (SettingsDialog, mounted once by SharedWebUiProvider, so openSettings() works anywhere) with the language list (from config.supportLanguages),
 // light / dark (the company theme pair, else DaisyUI), the layout (App / Aside, when config.layout.showLayoutChoice) and the navigation
-// style. The branches (when the app passes them)
-// come first, titled with config.branchLabel.
+// style, each as a dropdown row. At the top: the user details card (config.layout.showUserDetails / userDetailFields),
+// then the branches dropdown (when the app passes branches), titled with config.branchLabel (default "Branch").
 // Used by the header when config.layout.headerSettings is "menu"; can also be placed anywhere.
 // isInSidebar: a full-width "Settings" row for the sidebar (icon only on the collapsed rail, with a rail tooltip).
 // In an AsideLayout the navigation style choice is hidden (no mega menu there).
 
 import { signal } from "@preact/signals-react";
-import { useLayoutEffect, type MouseEvent, type ReactElement } from "react";
+import { useLayoutEffect, type MouseEvent } from "react";
 import { useUi } from "../context/use-ui.ts";
 import { changeLanguage } from "../i18n/locale-service.ts";
-import type { LanguageOption, NavigationMode, ThemeMode } from "../interfaces/ui-config.ts";
+import type { LanguageOption, NavigationMode, ThemeMode, UserDetailField } from "../interfaces/ui-config.ts";
 import { changeLayoutChoice, layoutChoiceSignal, toLayoutChoice } from "../state/layout-choice-service.ts";
 import { changeNavigationMode } from "../state/navigation-service.ts";
 import {
@@ -28,6 +28,8 @@ import { changeTheme, THEME_MODES } from "../theme/theme-service.ts";
 import { TypeIcon } from "../types/type.icon.ts";
 import { TypeModal } from "../types/type.modal.tsx";
 import { readDataValue } from "../utils/event-util.ts";
+import { SettingsDropdown, type SettingsDropdownOption } from "./settings-dropdown.tsx";
+import { SettingsUserDetails } from "./settings-user-details.tsx";
 import { readLanguageLabel } from "./language-switcher.tsx";
 import { DEFAULT_BRANCH_LABEL, readBranchName } from "./branch-switcher.tsx";
 import type { BranchOption } from "../interfaces/app-types.ts";
@@ -40,6 +42,10 @@ export interface SettingsMenuProps {
   isInSidebar?: boolean;
   /** Show the App layout / Aside layout choice. Default config.layout.showLayoutChoice (true). */
   showLayoutChoice?: boolean;
+  /** Show the user details card at the top. Default config.layout.showUserDetails (true). */
+  showUserDetails?: boolean;
+  /** Fields of the user details card. Default config.layout.userDetailFields (all). */
+  userDetailFields?: UserDetailField[];
 }
 
 export function openSettings(): void {
@@ -75,100 +81,68 @@ export function handleSettingsLayoutSelect(event: MouseEvent<HTMLButtonElement>)
   changeLayoutChoice(choice);
 }
 
-/** Builds one choice button. */
-function buildChoice(
-  value: string,
-  label: string,
-  isActive: boolean,
-  onSelect: (event: MouseEvent<HTMLButtonElement>) => void,
-  isDisabled: boolean = false,
-): ReactElement {
-  const colors = readCurrentColors();
-  const className = isActive ? `btn btn-sm ${colors.selectedButton}` : "btn btn-sm btn-ghost border border-base-300";
-  return (
-    <button key={value} type="button" className={className} aria-pressed={isActive} disabled={isDisabled} data-value={value} onClick={onSelect}>
-      {label}
-    </button>
-  );
-}
-
-/** Builds the branch buttons (data-value = branch id). */
-function buildBranchChoices(branches: BranchOption[], activeId: string): ReactElement[] {
-  const choices: ReactElement[] = [];
+/** Builds the branch options (value = branch id). */
+function buildBranchOptions(branches: BranchOption[], activeId: string): SettingsDropdownOption[] {
+  const options: SettingsDropdownOption[] = [];
   for (const branch of branches) {
-    const name = readBranchName(branch);
+    const label = readBranchName(branch);
     const isActive = branch.id === activeId;
-    const choice = buildChoice(branch.id, name, isActive, handleBranchSelect, branch.isDisabled);
-    choices.push(choice);
+    options.push({ value: branch.id, label: label, isActive: isActive, isDisabled: branch.isDisabled });
   }
-  return choices;
+  return options;
 }
-
-/** Builds the language buttons. */
-function buildLanguageChoices(languages: LanguageOption[], activeCode: string): ReactElement[] {
-  const choices: ReactElement[] = [];
+/** Builds the language options. */
+function buildLanguageOptions(languages: LanguageOption[], activeCode: string): SettingsDropdownOption[] {
+  const options: SettingsDropdownOption[] = [];
   for (const language of languages) {
     const label = readLanguageLabel(language);
     const isActive = language.code === activeCode;
-    const choice = buildChoice(language.code, label, isActive, handleSettingsLanguageSelect);
-    choices.push(choice);
+    options.push({ value: language.code, label: label, isActive: isActive });
   }
-  return choices;
+  return options;
 }
-
-/** Builds the Light / Dark buttons, each with the colours of its theme (the company pair, else DaisyUI). */
-function buildThemeChoices(activeMode: ThemeMode, t: (key: string) => string): ReactElement[] {
+/** Builds the Light / Dark options, each with the colour dots of its theme (the company pair, else DaisyUI). */
+function buildThemeOptions(activeMode: ThemeMode, t: (key: string) => string): SettingsDropdownOption[] {
   const pair = themePairSignal.value;
-  const choices: ReactElement[] = [];
+  const options: SettingsDropdownOption[] = [];
   for (const mode of THEME_MODES) {
-    const isActive = mode === activeMode;
-    const colors = readCurrentColors();
-    const className = isActive ? `btn btn-sm gap-2 ${colors.selectedButton}` : "btn btn-sm btn-ghost gap-2 border border-base-300";
     const previewTheme = pair[mode];
     const label = t(`ui.${mode}`);
-    const choice = (
-      <button
-        key={mode}
-        type="button"
-        className={className}
-        aria-pressed={isActive}
-        data-value={mode}
-        onClick={handleSettingsThemeSelect}
-      >
-        <span data-theme={previewTheme} className="flex gap-0.5 rounded bg-base-100 p-1" aria-hidden="true">
-          <span className="size-2 rounded-full bg-primary" />
-          <span className="size-2 rounded-full bg-secondary" />
-          <span className="size-2 rounded-full bg-accent" />
-        </span>
-        <TypeIcon name={mode === "dark" ? "Moon" : "Sun"} size={14} />
-        {label}
-      </button>
+    const preview = (
+      <span data-theme={previewTheme} className="flex shrink-0 gap-0.5 rounded bg-base-100 p-1" aria-hidden="true">
+        <span className="size-2 rounded-full bg-primary" />
+        <span className="size-2 rounded-full bg-secondary" />
+        <span className="size-2 rounded-full bg-accent" />
+      </span>
     );
-    choices.push(choice);
+    options.push({ value: mode, label: label, isActive: mode === activeMode, preview: preview });
   }
-  return choices;
+  return options;
 }
 /** What the page's SettingsMenu asked for (props); read by the one SettingsDialog the provider mounts. */
 interface SettingsOptions {
   showNavigationMode?: boolean;
   showLayoutChoice?: boolean;
+  showUserDetails?: boolean;
+  userDetailFields?: UserDetailField[];
 }
 const settingsOptionsSignal = signal<SettingsOptions>({});
 function applySettingsOptions(options: SettingsOptions): void {
   settingsOptionsSignal.value = options;
 }
 export function SettingsMenu(props: SettingsMenuProps) {
-  const { isInSidebar = false, showNavigationMode, showLayoutChoice } = props;
+  const { isInSidebar = false, showNavigationMode, showLayoutChoice, showUserDetails, userDetailFields } = props;
   const { t } = useUi();
   const isCollapsed = isSidebarCollapsedSignal.value || isRailEverywhereSignal.value;
   const showLabel = isInSidebar && !isCollapsed;
   const settingsText = t("ui.settings");
   const colors = readCurrentColors();
   useLayoutEffect(() => {
-    if (showNavigationMode !== undefined || showLayoutChoice !== undefined) {
-      applySettingsOptions({ showNavigationMode, showLayoutChoice });
+    const hasOptions = showNavigationMode !== undefined || showLayoutChoice !== undefined || showUserDetails !== undefined || userDetailFields !== undefined;
+    if (hasOptions) {
+      applySettingsOptions({ showNavigationMode, showLayoutChoice, showUserDetails, userDetailFields });
     }
-  }, [showNavigationMode, showLayoutChoice]);
+  }, [showNavigationMode, showLayoutChoice, showUserDetails, userDetailFields]);
   return (
     <>
       {isInSidebar ? (
@@ -195,13 +169,11 @@ export function SettingsMenu(props: SettingsMenuProps) {
 export function SettingsDialog() {
   const { t, config, languages, locale, themeMode } = useUi();
   const options = settingsOptionsSignal.value;
-  const colors = readCurrentColors();
-  const headingClassName = `mb-2 text-sm font-semibold ${colors.heading}`;
   const branches = branchesSignal.value;
   const hasBranches = branches.length > 0;
   const branchLabelKey = config.branchLabel ?? DEFAULT_BRANCH_LABEL;
   const branchTitle = t(branchLabelKey);
-  const branchChoices = buildBranchChoices(branches, branchIdSignal.value);
+  const branchOptions = buildBranchOptions(branches, branchIdSignal.value);
   const isAsideLayout = isAsideLayoutSignal.value;
   // No menu (nav null / []): there is nothing to show as sidebar or mega menu.
   const hasMenu = navigationSignal.value.length > 0;
@@ -210,57 +182,31 @@ export function SettingsDialog() {
   const isOpen = isSettingsOpenSignal.value;
   const navigationMode = navigationModeSignal.value;
   const settingsText = t("ui.settings");
-  const languageChoices = buildLanguageChoices(languages, locale);
-  const themeChoices = buildThemeChoices(themeMode, t);
-  const sidebarText = t("ui.sidebar");
-  const megaMenuText = t("ui.megaMenu");
+  const languageOptions = buildLanguageOptions(languages, locale);
+  const themeOptions = buildThemeOptions(themeMode, t);
   const layoutChoice = layoutChoiceSignal.value;
-  const appLayoutText = t("ui.appLayout");
-  const asideLayoutText = t("ui.asideLayout");
-  const appLayoutChoice = buildChoice("app", appLayoutText, layoutChoice === "app", handleSettingsLayoutSelect);
-  const asideLayoutChoice = buildChoice("aside", asideLayoutText, layoutChoice === "aside", handleSettingsLayoutSelect);
-  const sidebarChoice = buildChoice("sidebar", sidebarText, navigationMode === "sidebar", handleSettingsNavigationSelect);
-  const megaMenuChoice = buildChoice("megamenu", megaMenuText, navigationMode === "megamenu", handleSettingsNavigationSelect);
+  const layoutOptions: SettingsDropdownOption[] = [
+    { value: "app", label: t("ui.appLayout"), isActive: layoutChoice === "app" },
+    { value: "aside", label: t("ui.asideLayout"), isActive: layoutChoice === "aside" },
+  ];
+  const navigationOptions: SettingsDropdownOption[] = [
+    { value: "sidebar", label: t("ui.sidebar"), isActive: navigationMode === "sidebar" },
+    { value: "megamenu", label: t("ui.megaMenu"), isActive: navigationMode === "megamenu" },
+  ];
   const showNavigationMode = isNavigationModeAllowed && (options.showNavigationMode ?? true);
   const showLayoutChoice = options.showLayoutChoice ?? config.layout?.showLayoutChoice ?? true;
+  const showUserDetails = options.showUserDetails ?? config.layout?.showUserDetails ?? true;
+  const userDetailFields = options.userDetailFields ?? config.layout?.userDetailFields;
   return (
     <TypeModal isOpen={isOpen} title={settingsText} onClose={closeSettings}>
-        <div className="flex flex-col gap-5">
-          {hasBranches ? (
-            <section>
-              <h4 className={headingClassName}>{branchTitle}</h4>
-              <div className="flex flex-wrap gap-2">{branchChoices}</div>
-            </section>
-          ) : null}
-          {hasLanguages ? (
-            <section>
-              <h4 className={headingClassName}>{t("ui.language")}</h4>
-              <div className="flex flex-wrap gap-2">{languageChoices}</div>
-            </section>
-          ) : null}
-          <section>
-            <h4 className={headingClassName}>{t("ui.theme")}</h4>
-            <div className="flex flex-wrap gap-2">{themeChoices}</div>
-          </section>
-          {showLayoutChoice ? (
-            <section>
-              <h4 className={headingClassName}>{t("ui.layout")}</h4>
-              <div className="flex flex-wrap gap-2">
-                {appLayoutChoice}
-                {asideLayoutChoice}
-              </div>
-            </section>
-          ) : null}
-          {showNavigationMode ? (
-            <section>
-              <h4 className={headingClassName}>{t("ui.navigationMode")}</h4>
-              <div className="flex flex-wrap gap-2">
-                {sidebarChoice}
-                {megaMenuChoice}
-              </div>
-            </section>
-          ) : null}
-        </div>
+      <div className="flex flex-col gap-4">
+        {showUserDetails ? <SettingsUserDetails fields={userDetailFields} /> : null}
+        {hasBranches ? <SettingsDropdown icon="Store" label={branchTitle} options={branchOptions} onSelect={handleBranchSelect} /> : null}
+        {hasLanguages ? <SettingsDropdown icon="Languages" label={t("ui.language")} options={languageOptions} onSelect={handleSettingsLanguageSelect} /> : null}
+        <SettingsDropdown icon="Palette" label={t("ui.theme")} options={themeOptions} onSelect={handleSettingsThemeSelect} />
+        {showLayoutChoice ? <SettingsDropdown icon="LayoutDashboard" label={t("ui.layout")} options={layoutOptions} onSelect={handleSettingsLayoutSelect} /> : null}
+        {showNavigationMode ? <SettingsDropdown icon="PanelLeft" label={t("ui.navigationMode")} options={navigationOptions} onSelect={handleSettingsNavigationSelect} /> : null}
+      </div>
     </TypeModal>
   );
 }

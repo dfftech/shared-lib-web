@@ -298,6 +298,7 @@ Working apps: `example-basic/` (one language, no branches), `example/` (everythi
 | `homePath` | `string` | Page shown when the address has no page; used by the logo. Default `"/"`. |
 | `http` | `HttpConfig` | Backend settings for `AppHttp` and the session (below). |
 | `branchLabel` | `string` | Title of the branch switcher (translation key or text). Default `"ui.branch"`. |
+| `adminTenant` | `string` | Tenant that is the admin app. `readAppKind()` / `appKindSignal` give `"admin"` for it and the tenant value for any other tenant. Default `"core"`. |
 | `colors` | `ColorConfig` | Colours of actions, the selected menu entry and headings (below). Default `secondary` / `accent` / `primary`. |
 
 **Signals in the config.** `companyDetails`, `supportLanguages`, `branches`, `menuNavigation` (and optionally `locale`,
@@ -314,6 +315,8 @@ reply (`{ data: [...] }` or the plain list / object) is shown at once; a new val
 | `isSidebarCollapsible` | `true` | Allow collapsing the desktop sidebar to an icon rail. |
 | `headerSettings` | `"inline"` | `"inline"`: language and theme switchers in the header. `"menu"`: one ⚙ button that opens the settings dialog. |
 | `showLayoutChoice` | `true` | Show "App layout / Aside layout" in the settings dialog. |
+| `showUserDetails` | `true` | Show the user details card (name, mobile number, role, email) at the top of the settings dialog. Needs a signed-in user. |
+| `userDetailFields` | all | Fields of that card, in order: `["name", "mobile", "role", "email"]`. |
 | `toastPosition` | `"top-end"` | `ToastPosition`: `"top-start"`, `"top-center"`, `"top-end"`, `"bottom-start"`, `"bottom-center"`, `"bottom-end"`. |
 | `showScrollToTop` | `true` | Show the scroll-to-top button on long pages. |
 | `pageParam` | `"page"` | Query parameter that holds the page: `?page=profiles`. |
@@ -1456,3 +1459,21 @@ Agent guide: [.agent/skills/shared-lib-web-skill.md](./.agent/skills/shared-lib-
 ## License
 
 [MIT](./LICENSE)
+
+
+## App kind and app ready
+
+**App kind.** One app can serve several apps. `appKindSignal.value` is `"admin"` when the company details `tenant` is
+`config.adminTenant` (default `"core"`), the tenant value for any other tenant, and `null` until the company details
+arrive. Test with `isAdminKind(kind)`; do not compare with a client value. `SharedWebUiProvider` (types `spa` and `shell`)
+saves it in localStorage (`APP_KIND`, kept on log out); a microfrontend reads it with `readSavedAppKind()` (`""` = not known yet).
+
+**App ready.** Hold the app until what it needs is there (a selected store, a loaded profile ...). Each need registers a
+condition (a function that reads signals, or a boolean signal); `isAppReadySignal` is true when all are true (and when none is registered).
+
+```ts
+registerAppReady("store", readIsStoreSelected);
+isAppReadySignal.value;       // false until every condition is true
+readAppReadyPending();        // names that still hold the app
+unregisterAppReady("store");
+```

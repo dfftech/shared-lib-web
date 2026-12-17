@@ -26,6 +26,7 @@ import { startApiLoading } from "../state/api-loader.ts";
 import { applySavedLayoutChoice } from "../state/layout-choice-service.ts";
 import { startPreferenceSync } from "../state/preference-sync.ts";
 import { startSessionSync } from "../state/auth-service.ts";
+import { startAppKindSync } from "../state/app-kind-service.ts";
 import { startSessionCheck } from "../state/session-check.ts";
 import { appTypeSignal } from "../state/signals.ts";
 import { startEscapeListener } from "../utils/event-util.ts";
@@ -65,6 +66,7 @@ export function SharedWebUiProvider(props: SharedWebUiProviderProps) {
   useLayoutEffect(startPreferenceSync, RUN_ONCE);
   useLayoutEffect(startSessionSync, RUN_ONCE);
   useEffect(startSessionCheck, RUN_ONCE);
+  useLayoutEffect(startAppKindSync, RUN_ONCE);
   useLayoutEffect(applySavedLayoutChoice, RUN_ONCE);
   useLayoutEffect(startApiLoading, RUN_ONCE);
   const contextState = readContextState(config);
